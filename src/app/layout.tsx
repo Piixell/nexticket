@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   description: "Piattaforma enterprise per la gestione di commesse, ticketing, timesheet e risorse.",
 };
 
+import { ConsoleFilter } from "@/components/ConsoleFilter";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -28,6 +30,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
+        <ConsoleFilter />
         <SessionProvider>
           {children}
         </SessionProvider>

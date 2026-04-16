@@ -1,0 +1,1343 @@
+'use client';
+
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import TopBar from '@/components/layout/topbar';
+import { useApp } from '@/lib/context';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
+import { Progress } from '@/components/ui/progress';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+    DialogFooter,
+} from '@/components/ui/dialog';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import {
+    ArrowLeft,
+    Calendar,
+    Clock,
+    Edit3,
+    Loader2,
+    Ticket,
+    Save,
+    Trash2,
+    Tag,
+    MessageSquare,
+    AlertCircle,
+    CheckCircle2,
+    PauseCircle,
+    PlayCircle,
+    Plus,
+    X,
+    User,
+    Briefcase,
+    FileText,
+    Send,
+    Paperclip,
+    Upload,
+    Download,
+    File as FileIcon,
+    Image as ImageIcon,
+} from 'lucide-react';
+import {
+    getTicketById,
+    getTicketComments,
+    updateTicket,
+    deleteTicket,
+    createTicketComment,
+    getTicketTimeEntries,
+    getTicketTimeEntrySummary,
+    createTicketTimeEntry,
+    deleteTicketTimeEntry,
+    getTicketAttachments,
+    uploadTicketAttachment,
+    deleteTicketAttachment,
+    type AppTicket,
+    type AppTicketComment,
+    type TicketInput,
+    type AppTicketTimeEntry,
+    type AppTicketAttachment,
+    getCommesse, type AppCommessa,
+    getProfiles, type AppUser,
+} from '@/lib/api';
+import { format, formatDistanceToNow } from 'date-fns';
+import { it } from 'date-fns/locale';
+import { cn } from '@/lib/utils';
+
+const statusConfig: Record<string, { label: string; color: string; bgColor: string; icon: React.ElementType; gradient: string }> = {
+    open: { label: 'Aperto', color: 'text-blue-600', bgColor: 'bg-blue-500/10 border-blue-200', icon: AlertCircle, gradient: 'from-blue-500 to-blue-600' },
+    in_progress: { label: 'In Corso', color: 'text-amber-600', bgColor: 'bg-amber-500/10 border-amber-200', icon: PlayCircle, gradient: 'from-amber-500 to-amber-600' },
+    waiting: { label: 'In Attesa', color: 'text-purple-600', bgColor: 'bg-purple-500/10 border-purple-200', icon: PauseCircle, gradient: 'from-purple-500 to-purple-600' },
+    closed: { label: 'Chiuso', color: 'text-emerald-600', bgColor: 'bg-emerald-500/10 border-emerald-200', icon: CheckCircle2, gradient: 'from-emerald-500 to-emerald-600' },
+};
+
+const priorityConfig: Record<string, { label: string; color: string; dot: string }> = {
+    low: { label: 'Bassa', color: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
+    medium: { label: 'Media', color: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
+    high: { label: 'Alta', color: 'bg-orange-100 text-orange-700', dot: 'bg-orange-500' },
+    critical: { label: 'Critica', color: 'bg-red-100 text-red-700', dot: 'bg-red-500' },
+};
+
+export default function TicketDetailPage() {
+    const params = useParams();
+    const router = useRouter();
+    const { user } = useApp();
+    const ticketId = params.id as string;
+
+    const [loading, setLoading] = useState(true);
+    const [ticket, setTicket] = useState<AppTicket | null>(null);
+    const [comments, setComments] = useState<AppTicketComment[]>([]);
+    const [commesse, setCommesse] = useState<AppCommessa[]>([]);
+    const [allUsers, setAllUsers] = useState<AppUser[]>([]);
+
+    const [editMode, setEditMode] = useState(false);
+    const [editForm, setEditForm] = useState<Partial<TicketInput>>({});
+    const [editTags, setEditTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState('');
+    const [saving, setSaving] = useState(false);
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+
+    const [newComment, setNewComment] = useState('');
+    const [submittingComment, setSubmittingComment] = useState(false);
+
+    // Attachment state
+    const [attachments, setAttachments] = useState<AppTicketAttachment[]>([]);
+    const [uploadingFile, setUploadingFile] = useState(false);
+    const [dragOver, setDragOver] = useState(false);
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+    // Time tracking state
+    const [timeEntries, setTimeEntries] = useState<AppTicketTimeEntry[]>([]);
+    const [timeSummary, setTimeSummary] = useState<any[]>([]);
+    const [timeEntryDialogOpen, setTimeEntryDialogOpen] = useState(false);
+    const [timeEntryForm, setTimeEntryForm] = useState({
+        startTime: '',
+        endTime: '',
+        hours: 0,
+        description: '',
+        activityType: 'development',
+        billable: true,
+    });
+    const [submittingTimeEntry, setSubmittingTimeEntry] = useState(false);
+    const [customHours, setCustomHours] = useState('');
+
+    // Predefined hours options for dropdown
+    const hoursOptions = [
+        0.25, 0.50, 0.75, 1, 1.25, 1.50, 1.75, 2, 2.25, 2.50, 2.75, 3, 3.25, 3.50, 3.75, 4,
+        4.25, 4.50, 4.75, 5, 5.25, 5.50, 5.75, 6, 6.25, 6.50, 6.75, 7, 7.25, 7.50, 7.75, 8
+    ];
+
+    const canEdit = (user?.role !== 'client' && user?.role !== 'client_admin') && (
+        user?.role === 'admin' || user?.role === 'manager' ||
+        user?.id === ticket?.assigneeId || user?.id === ticket?.creatorId
+    );
+    const canDelete = user?.role === 'admin';
+
+    const loadData = useCallback(async () => {
+        try {
+            setLoading(true);
+            const [ticketData, commentsData, commData, usersData, timeEntriesData, timeSummaryData, attachmentsData] = await Promise.all([
+                getTicketById(ticketId),
+                getTicketComments(ticketId),
+                getCommesse(),
+                getProfiles(),
+                getTicketTimeEntries(ticketId),
+                getTicketTimeEntrySummary(ticketId),
+                getTicketAttachments(ticketId),
+            ]);
+            setTicket(ticketData);
+            setComments(commentsData);
+            setCommesse(commData);
+            setAllUsers(usersData);
+            setTimeEntries(timeEntriesData);
+            setTimeSummary(timeSummaryData);
+            setAttachments(attachmentsData);
+        } catch (err) {
+            console.error('Error loading ticket:', err);
+        } finally {
+            setLoading(false);
+        }
+    }, [ticketId]);
+
+    // ── Attachment helpers ──
+    const handleFileUpload = async (files: FileList | File[]) => {
+        const arr = Array.from(files);
+        if (!arr.length) return;
+        try {
+            setUploadingFile(true);
+            await Promise.all(arr.map(f => uploadTicketAttachment(ticketId, f)));
+            setAttachments(await getTicketAttachments(ticketId));
+        } catch (err) {
+            console.error('Upload error:', err);
+        } finally {
+            setUploadingFile(false);
+        }
+    };
+
+    const handleDeleteAttachment = async (attachmentId: string) => {
+        try {
+            await deleteTicketAttachment(ticketId, attachmentId);
+            setAttachments(prev => prev.filter(a => a.id !== attachmentId));
+        } catch (err) {
+            console.error('Delete attachment error:', err);
+        }
+    };
+
+    const formatFileSize = (bytes: number) => {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    };
+
+    const getFileIcon = (mimeType: string) => {
+        if (mimeType.startsWith('image/')) return ImageIcon;
+        return FileIcon;
+    };
+
+    useEffect(() => { loadData(); }, [loadData]);
+
+    // ── Edit Functions ──
+    const startEdit = () => {
+        if (!ticket) return;
+        setEditForm({
+            title: ticket.title,
+            description: ticket.description || '',
+            status: ticket.status,
+            priority: ticket.priority,
+            estimatedHours: ticket.estimatedHours,
+            dueDate: ticket.dueDate,
+            commessaId: ticket.commessaId,
+            assigneeId: ticket.assigneeId,
+        });
+        setEditTags([...ticket.tags]);
+        setEditMode(true);
+    };
+
+    const saveEdit = async () => {
+        if (!ticket) return;
+        try {
+            setSaving(true);
+            const updated = await updateTicket(ticket.id, { ...editForm, tags: editTags });
+            setTicket(updated);
+            setEditMode(false);
+        } catch (err) {
+            console.error('Error updating ticket:', err);
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDelete = async () => {
+        if (!ticket) return;
+        try {
+            await deleteTicket(ticket.id);
+            router.push('/tickets');
+        } catch (err) {
+            console.error('Error deleting ticket:', err);
+        }
+    };
+
+    const handleStatusChange = async (status: AppTicket['status']) => {
+        if (!ticket) return;
+        try {
+            const updated = await updateTicket(ticket.id, { status });
+            setTicket(updated);
+        } catch (err) {
+            console.error('Error changing status:', err);
+        }
+    };
+
+    const handleSubmitComment = async () => {
+        if (!newComment.trim() || !user) return;
+        try {
+            setSubmittingComment(true);
+            await createTicketComment(ticketId, user.id, newComment.trim());
+            const data = await getTicketComments(ticketId);
+            setComments(data);
+            setNewComment('');
+        } catch (err) {
+            console.error('Error creating comment:', err);
+        } finally {
+            setSubmittingComment(false);
+        }
+    };
+
+    const addEditTag = () => {
+        const tag = tagInput.trim();
+        if (tag && !editTags.includes(tag)) {
+            setEditTags(prev => [...prev, tag]);
+            setTagInput('');
+        }
+    };
+
+    const removeEditTag = (tag: string) => {
+        setEditTags(prev => prev.filter(t => t !== tag));
+    };
+
+    if (loading) {
+        return (
+            <div>
+                <TopBar title="Dettaglio Ticket" />
+                <div className="flex items-center justify-center h-[60vh]">
+                    <div className="flex flex-col items-center gap-3">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <p className="text-sm text-muted-foreground">Caricamento ticket...</p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (!ticket) {
+        return (
+            <div>
+                <TopBar title="Ticket non trovato" />
+                <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
+                    <Ticket className="h-16 w-16 text-muted-foreground/30" />
+                    <p className="text-lg font-medium text-muted-foreground">Ticket non trovato</p>
+                    <Button variant="outline" onClick={() => router.push('/tickets')} className="gap-2">
+                        <ArrowLeft className="h-4 w-4" />
+                        Torna ai Tickets
+                    </Button>
+                </div>
+            </div>
+        );
+    }
+
+    const status = statusConfig[ticket.status] || statusConfig.open;
+    const priority = priorityConfig[ticket.priority] || priorityConfig.medium;
+    const StatusIcon = status.icon;
+
+    const hoursPercent = ticket.estimatedHours && ticket.estimatedHours > 0
+        ? Math.round((ticket.actualHours / ticket.estimatedHours) * 100)
+        : 0;
+    const isOverHours = hoursPercent > 100;
+    const isOverdue = ticket.dueDate && new Date(ticket.dueDate) < new Date() && ticket.status !== 'closed';
+
+    const commessa = commesse.find(c => c.id === ticket.commessaId);
+
+    return (
+        <div>
+            <TopBar title="Dettaglio Ticket" />
+            <div className="p-6 space-y-6 animate-fade-in">
+
+                {/* ── Header ── */}
+                <div className="flex items-start justify-between gap-4">
+                    <div className="flex items-start gap-4">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="h-9 w-9 flex-shrink-0 mt-1"
+                            onClick={() => router.push('/tickets')}
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                        </Button>
+                        <div>
+                            <div className="flex items-center gap-2 mb-1">
+                                <span className="text-xs font-mono text-muted-foreground">{ticket.code}</span>
+                                <Badge variant="outline" className={`text-xs ${status.bgColor} ${status.color}`}>
+                                    <StatusIcon className="h-3 w-3 mr-1" />
+                                    {status.label}
+                                </Badge>
+                                <Badge variant="secondary" className={`text-xs ${priority.color}`}>
+                                    {priority.label}
+                                </Badge>
+                                {isOverdue && (
+                                    <Badge variant="outline" className="text-xs bg-red-500/10 text-red-600 border-red-200">
+                                        ⏰ Scaduto
+                                    </Badge>
+                                )}
+                                {isOverHours && (
+                                    <Badge variant="outline" className="text-xs bg-amber-500/10 text-amber-600 border-amber-200">
+                                        ⚠️ Ore superate
+                                    </Badge>
+                                )}
+                            </div>
+                            {editMode ? (
+                                <Input
+                                    className="text-xl font-bold h-auto py-1 px-2 -ml-2"
+                                    value={editForm.title}
+                                    onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
+                                />
+                            ) : (
+                                <h1 className="text-xl font-bold">{ticket.title}</h1>
+                            )}
+                            <p className="text-xs text-muted-foreground mt-1">
+                                Creato {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true, locale: it })}
+                                {' · '}Aggiornato {formatDistanceToNow(new Date(ticket.updatedAt), { addSuffix: true, locale: it })}
+                            </p>
+                        </div>
+                    </div>
+
+                    {canEdit && (
+                        <div className="flex gap-2">
+                            {editMode ? (
+                                <>
+                                    <Button variant="outline" size="sm" onClick={() => setEditMode(false)}>
+                                        Annulla
+                                    </Button>
+                                    <Button size="sm" className="gap-2" onClick={saveEdit} disabled={saving}>
+                                        {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                                        <Save className="h-3.5 w-3.5" />
+                                        Salva
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <Select value={ticket.status} onValueChange={(v) => handleStatusChange(v as AppTicket['status'])}>
+                                        <SelectTrigger className="h-9 w-[140px] text-xs">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="open">🔵 Aperto</SelectItem>
+                                            <SelectItem value="in_progress">🟡 In Corso</SelectItem>
+                                            <SelectItem value="waiting">🟣 In Attesa</SelectItem>
+                                            <SelectItem value="closed">🟢 Chiuso</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <Button variant="outline" size="sm" className="gap-2" onClick={startEdit}>
+                                        <Edit3 className="h-3.5 w-3.5" />
+                                        Modifica
+                                    </Button>
+                                    {canDelete && (
+                                        <Button variant="destructive" size="sm" className="gap-2" onClick={() => setDeleteConfirmOpen(true)}>
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                        </Button>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    )}
+                </div>
+
+                {/* ── Overview Cards ── */}
+                <div className={`grid grid-cols-2 gap-4 ${(user?.role === 'client' || user?.role === 'client_admin') ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
+                    {/* Status */}
+                    <Card>
+                        <CardContent className="p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Stato</p>
+                                <StatusIcon className={`h-4 w-4 ${status.color}`} />
+                            </div>
+                            <p className={`text-xl font-bold ${status.color}`}>{status.label}</p>
+                        </CardContent>
+                    </Card>
+
+                    {/* Priority */}
+                    <Card>
+                        <CardContent className="p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Priorità</p>
+                                <div className={`w-3 h-3 rounded-full ${priority.dot}`} />
+                            </div>
+                            <p className="text-xl font-bold">{priority.label}</p>
+                        </CardContent>
+                    </Card>
+
+                    {/* Hours */}
+                    {(user?.role !== 'client' && user?.role !== 'client_admin') && (
+                        <Card>
+                            <CardContent className="p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Ore</p>
+                                <Clock className={`h-4 w-4 ${isOverHours ? 'text-amber-500' : 'text-primary'}`} />
+                            </div>
+                            <p className="text-xl font-bold">
+                                {ticket.actualHours}h
+                                {ticket.estimatedHours && (
+                                    <span className="text-sm text-muted-foreground font-normal"> / {ticket.estimatedHours}h</span>
+                                )}
+                            </p>
+                            {ticket.estimatedHours && ticket.estimatedHours > 0 && (
+                                <div className="w-full bg-secondary rounded-full h-1.5">
+                                    <div
+                                        className={`h-1.5 rounded-full transition-all ${isOverHours ? 'bg-amber-500' : 'bg-primary'}`}
+                                        style={{ width: `${Math.min(hoursPercent, 100)}%` }}
+                                    />
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                    )}
+
+                    {/* Due Date */}
+                    {(user?.role !== 'client' && user?.role !== 'client_admin') && (
+                        <Card>
+                            <CardContent className="p-4 space-y-2">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Scadenza</p>
+                                <Calendar className={`h-4 w-4 ${isOverdue ? 'text-red-500' : 'text-blue-500'}`} />
+                            </div>
+                            {ticket.dueDate ? (
+                                <>
+                                    <p className={cn('text-xl font-bold', isOverdue && 'text-red-500')}>
+                                        {format(new Date(ticket.dueDate), 'dd MMM', { locale: it })}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground">
+                                        {formatDistanceToNow(new Date(ticket.dueDate), { addSuffix: true, locale: it })}
+                                    </p>
+                                </>
+                            ) : (
+                                <p className="text-xl font-bold text-muted-foreground/50">—</p>
+                            )}
+                        </CardContent>
+                    </Card>
+                    )}
+                </div>
+
+                {/* ── Main Content ── */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    {/* Left: Description, Tags, Comments */}
+                    <div className="lg:col-span-2 space-y-6">
+                        {/* Description */}
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-base flex items-center gap-2">
+                                    <FileText className="h-4 w-4" />
+                                    Descrizione
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {editMode ? (
+                                    <Textarea
+                                        value={editForm.description || ''}
+                                        onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
+                                        rows={5}
+                                        placeholder="Descrizione del ticket..."
+                                    />
+                                ) : (
+                                    ticket.description ? (
+                                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground/50 italic">Nessuna descrizione</p>
+                                    )
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Tags */}
+                        {(user?.role !== 'client' && user?.role !== 'client_admin') && (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-base flex items-center gap-2">
+                                    <Tag className="h-4 w-4" />
+                                    Tags
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {editMode ? (
+                                    <div className="space-y-3">
+                                        <div className="flex gap-2">
+                                            <Input
+                                                placeholder="Aggiungi un tag..."
+                                                value={tagInput}
+                                                onChange={e => setTagInput(e.target.value)}
+                                                onKeyDown={e => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        addEditTag();
+                                                    }
+                                                }}
+                                                className="flex-1"
+                                            />
+                                            <Button type="button" variant="outline" size="sm" onClick={addEditTag} className="h-9">
+                                                <Plus className="h-3.5 w-3.5" />
+                                            </Button>
+                                        </div>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {editTags.map(tag => (
+                                                <Badge key={tag} variant="secondary" className="text-xs gap-1 pr-1">
+                                                    {tag}
+                                                    <button
+                                                        onClick={() => removeEditTag(tag)}
+                                                        className="ml-0.5 rounded-full hover:bg-destructive/20 p-0.5"
+                                                    >
+                                                        <X className="h-2.5 w-2.5" />
+                                                    </button>
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ) : (
+                                    ticket.tags.length > 0 ? (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {ticket.tags.map(tag => (
+                                                <Badge key={tag} variant="secondary" className="text-xs">
+                                                    <Tag className="h-2.5 w-2.5 mr-1" />
+                                                    {tag}
+                                                </Badge>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground/50 italic">Nessun tag</p>
+                                    )
+                                )}
+                            </CardContent>
+                        </Card>
+                        )}
+
+                        {/* Attachments */}
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <div className="flex items-center justify-between">
+                                    <CardTitle className="text-base flex items-center gap-2">
+                                        <Paperclip className="h-4 w-4" />
+                                        Allegati ({attachments.length})
+                                    </CardTitle>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="gap-2 text-xs"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        disabled={uploadingFile}
+                                    >
+                                        {uploadingFile ? (
+                                            <Loader2 className="h-3 w-3 animate-spin" />
+                                        ) : (
+                                            <Upload className="h-3 w-3" />
+                                        )}
+                                        Carica file
+                                    </Button>
+                                    <input
+                                        ref={fileInputRef}
+                                        type="file"
+                                        multiple
+                                        className="hidden"
+                                        onChange={e => e.target.files && handleFileUpload(e.target.files)}
+                                    />
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {/* Drop zone */}
+                                <div
+                                    className={cn(
+                                        'border-2 border-dashed rounded-lg p-4 text-center transition-all duration-200 cursor-pointer',
+                                        dragOver
+                                            ? 'border-primary bg-primary/5'
+                                            : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-secondary/20'
+                                    )}
+                                    onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                                    onDragLeave={() => setDragOver(false)}
+                                    onDrop={e => {
+                                        e.preventDefault();
+                                        setDragOver(false);
+                                        handleFileUpload(e.dataTransfer.files);
+                                    }}
+                                    onClick={() => fileInputRef.current?.click()}
+                                >
+                                    <Upload className="h-6 w-6 text-muted-foreground/40 mx-auto mb-2" />
+                                    <p className="text-xs text-muted-foreground">
+                                        {uploadingFile ? 'Caricamento in corso...' : 'Trascina i file qui o clicca per selezionarli'}
+                                    </p>
+                                    <p className="text-[10px] text-muted-foreground/50 mt-1">Max 20 MB per file</p>
+                                </div>
+
+                                {/* Attachment list */}
+                                {attachments.length > 0 && (
+                                    <div className="space-y-2">
+                                        {attachments.map(att => {
+                                            const FileIco = getFileIcon(att.mimeType);
+                                            const isImage = att.mimeType.startsWith('image/');
+                                            return (
+                                                <div
+                                                    key={att.id}
+                                                    className="flex items-center gap-3 p-2.5 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors group"
+                                                >
+                                                    <div className="flex-shrink-0 w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center">
+                                                        <FileIco className="h-4 w-4 text-primary" />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-xs font-medium truncate">{att.fileName}</p>
+                                                        <p className="text-[10px] text-muted-foreground">
+                                                            {formatFileSize(att.fileSize)} · {att.uploaderFirstName} {att.uploaderLastName}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7"
+                                                            asChild
+                                                        >
+                                                            <a href={att.filePath} download={att.fileName} target="_blank" rel="noreferrer">
+                                                                <Download className="h-3.5 w-3.5" />
+                                                            </a>
+                                                        </Button>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            className="h-7 w-7 hover:text-destructive"
+                                                            onClick={() => handleDeleteAttachment(att.id)}
+                                                        >
+                                                            <X className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {attachments.length === 0 && (
+                                    <p className="text-xs text-muted-foreground/50 italic text-center py-2">
+                                        Nessun allegato
+                                    </p>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Comments */}
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-base flex items-center gap-2">
+                                    <MessageSquare className="h-4 w-4" />
+                                    Commenti ({comments.length})
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                {comments.length === 0 && (
+                                    <p className="text-sm text-muted-foreground/50 italic text-center py-4">
+                                        Nessun commento ancora. Sii il primo a commentare!
+                                    </p>
+                                )}
+
+                                {comments.map(comment => (
+                                    <div key={comment.id} className="flex gap-3">
+                                        <Avatar className="h-8 w-8 flex-shrink-0">
+                                            <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                                                {comment.authorFirstName?.[0]}{comment.authorLastName?.[0]}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-baseline gap-2 mb-1">
+                                                <span className="text-sm font-semibold">{comment.authorFirstName} {comment.authorLastName}</span>
+                                                <span className="text-[10px] text-muted-foreground">
+                                                    {format(new Date(comment.createdAt), 'dd MMM yyyy, HH:mm', { locale: it })}
+                                                </span>
+                                            </div>
+                                            <div className="bg-secondary/50 rounded-lg p-3">
+                                                <p className="text-sm leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                <Separator />
+
+                                {/* New Comment */}
+                                {user && (
+                                    <div className="flex gap-3">
+                                        <Avatar className="h-8 w-8 flex-shrink-0">
+                                            <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                                                {user.firstName?.[0]}{user.lastName?.[0]}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div className="flex-1 space-y-2">
+                                            <Textarea
+                                                placeholder="Scrivi un commento..."
+                                                className="min-h-[80px] text-sm"
+                                                value={newComment}
+                                                onChange={(e) => setNewComment(e.target.value)}
+                                                onKeyDown={e => {
+                                                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                                        handleSubmitComment();
+                                                    }
+                                                }}
+                                            />
+                                            <div className="flex items-center justify-between">
+                                                <p className="text-[10px] text-muted-foreground">Ctrl+Invio per inviare</p>
+                                                <Button
+                                                    size="sm"
+                                                    className="text-xs gap-2"
+                                                    disabled={!newComment.trim() || submittingComment}
+                                                    onClick={handleSubmitComment}
+                                                >
+                                                    {submittingComment ? (
+                                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                                    ) : (
+                                                        <Send className="h-3 w-3" />
+                                                    )}
+                                                    Invia
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Time Tracking */}
+                        {(user?.role !== 'client' && user?.role !== 'client_admin') && (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <div className="flex items-center justify-between">
+                                    <CardTitle className="text-base flex items-center gap-2">
+                                        <Clock className="h-4 w-4" />
+                                        Time Tracking
+                                    </CardTitle>
+                                    <Button size="sm" variant="outline" className="gap-2 text-xs" onClick={() => {
+                                        const now = new Date();
+                                        const today = now.toISOString().slice(0, 16);
+                                        setTimeEntryForm({
+                                            startTime: today,
+                                            endTime: today,
+                                            hours: 0,
+                                            description: '',
+                                            activityType: 'development',
+                                            billable: true,
+                                        });
+                                        setCustomHours('');
+                                        setTimeEntryDialogOpen(true);
+                                    }}>
+                                        <Plus className="h-3 w-3" />
+                                        Aggiungi Ore
+                                    </Button>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                {/* Summary by operator */}
+                                {timeSummary.length > 0 && (
+                                    <div className="space-y-3">
+                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Riepilogo per Operatore</p>
+                                        {timeSummary.map((summary: any) => (
+                                            <div key={summary.userId} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                                                <div className="flex items-center gap-2">
+                                                    <Avatar className="h-7 w-7">
+                                                        <AvatarFallback className="text-[9px] bg-primary/10 text-primary">
+                                                            {summary.firstName?.[0]}{summary.lastName?.[0]}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <div>
+                                                        <p className="text-sm font-medium">{summary.firstName} {summary.lastName}</p>
+                                                        <p className="text-[10px] text-muted-foreground">{summary.entryCount} sessioni</p>
+                                                    </div>
+                                                </div>
+                                                <div className="text-right">
+                                                    <p className="text-sm font-bold">{summary.totalHours}h</p>
+                                                    <div className="flex gap-2 text-[10px]">
+                                                        <span className="text-emerald-600">{summary.billableHours}h fatt.</span>
+                                                        <span className="text-muted-foreground">{summary.nonBillableHours}h non fatt.</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {/* Time entries list */}
+                                {timeEntries.length > 0 && (
+                                    <div className="space-y-2">
+                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sessioni Recenti</p>
+                                        {timeEntries.slice(0, 5).map((entry) => (
+                                            <div key={entry.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-secondary/30 transition-colors group">
+                                                <div className="flex items-center gap-2">
+                                                    <div className={`w-2 h-2 rounded-full ${entry.billable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="text-xs font-medium truncate">{entry.userFirstName} {entry.userLastName}</p>
+                                                        <p className="text-[10px] text-muted-foreground truncate">{entry.description || entry.activityType}</p>
+                                                    </div>
+                                                </div>
+                                                <div className="flex items-center gap-2 flex-shrink-0">
+                                                    <span className="text-xs font-medium">{entry.hours}h</span>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                        onClick={async () => {
+                                                            try {
+                                                                await deleteTicketTimeEntry(ticketId, entry.id);
+                                                                const [entriesData, summaryData] = await Promise.all([
+                                                                    getTicketTimeEntries(ticketId),
+                                                                    getTicketTimeEntrySummary(ticketId),
+                                                                ]);
+                                                                setTimeEntries(entriesData);
+                                                                setTimeSummary(summaryData);
+                                                                const updatedTicket = await getTicketById(ticketId);
+                                                                setTicket(updatedTicket);
+                                                            } catch (err) {
+                                                                console.error('Error deleting time entry:', err);
+                                                            }
+                                                        }}
+                                                    >
+                                                        <X className="h-3 w-3 text-muted-foreground hover:text-destructive" />
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {timeEntries.length > 5 && (
+                                            <p className="text-[10px] text-muted-foreground text-center pt-2">
+                                                +{timeEntries.length - 5} altre sessioni
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+
+                                {timeEntries.length === 0 && (
+                                    <p className="text-sm text-muted-foreground/50 italic text-center py-4">
+                                        Nessuna sessione di lavoro registrata
+                                    </p>
+                                )}
+                            </CardContent>
+                        </Card>
+                        )}
+                    </div>
+
+                    {/* Right: Sidebar with details */}
+                    <div className="space-y-4">
+                        {/* Assignee & Creator */}
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm">Persone</CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div>
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Assegnato a</p>
+                                    {editMode ? (
+                                        <Select
+                                            value={editForm.assigneeId || 'none'}
+                                            onValueChange={v => setEditForm(p => ({ ...p, assigneeId: v === 'none' ? null : v }))}
+                                            disabled={user?.role === 'client' || user?.role === 'client_admin'}
+                                        >
+                                            <SelectTrigger className="text-xs h-9">
+                                                <SelectValue placeholder="Non assegnato" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">Non assegnato</SelectItem>
+                                                {allUsers.filter(u => u.role !== 'client' && u.role !== 'client_admin').map(u => (
+                                                    <SelectItem key={u.id} value={u.id}>
+                                                        {u.firstName} {u.lastName}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    ) : (
+                                        ticket.assigneeFirstName ? (
+                                            <div className="flex items-center gap-2">
+                                                <Avatar className="h-7 w-7">
+                                                    <AvatarFallback className="text-[9px] bg-primary/10 text-primary">
+                                                        {ticket.assigneeFirstName[0]}{ticket.assigneeLastName?.[0]}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <span className="text-sm font-medium">{ticket.assigneeFirstName} {ticket.assigneeLastName}</span>
+                                            </div>
+                                        ) : (
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-7 w-7 rounded-full border-2 border-dashed border-muted-foreground/20 flex items-center justify-center">
+                                                    <User className="h-3 w-3 text-muted-foreground/40" />
+                                                </div>
+                                                <span className="text-sm text-muted-foreground">Non assegnato</span>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                                <Separator />
+                                <div>
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Creato da</p>
+                                    <div className="flex items-center gap-2">
+                                        <Avatar className="h-7 w-7">
+                                            <AvatarFallback className="text-[9px] bg-secondary">
+                                                {ticket.creatorFirstName?.[0]}{ticket.creatorLastName?.[0]}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <span className="text-sm font-medium">{ticket.creatorFirstName} {ticket.creatorLastName}</span>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Cliente */}
+                        {(user?.role !== 'client' && user?.role !== 'client_admin') && ticket.clientName && (
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm flex items-center gap-2">
+                                        <User className="h-3.5 w-3.5" />
+                                        Cliente
+                                    </CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="p-3 rounded-lg bg-primary/5 border border-primary/10">
+                                        <p className="text-sm font-semibold text-primary">{ticket.clientName}</p>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Commessa */}
+                        {(user?.role !== 'client' && user?.role !== 'client_admin') && (
+                        <Card>
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm flex items-center gap-2">
+                                    <Briefcase className="h-3.5 w-3.5" />
+                                    Commessa
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                {editMode ? (
+                                    <Select
+                                        value={editForm.commessaId || 'placeholder'}
+                                        onValueChange={v => setEditForm(p => ({ ...p, commessaId: v === 'placeholder' ? null : v }))}
+                                    >
+                                        <SelectTrigger className="text-xs h-9">
+                                            <SelectValue placeholder="Seleziona commessa" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="placeholder">Nessuna commessa</SelectItem>
+                                            {commesse.filter(c => c.status === 'active').map(c => (
+                                                <SelectItem key={c.id} value={c.id}>
+                                                    {c.code} — {c.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                ) : (
+                                    <div
+                                        className="p-3 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer group"
+                                        onClick={() => commessa && router.push(`/commesse/${commessa.id}`)}
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <div>
+                                                <p className="text-sm font-semibold group-hover:text-primary transition-colors">
+                                                    {ticket.commessaName}
+                                                </p>
+                                                <p className="text-[11px] text-muted-foreground font-mono">{ticket.commessaCode}</p>
+                                            </div>
+                                            {commessa && (
+                                                <Badge variant="outline" className={`text-[10px] ${commessa.status === 'active' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-200' :
+                                                        commessa.status === 'completed' ? 'bg-blue-500/10 text-blue-600 border-blue-200' :
+                                                            'bg-gray-500/10 text-gray-600 border-gray-200'
+                                                    }`}>
+                                                    {commessa.status === 'active' ? 'Attiva' :
+                                                        commessa.status === 'completed' ? 'Completata' :
+                                                            commessa.status === 'on_hold' ? 'In Pausa' : 'Annullata'}
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        {commessa && (
+                                            <div className="mt-2">
+                                                <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
+                                                    <span>Avanzamento</span>
+                                                    <span>{commessa.progress}%</span>
+                                                </div>
+                                                <Progress value={commessa.progress} className="h-1" />
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                        )}
+
+                        {/* Edit Details */}
+                        {editMode && (
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm">Dettagli</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="space-y-2">
+                                        <Label className="text-xs">Priorità</Label>
+                                        <Select
+                                            value={editForm.priority || 'medium'}
+                                            onValueChange={v => setEditForm(p => ({ ...p, priority: v as AppTicket['priority'] }))}
+                                        >
+                                            <SelectTrigger className="text-xs h-9">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="low">🟢 Bassa</SelectItem>
+                                                <SelectItem value="medium">🔵 Media</SelectItem>
+                                                <SelectItem value="high">🟠 Alta</SelectItem>
+                                                <SelectItem value="critical">🔴 Critica</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs">Ore Stimate</Label>
+                                        <Input
+                                            type="number"
+                                            min={0}
+                                            step={0.5}
+                                            value={editForm.estimatedHours ?? ''}
+                                            onChange={e => setEditForm(p => ({ ...p, estimatedHours: e.target.value ? Number(e.target.value) : null }))}
+                                            className="h-9"
+                                        />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <Label className="text-xs">Scadenza</Label>
+                                        <Input
+                                            type="date"
+                                            value={editForm.dueDate || ''}
+                                            onChange={e => setEditForm(p => ({ ...p, dueDate: e.target.value || null }))}
+                                            className="h-9"
+                                        />
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+
+                        {/* Details (read-only) */}
+                        {!editMode && (
+                            <Card>
+                                <CardHeader className="pb-2">
+                                    <CardTitle className="text-sm">Dettagli</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-3 text-sm">
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Codice</span>
+                                        <span className="font-mono font-medium">{ticket.code}</span>
+                                    </div>
+                                    <Separator />
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Creato il</span>
+                                        <span className="font-medium">{format(new Date(ticket.createdAt), 'dd MMM yyyy', { locale: it })}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Aggiornato il</span>
+                                        <span className="font-medium">{format(new Date(ticket.updatedAt), 'dd MMM yyyy', { locale: it })}</span>
+                                    </div>
+                                    {ticket.dueDate && (user?.role !== 'client' && user?.role !== 'client_admin') && (
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Scadenza</span>
+                                            <span className={cn('font-medium', isOverdue && 'text-red-500')}>
+                                                {format(new Date(ticket.dueDate), 'dd MMM yyyy', { locale: it })}
+                                            </span>
+                                        </div>
+                                    )}
+                                    <Separator />
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Ore effettive</span>
+                                        <span className="font-medium">{ticket.actualHours}h</span>
+                                    </div>
+                                    {ticket.estimatedHours && (user?.role !== 'client' && user?.role !== 'client_admin') && (
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Ore stimate</span>
+                                            <span className="font-medium">{ticket.estimatedHours}h</span>
+                                        </div>
+                                    )}
+                                    <Separator />
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-muted-foreground">Commenti</span>
+                                        <Badge variant="outline">{comments.length}</Badge>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* ── Add Time Entry Dialog ── */}
+            <Dialog open={timeEntryDialogOpen} onOpenChange={setTimeEntryDialogOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <Clock className="h-5 w-5" />
+                            Aggiungi Ore di Lavoro
+                        </DialogTitle>
+                        <DialogDescription>
+                            Registra il tempo lavorato su questo ticket.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-4 pt-2">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <Label className="text-xs">Data e Ora Inizio</Label>
+                                <Input
+                                    type="datetime-local"
+                                    value={timeEntryForm.startTime}
+                                    onChange={e => setTimeEntryForm(p => ({ ...p, startTime: e.target.value }))}
+                                    className="h-9"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <Label className="text-xs">Data e Ora Fine</Label>
+                                <Input
+                                    type="datetime-local"
+                                    value={timeEntryForm.endTime}
+                                    onChange={e => setTimeEntryForm(p => ({ ...p, endTime: e.target.value }))}
+                                    className="h-9"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label className="text-xs">Ore Totali *</Label>
+                            <div className="relative">
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step={0.25}
+                                    value={timeEntryForm.hours || customHours}
+                                    onChange={e => {
+                                        const value = e.target.value;
+                                        setCustomHours(value);
+                                        setTimeEntryForm(p => ({ ...p, hours: Number(value) || 0 }));
+                                    }}
+                                    className="h-9 pr-10"
+                                    placeholder="es. 2.5"
+                                />
+                                <Select
+                                    value={timeEntryForm.hours?.toString() || ''}
+                                    onValueChange={v => {
+                                        setTimeEntryForm(p => ({ ...p, hours: Number(v) }));
+                                        setCustomHours('');
+                                    }}
+                                >
+                                    <SelectTrigger className="absolute right-0 top-0 h-9 w-9 border-0 bg-transparent hover:bg-accent rounded-l-none">
+                                        <Clock className="h-4 w-4 text-muted-foreground" />
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-[300px]">
+                                        {hoursOptions.map(h => (
+                                            <SelectItem key={h} value={h.toString()}>
+                                                {h}h
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label className="text-xs">Tipo di Attività</Label>
+                            <Select
+                                value={timeEntryForm.activityType}
+                                onValueChange={v => setTimeEntryForm(p => ({ ...p, activityType: v }))}
+                            >
+                                <SelectTrigger className="h-9">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="development">💻 Sviluppo</SelectItem>
+                                    <SelectItem value="testing">🧪 Testing</SelectItem>
+                                    <SelectItem value="bugfix">🐛 Bugfix</SelectItem>
+                                    <SelectItem value="meeting">👥 Riunione</SelectItem>
+                                    <SelectItem value="analysis">📊 Analisi</SelectItem>
+                                    <SelectItem value="documentation">📝 Documentazione</SelectItem>
+                                    <SelectItem value="support">🎧 Supporto</SelectItem>
+                                    <SelectItem value="other">Altro</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label className="text-xs">Descrizione</Label>
+                            <Textarea
+                                value={timeEntryForm.description}
+                                onChange={e => setTimeEntryForm(p => ({ ...p, description: e.target.value }))}
+                                rows={3}
+                                placeholder="Cosa hai fatto durante questa sessione..."
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                id="billable"
+                                checked={timeEntryForm.billable}
+                                onChange={e => setTimeEntryForm(p => ({ ...p, billable: e.target.checked }))}
+                                className="rounded"
+                            />
+                            <Label htmlFor="billable" className="text-sm cursor-pointer">
+                                Ore fatturabili
+                            </Label>
+                        </div>
+                    </div>
+
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setTimeEntryDialogOpen(false)}>
+                            Annulla
+                        </Button>
+                        <Button
+                            onClick={async () => {
+                                if (!timeEntryForm.hours || timeEntryForm.hours <= 0) return;
+                                try {
+                                    setSubmittingTimeEntry(true);
+                                    await createTicketTimeEntry(ticketId, {
+                                        startTime: timeEntryForm.startTime || new Date().toISOString(),
+                                        endTime: timeEntryForm.endTime || undefined,
+                                        hours: timeEntryForm.hours,
+                                        description: timeEntryForm.description || undefined,
+                                        activityType: timeEntryForm.activityType,
+                                        billable: timeEntryForm.billable,
+                                    });
+                                    const [entriesData, summaryData, updatedTicket] = await Promise.all([
+                                        getTicketTimeEntries(ticketId),
+                                        getTicketTimeEntrySummary(ticketId),
+                                        getTicketById(ticketId),
+                                    ]);
+                                    setTimeEntries(entriesData);
+                                    setTimeSummary(summaryData);
+                                    setTicket(updatedTicket);
+                                    setTimeEntryDialogOpen(false);
+                                    setTimeEntryForm({
+                                        startTime: '',
+                                        endTime: '',
+                                        hours: 0,
+                                        description: '',
+                                        activityType: 'development',
+                                        billable: true,
+                                    });
+                                } catch (err) {
+                                    console.error('Error creating time entry:', err);
+                                } finally {
+                                    setSubmittingTimeEntry(false);
+                                }
+                            }}
+                            disabled={!timeEntryForm.hours || timeEntryForm.hours <= 0 || submittingTimeEntry}
+                            className="gap-2"
+                        >
+                            {submittingTimeEntry ? (
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                                <Clock className="h-4 w-4" />
+                            )}
+                            Salva Ore
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* ── Delete Confirmation Dialog ── */}
+            <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="text-red-600 flex items-center gap-2">
+                            <Trash2 className="h-5 w-5" />
+                            Elimina Ticket
+                        </DialogTitle>
+                        <DialogDescription>
+                            Sei sicuro di voler eliminare il ticket <strong>{ticket.code}</strong>?
+                            Questa azione è irreversibile e cancellerà anche commenti e allegati associati.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setDeleteConfirmOpen(false)}>
+                            Annulla
+                        </Button>
+                        <Button variant="destructive" className="gap-2" onClick={handleDelete}>
+                            <Trash2 className="h-4 w-4" />
+                            Elimina Ticket
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
+    );
+}

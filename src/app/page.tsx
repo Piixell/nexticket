@@ -4,8 +4,6 @@ import { useEffect } from 'react';
 
 export default function Home() {
   useEffect(() => {
-    // In modalità demo (senza Supabase), redirect al dashboard
-    // Con Supabase configurato, il middleware gestirà il redirect a /login
     window.location.href = '/dashboard';
   }, []);
 

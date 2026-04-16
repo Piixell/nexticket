@@ -1,0 +1,231 @@
+/**
+ * Client-side API wrapper for NexTicket.
+ * Replaces the Supabase client pattern with fetch calls to Next.js API routes.
+ * All functions mirror the old DAL signatures but without the `supabase` parameter.
+ */
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+async function apiFetch<T>(
+    path: string,
+    options?: RequestInit
+): Promise<T> {
+    const res = await fetch(`/api${path}`, {
+        headers: { 'Content-Type': 'application/json' },
+        ...options,
+    });
+    if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<T>;
+}
+
+const get = <T>(path: string) => apiFetch<T>(path);
+const post = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'POST', body: JSON.stringify(body) });
+const put = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'PUT', body: JSON.stringify(body) });
+const del = <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' });
+const patch = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
+
+// ── Re-export types from DAL (no runtime code) ───────────────────────────────
+export type { AppUser } from './dal/auth';
+export type { AppTeam, ProfileUpdateInput, TeamInput } from './dal/profiles';
+export type { AppClient, ClientInput } from './dal/clients';
+export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
+export type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
+export type { AppTicketTimeEntry } from './dal/ticket-time-entries';
+export type { AppTimesheetEntry } from './dal/timesheet';
+export type { AppLeaveRequest } from './dal/leave-requests';
+export type { AppNotification } from './dal/notifications';
+export type { AppSettingsData, AppSettingsInput } from './dal/settings';
+
+// ── Profiles & Teams ──────────────────────────────────────────────────────────
+import type { AppUser } from './dal/auth';
+import type { AppTeam, ProfileUpdateInput, TeamInput } from './dal/profiles';
+
+export const getProfiles = () => get<AppUser[]>('/profiles');
+export const getProfileById = (id: string) => get<AppUser>(`/profiles/${id}`);
+export const updateProfile = (id: string, data: ProfileUpdateInput) => patch<AppUser>(`/profiles/${id}`, data);
+export const getTeams = () => get<AppTeam[]>('/teams');
+export const createTeam = (data: TeamInput) => post<AppTeam>('/teams', data);
+export const updateTeam = (id: string, data: Partial<TeamInput>) => patch<AppTeam>(`/teams/${id}`, data);
+export const deleteTeam = (id: string) => del<void>(`/teams/${id}`);
+
+// ── Clients ───────────────────────────────────────────────────────────────────
+import type { AppClient, ClientInput } from './dal/clients';
+
+export const getClients = (includeInactive?: boolean) =>
+    get<AppClient[]>(`/clients${includeInactive ? '?includeInactive=true' : ''}`);
+export const getClientById = (id: string) => get<AppClient>(`/clients/${id}`);
+export const createClientCompany = (data: ClientInput) => post<AppClient>('/clients', data);
+export const updateClientCompany = (id: string, data: Partial<ClientInput>) => patch<AppClient>(`/clients/${id}`, data);
+export const deleteClientCompany = (id: string) => del<void>(`/clients/${id}`);
+
+// ── Commesse ──────────────────────────────────────────────────────────────────
+import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
+
+export const getCommesse = (status?: string) =>
+    get<AppCommessa[]>(`/commesse${status ? `?status=${status}` : ''}`);
+export const getCommessaById = (id: string) => get<AppCommessa>(`/commesse/${id}`);
+export const createCommessa = (data: CommessaInput) => post<AppCommessa>('/commesse', data);
+export const updateCommessa = (id: string, data: Partial<CommessaInput>) => patch<AppCommessa>(`/commesse/${id}`, data);
+export const deleteCommessa = (id: string) => del<void>(`/commesse/${id}`);
+export const getAssignmentsByCommessa = (commessaId: string) => get<AppAssignment[]>(`/commesse/${commessaId}/assignments`);
+export const getAllAssignments = () => get<AppAssignment[]>('/assignments');
+export const createAssignment = (data: AssignmentInput) => post<AppAssignment>('/assignments', data);
+export const deleteAssignment = (id: string) => del<void>(`/assignments/${id}`);
+export const getTicketsByCommessa = (commessaId: string) => get<any[]>(`/commesse/${commessaId}/tickets`);
+export const getTimesheetByCommessa = (commessaId: string) => get<any[]>(`/commesse/${commessaId}/timesheet`);
+
+// ── Tickets ───────────────────────────────────────────────────────────────────
+import type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
+
+export const getTickets = () => get<AppTicket[]>('/tickets');
+export const getTicketsForClient = (clientId: string) => get<AppTicket[]>(`/tickets?clientId=${clientId}`);
+export const getTicketById = (id: string) => get<AppTicket>(`/tickets/${id}`);
+export const createTicket = (data: TicketInput) => post<AppTicket>('/tickets', data);
+export const updateTicket = (id: string, data: Partial<TicketInput>) => patch<AppTicket>(`/tickets/${id}`, data);
+export const deleteTicket = (id: string) => del<void>(`/tickets/${id}`);
+export const getTicketComments = (ticketId: string) => get<AppTicketComment[]>(`/tickets/${ticketId}/comments`);
+export const createTicketComment = (ticketId: string, authorId: string, content: string) =>
+    post<void>(`/tickets/${ticketId}/comments`, { authorId, content });
+export const updateTicketStatus = (ticketId: string, status: AppTicket['status']) =>
+    patch<void>(`/tickets/${ticketId}/status`, { status });
+
+// ── Ticket Attachments ────────────────────────────────────────────────────────
+export type { AppTicketAttachment } from './dal/ticket-attachments';
+
+export const getTicketAttachments = (ticketId: string) =>
+    get<import('./dal/ticket-attachments').AppTicketAttachment[]>(`/tickets/${ticketId}/attachments`);
+
+export const uploadTicketAttachment = async (ticketId: string, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`/api/tickets/${ticketId}/attachments`, {
+        method: 'POST',
+        body: formData,
+    });
+    if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `HTTP ${res.status}`);
+    }
+    return res.json() as Promise<import('./dal/ticket-attachments').AppTicketAttachment>;
+};
+
+export const deleteTicketAttachment = (ticketId: string, attachmentId: string) =>
+    del<void>(`/tickets/${ticketId}/attachments/${attachmentId}`);
+
+// ── Ticket Time Entries ──────────────────────────────────────────────────────
+import type { AppTicketTimeEntry } from './dal/ticket-time-entries';
+
+export const getTicketTimeEntries = (ticketId: string) =>
+    get<AppTicketTimeEntry[]>(`/tickets/${ticketId}/time-entries`);
+export const getAllTicketTimeEntries = (filters?: { startDate?: string; endDate?: string; commessaId?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.startDate) params.set('startDate', filters.startDate);
+    if (filters?.endDate) params.set('endDate', filters.endDate);
+    if (filters?.commessaId) params.set('commessaId', filters.commessaId);
+    return get<AppTicketTimeEntry[]>(`/time-entries${params.size ? `?${params}` : ''}`);
+};
+export const getTicketTimeEntrySummary = (ticketId: string) =>
+    get<any[]>(`/tickets/${ticketId}/time-entries?summary=true`);
+export const createTicketTimeEntry = (ticketId: string, data: {
+    userId?: string;
+    startTime: string;
+    endTime?: string;
+    hours: number;
+    description?: string;
+    activityType?: string;
+    billable?: boolean;
+}) => post<AppTicketTimeEntry>(`/tickets/${ticketId}/time-entries`, data);
+export const updateTicketTimeEntry = (ticketId: string, entryId: string, data: {
+    startTime?: string;
+    endTime?: string;
+    hours?: number;
+    description?: string;
+    activityType?: string;
+    billable?: boolean;
+}) => patch<AppTicketTimeEntry>(`/tickets/${ticketId}/time-entries/${entryId}`, data);
+export const deleteTicketTimeEntry = (ticketId: string, entryId: string) =>
+    del<void>(`/tickets/${ticketId}/time-entries/${entryId}`);
+
+// ── Timesheet ─────────────────────────────────────────────────────────────────
+import type { AppTimesheetEntry } from './dal/timesheet';
+
+export const getTimesheetEntries = (filters?: { userId?: string; startDate?: string; endDate?: string; commessaId?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.userId) params.set('userId', filters.userId);
+    if (filters?.startDate) params.set('startDate', filters.startDate);
+    if (filters?.endDate) params.set('endDate', filters.endDate);
+    if (filters?.commessaId) params.set('commessaId', filters.commessaId);
+    return get<AppTimesheetEntry[]>(`/timesheet${params.size ? `?${params}` : ''}`);
+};
+export const getTimesheetEntryById = (id: string) => get<AppTimesheetEntry>(`/timesheet/${id}`);
+export const createTimesheetEntry = (data: {
+    userId: string;
+    commessaId: string;
+    ticketId?: string;
+    date: string;
+    hours: number;
+    description?: string;
+    billable?: boolean;
+}) => post<AppTimesheetEntry>('/timesheet', data);
+export const updateTimesheetEntry = (id: string, data: {
+    commessaId?: string;
+    ticketId?: string | null;
+    date?: string;
+    hours?: number;
+    description?: string | null;
+    billable?: boolean;
+}) => patch<AppTimesheetEntry>(`/timesheet/${id}`, data);
+export const approveTimesheetEntry = (id: string) => patch<AppTimesheetEntry>(`/timesheet/${id}`, { action: 'approve' });
+export const deleteTimesheetEntry = (id: string) => del<void>(`/timesheet/${id}`);
+
+// ── Leave Requests ────────────────────────────────────────────────────────────
+import type { AppLeaveRequest } from './dal/leave-requests';
+
+export const getLeaveRequests = (filters?: { status?: string; requestorId?: string }) => {
+    const params = new URLSearchParams();
+    if (filters?.status) params.set('status', filters.status);
+    if (filters?.requestorId) params.set('requestorId', filters.requestorId);
+    return get<AppLeaveRequest[]>(`/leave-requests${params.size ? `?${params}` : ''}`);
+};
+export const updateLeaveRequestStatus = (id: string, status: string, approverId: string, rejectionReason?: string) =>
+    patch<void>(`/leave-requests/${id}`, { status, approverId, rejectionReason });
+
+// ── Notifications ─────────────────────────────────────────────────────────────
+import type { AppNotification } from './dal/notifications';
+
+export const getNotifications = (userId: string, options?: { limit?: number; unreadOnly?: boolean }) => {
+    const params = new URLSearchParams({ userId });
+    if (options?.unreadOnly) params.set('unreadOnly', 'true');
+    if (options?.limit) params.set('limit', String(options.limit));
+    return get<AppNotification[]>(`/notifications?${params}`);
+};
+export const markNotificationAsRead = (id: string) => patch<void>(`/notifications/${id}`, { read: true });
+export const markAllNotificationsRead = (userId: string) => patch<void>('/notifications/read-all', { userId });
+export const deleteNotification = (id: string) => del<void>(`/notifications/${id}`);
+export const deleteAllReadNotifications = (userId: string) => del<void>(`/notifications/read-all?userId=${userId}`);
+
+// ── Settings ──────────────────────────────────────────────────────────────────
+import type { AppSettingsData, AppSettingsInput } from './dal/settings';
+
+export const getAppSettings = () => get<AppSettingsData | null>('/settings');
+export const updateAppSettings = (id: string, data: AppSettingsInput) => patch<AppSettingsData>(`/settings/${id}`, data);
+export const createDefaultAppSettings = () => post<AppSettingsData>('/settings', {});
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+export interface DashboardData {
+    ticketChartData: { day: string; received: number; solved: number }[];
+    efficiency: {
+        firstReplyTime: { value: string; trend: 'up' | 'down' | 'neutral'; trendValue: string };
+        resolutionTime: { value: string; trend: 'up' | 'down' | 'neutral'; trendValue: string };
+        oneTouchRate: { value: string; trend: 'up' | 'down' | 'neutral'; trendValue: string };
+        waitTime: { value: string; trend: 'up' | 'down' | 'neutral'; trendValue: string };
+    };
+    topSolvers: { name: string; tickets: number }[];
+    sla: { percentage: number; trend: number };
+    csat: { percentage: number };
+}
+
+export const getDashboardData = () => get<DashboardData>('/dashboard');

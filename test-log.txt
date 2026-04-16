@@ -1,0 +1,19 @@
+C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\node_modules\@prisma\client\src\runtime\utils\validatePrismaClientOptions.ts:229
+    throw new PrismaClientConstructorValidationError(
+          ^
+
+
+PrismaClientConstructorValidationError: Using engine type "client" requires either "adapter" or "accelerateUrl" to be provided to PrismaClient constructor.
+Read more at https://pris.ly/d/client-constructor
+    at validateDependentOptions (C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\node_modules\@prisma\client\src\runtime\utils\validatePrismaClientOptions.ts:229:11)
+    at validatePrismaClientOptions (C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\node_modules\@prisma\client\src\runtime\utils\validatePrismaClientOptions.ts:246:3)
+    at new t (C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\node_modules\@prisma\client\src\runtime\getPrismaClient.ts:342:7)
+    at <anonymous> (C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\src\lib\prisma.ts:24:49)
+    at Object.<anonymous> (C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\src\lib\prisma.ts:30:16)
+    at Module._compile (node:internal/modules/cjs/loader:1730:14)
+    at Object.transformer (C:\Users\Marco\ownCloud\Digisolve\99. Progetti personali\nexticket\node_modules\tsx\dist\register-D46fvsV_.cjs:3:1104)
+    at Module.load (node:internal/modules/cjs/loader:1465:32)
+    at Function._load (node:internal/modules/cjs/loader:1282:12)
+    at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+
+Node.js v22.16.0

@@ -1,0 +1,404 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Client {
+  id        String     @id @default(uuid())
+  name      String
+  vatNumber String?    @map("vat_number")
+  email     String?
+  phone     String?
+  address   String?
+  website   String?
+  notes     String?
+  isActive  Boolean    @default(true) @map("is_active")
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+  deletedAt DateTime?  @map("deleted_at")
+  commesse  Commessa[]
+  profiles  Profile[]
+  tickets   Ticket[]
+
+  @@map("clients")
+}
+
+model Profile {
+  id                       String               @id @default(uuid())
+  email                    String               @unique
+  passwordHash             String               @map("password_hash")
+  firstName                String               @map("first_name")
+  lastName                 String               @map("last_name")
+  role                     UserRole             @default(employee)
+  avatarUrl                String?              @map("avatar_url")
+  phone                    String?
+  position                 String?
+  department               String?
+  isActive                 Boolean              @default(true) @map("is_active")
+  teamId                   String?              @map("team_id")
+  clientId                 String?              @map("client_id")
+  createdAt                DateTime             @default(now()) @map("created_at")
+  updatedAt                DateTime             @updatedAt @map("updated_at")
+  deletedAt                DateTime?            @map("deleted_at")
+  privacyConsentAcceptedAt DateTime?            @map("privacy_consent_accepted_at")
+  privacyPolicyVersion     String?              @map("privacy_policy_version")
+  activityLogs             ActivityLog[]
+  commessaAssignments      CommessaAssignment[]
+  kanbanCards              KanbanCard[]
+  approvedLeaves           LeaveRequest[]       @relation("LeaveApprover")
+  leaveRequests            LeaveRequest[]       @relation("LeaveRequestor")
+  notifications            Notification[]
+  client                   Client?              @relation(fields: [clientId], references: [id])
+  team                     Team?                @relation("TeamMembers", fields: [teamId], references: [id])
+  managedTeams             Team[]               @relation("TeamManager")
+  ticketAttachments        TicketAttachment[]
+  ticketComments           TicketComment[]
+  ticketTimeEntries        TicketTimeEntry[]
+  assignedTickets          Ticket[]             @relation("TicketAssignee")
+  createdTickets           Ticket[]             @relation("TicketCreator")
+  approvedTimesheets       TimesheetEntry[]     @relation("TimesheetApprover")
+  timesheetEntries         TimesheetEntry[]     @relation("TimesheetUser")
+
+  @@map("profiles")
+}
+
+model Team {
+  id          String     @id @default(uuid())
+  name        String
+  description String?
+  color       String     @default("#3B82F6")
+  managerId   String?    @map("manager_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+  commesse    Commessa[]
+  members     Profile[]  @relation("TeamMembers")
+  manager     Profile?   @relation("TeamManager", fields: [managerId], references: [id])
+
+  @@map("teams")
+}
+
+model Commessa {
+  id               String               @id @default(uuid())
+  code             String               @unique
+  name             String
+  clientName       String               @map("client_name")
+  clientId         String?              @map("client_id")
+  description      String?
+  budgetHours      Decimal              @default(0) @map("budget_hours") @db.Decimal(10, 2)
+  budgetEuro       Decimal              @default(0) @map("budget_euro") @db.Decimal(12, 2)
+  hourlyRate       Decimal              @default(0) @map("hourly_rate") @db.Decimal(8, 2)
+  marginExpected   Decimal              @default(0) @map("margin_expected") @db.Decimal(5, 2)
+  startDate        DateTime             @map("start_date") @db.Date
+  endDate          DateTime             @map("end_date") @db.Date
+  status           CommessaStatus       @default(active)
+  progress         Decimal              @default(0) @db.Decimal(5, 2)
+  teamId           String?              @map("team_id")
+  createdAt        DateTime             @default(now()) @map("created_at")
+  updatedAt        DateTime             @updatedAt @map("updated_at")
+  assignments      CommessaAssignment[]
+  client           Client?              @relation(fields: [clientId], references: [id])
+  team             Team?                @relation(fields: [teamId], references: [id])
+  kanbanBoard      KanbanBoard?
+  tickets          Ticket[]
+  timesheetEntries TimesheetEntry[]
+
+  @@map("commesse")
+}
+
+model CommessaAssignment {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  commessaId     String   @map("commessa_id")
+  role           String   @default("developer")
+  hoursAllocated Decimal  @default(0) @map("hours_allocated") @db.Decimal(8, 2)
+  startDate      DateTime @map("start_date") @db.Date
+  endDate        DateTime @map("end_date") @db.Date
+  createdAt      DateTime @default(now()) @map("created_at")
+  commessa       Commessa @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  user           Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, commessaId])
+  @@map("commessa_assignments")
+}
+
+model Ticket {
+  id               String             @id @default(uuid())
+  code             String             @unique
+  title            String
+  description      String?
+  status           TicketStatus       @default(open)
+  priority         TicketPriority     @default(medium)
+  estimatedHours   Decimal?           @map("estimated_hours") @db.Decimal(8, 2)
+  actualHours      Decimal            @default(0) @map("actual_hours") @db.Decimal(8, 2)
+  dueDate          DateTime?          @map("due_date") @db.Date
+  tags             String[]           @default([])
+  commessaId       String?            @map("commessa_id")
+  assigneeId       String?            @map("assignee_id")
+  creatorId        String             @map("creator_id")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  deletedAt        DateTime?          @map("deleted_at")
+  clientId         String?            @map("client_id")
+  kanbanCards      KanbanCard[]
+  attachments      TicketAttachment[]
+  comments         TicketComment[]
+  timeEntries      TicketTimeEntry[]
+  assignee         Profile?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  client           Client?            @relation(fields: [clientId], references: [id])
+  commessa         Commessa?          @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  creator          Profile            @relation("TicketCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  timesheetEntries TimesheetEntry[]
+
+  @@map("tickets")
+}
+
+model TicketComment {
+  id        String    @id @default(uuid())
+  ticketId  String    @map("ticket_id")
+  authorId  String    @map("author_id")
+  content   String
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  deletedAt DateTime? @map("deleted_at")
+  author    Profile   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  ticket    Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_comments")
+}
+
+model TicketAttachment {
+  id         String    @id @default(uuid())
+  ticketId   String    @map("ticket_id")
+  uploadedBy String    @map("uploaded_by")
+  fileName   String    @map("file_name")
+  filePath   String    @map("file_path")
+  fileSize   Int       @map("file_size")
+  mimeType   String    @map("mime_type")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  deletedAt  DateTime? @map("deleted_at")
+  ticket     Ticket    @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  uploader   Profile   @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@map("ticket_attachments")
+}
+
+model TimesheetEntry {
+  id          String    @id @default(uuid())
+  userId      String    @map("user_id")
+  commessaId  String    @map("commessa_id")
+  ticketId    String?   @map("ticket_id")
+  date        DateTime  @db.Date
+  hours       Decimal   @db.Decimal(4, 2)
+  description String?
+  billable    Boolean   @default(false)
+  approved    Boolean   @default(false)
+  approvedBy  String?   @map("approved_by")
+  approvedAt  DateTime? @map("approved_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  approver    Profile?  @relation("TimesheetApprover", fields: [approvedBy], references: [id])
+  commessa    Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  ticket      Ticket?   @relation(fields: [ticketId], references: [id])
+  user        Profile   @relation("TimesheetUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("timesheet_entries")
+}
+
+model LeaveRequest {
+  id              String      @id @default(uuid())
+  requestorId     String      @map("requestor_id")
+  approverId      String?     @map("approver_id")
+  type            LeaveType
+  status          LeaveStatus @default(pending)
+  startDate       DateTime    @map("start_date") @db.Date
+  endDate         DateTime    @map("end_date") @db.Date
+  notes           String?
+  rejectionReason String?     @map("rejection_reason")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  approver        Profile?    @relation("LeaveApprover", fields: [approverId], references: [id])
+  requestor       Profile     @relation("LeaveRequestor", fields: [requestorId], references: [id], onDelete: Cascade)
+
+  @@map("leave_requests")
+}
+
+model KanbanBoard {
+  id         String         @id @default(uuid())
+  commessaId String         @unique @map("commessa_id")
+  name       String
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+  commessa   Commessa       @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  columns    KanbanColumn[]
+
+  @@map("kanban_boards")
+}
+
+model KanbanColumn {
+  id        String       @id @default(uuid())
+  boardId   String       @map("board_id")
+  title     String
+  order     Int          @default(0)
+  color     String       @default("#6B7280")
+  wipLimit  Int?         @map("wip_limit")
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+  cards     KanbanCard[]
+  board     KanbanBoard  @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@map("kanban_columns")
+}
+
+model KanbanCard {
+  id          String         @id @default(uuid())
+  columnId    String         @map("column_id")
+  ticketId    String?        @map("ticket_id")
+  assigneeId  String?        @map("assignee_id")
+  title       String
+  description String?
+  order       Int            @default(0)
+  priority    TicketPriority @default(medium)
+  dueDate     DateTime?      @map("due_date") @db.Date
+  tags        String[]       @default([])
+  checklist   Json           @default("[]")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+  assignee    Profile?       @relation(fields: [assigneeId], references: [id])
+  column      KanbanColumn   @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  ticket      Ticket?        @relation(fields: [ticketId], references: [id])
+
+  @@map("kanban_cards")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String           @map("user_id")
+  type      NotificationType
+  title     String
+  message   String
+  read      Boolean          @default(false)
+  link      String?
+  metadata  Json             @default("{}")
+  createdAt DateTime         @default(now()) @map("created_at")
+  user      Profile          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  changes    Json     @default("{}")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       Profile? @relation(fields: [userId], references: [id])
+
+  @@map("activity_log")
+}
+
+model TicketTimeEntry {
+  id           String    @id @default(uuid())
+  ticketId     String?   @map("ticket_id")
+  userId       String    @map("user_id")
+  startTime    DateTime  @map("start_time")
+  endTime      DateTime? @map("end_time")
+  hours        Decimal   @db.Decimal(8, 2)
+  description  String?
+  activityType String    @default("development") @map("activity_type")
+  billable     Boolean   @default(true)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+  ticket       Ticket?   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  user         Profile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_time_entries")
+}
+
+model AppSettings {
+  id                     String   @id @default(uuid())
+  companyName            String   @default("NexTicket Srl") @map("company_name")
+  companyVat             String?  @map("company_vat")
+  companyEmail           String?  @map("company_email")
+  companyPhone           String?  @map("company_phone")
+  companyAddress         String?  @map("company_address")
+  dailyHoursTarget       Decimal  @default(8) @map("daily_hours_target") @db.Decimal(4, 2)
+  weeklyHoursTarget      Decimal  @default(40) @map("weekly_hours_target") @db.Decimal(5, 2)
+  defaultHourlyRate      Decimal  @default(80) @map("default_hourly_rate") @db.Decimal(8, 2)
+  budgetWarningThreshold Decimal  @default(85) @map("budget_warning_threshold") @db.Decimal(5, 2)
+  annualLeaveDays        Int      @default(26) @map("annual_leave_days")
+  fiscalYearStart        Int      @default(1) @map("fiscal_year_start")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+  dailyActivityThreshold Decimal  @default(80) @map("daily_activity_threshold") @db.Decimal(5, 2)
+
+  @@map("app_settings")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("sessions")
+}
+
+enum UserRole {
+  admin
+  manager
+  employee
+  client
+  client_admin
+}
+
+enum CommessaStatus {
+  active
+  completed
+  on_hold
+  cancelled
+}
+
+enum TicketStatus {
+  open
+  in_progress
+  waiting
+  closed
+}
+
+enum TicketPriority {
+  low
+  medium
+  high
+  critical
+}
+
+enum LeaveType {
+  ferie
+  permesso
+  smart_working
+  malattia
+}
+
+enum LeaveStatus {
+  pending
+  approved
+  rejected
+}
+
+enum NotificationType {
+  ticket_assigned
+  ticket_updated
+  leave_requested
+  leave_approved
+  leave_rejected
+  budget_warning
+  deadline_approaching
+  comment_added
+}

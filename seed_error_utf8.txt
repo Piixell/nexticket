@@ -1,0 +1,86 @@
+﻿node.exe : C:\Users\Marco\ownC
+loud\Digisolve\99. Progetti pe
+rsonali\nexticket\node_modules
+\@prisma\client\src\runtime\ge
+tPrismaClient.ts:320
+In C:\Program 
+Files\nodejs\npx.ps1:29 car:3
++   & $NODE_EXE $NPX_CLI_JS 
+$args
++   
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : 
+    NotSpecified: (C:\Users\  
+  Marco\...maClient.ts:320:   
+ String) [], RemoteExcepti    
+on
+    + FullyQualifiedErrorId : 
+    NativeCommandError
+ 
+        throw new PrismaClient
+InitializationError(
+              ^
+
+
+PrismaClientInitializationErro
+r: `PrismaClient` needs to be 
+constructed with a non-empty, 
+valid `PrismaClientOptions`:
+
+```
+new PrismaClient({
+  ...
+})
+```
+
+or
+
+```
+constructor() {
+  super({ ... });
+}
+```
+          
+    at new t (C:\Users\Marco\o
+wnCloud\Digisolve\99. 
+Progetti personali\nexticket\n
+ode_modules\@prisma\client\src
+\runtime\getPrismaClient.ts:32
+0:15)
+    at bcrypt (C:\Users\Marco\
+ownCloud\Digisolve\99. 
+Progetti personali\nexticket\p
+risma\seed.ts:4:16)
+    at Object.<anonymous> (C:\
+Users\Marco\ownCloud\Digisolve
+\99. Progetti personali\nextic
+ket\prisma\seed.ts:162:6)
+    at Module._compile (node:i
+nternal/modules/cjs/loader:173
+0:14)
+    at Object.transformer (C:\
+Users\Marco\ownCloud\Digisolve
+\99. Progetti personali\nextic
+ket\node_modules\tsx\dist\regi
+ster-D46fvsV_.cjs:3:1104)
+    at Module.load (node:inter
+nal/modules/cjs/loader:1465:32
+)
+    at Function._load (node:in
+ternal/modules/cjs/loader:1282
+:12)
+    at 
+TracingChannel.traceSync (node
+:diagnostics_channel:322:14)
+    at wrapModuleLoad (node:in
+ternal/modules/cjs/loader:235:
+24)
+    at cjsLoader (node:interna
+l/modules/esm/translators:266:
+5) {
+  clientVersion: '7.5.0',
+  errorCode: undefined,
+  retryable: undefined
+}
+
+Node.js v22.16.0

@@ -1,0 +1,27 @@
+// Data Access Layer - barrel export
+export { getCurrentUserProfile, profileToAppUser } from './auth';
+export type { AppUser } from './auth';
+
+export { getProfiles, getProfileById, updateProfile, createProfile, deleteProfile, getTeams, createTeam, updateTeam, deleteTeam } from './profiles';
+export type { AppTeam, ProfileUpdateInput, TeamInput } from './profiles';
+
+export { getClients, getClientById, createClientCompany, updateClientCompany, deleteClientCompany } from './clients';
+export type { AppClient, ClientInput } from './clients';
+
+export { getCommesse, getCommessaById, getAssignmentsByCommessa, getAllAssignments, createCommessa, updateCommessa, deleteCommessa, createAssignment, deleteAssignment, getTicketsByCommessa, getTimesheetByCommessa } from './commesse';
+export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './commesse';
+
+export { getTickets, getTicketsForClient, getTicketById, getTicketComments, createTicketComment, updateTicketStatus, createTicket, updateTicket, deleteTicket } from './tickets';
+export type { AppTicket, AppTicketComment, TicketInput } from './tickets';
+
+export { getTimesheetEntries, createTimesheetEntry, deleteTimesheetEntry } from './timesheet';
+export type { AppTimesheetEntry } from './timesheet';
+
+export { getLeaveRequests, updateLeaveRequestStatus } from './leave-requests';
+export type { AppLeaveRequest } from './leave-requests';
+
+export { getNotifications, getUnreadCount, markNotificationAsRead, markAllNotificationsRead, deleteNotification, deleteAllReadNotifications, createNotification, subscribeToNotifications } from './notifications';
+export type { AppNotification, NotificationTypeEnum } from './notifications';
+
+export { getAppSettings, updateAppSettings, createDefaultAppSettings } from './settings';
+export type { AppSettingsData, AppSettingsInput } from './settings';

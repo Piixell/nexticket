@@ -1,0 +1,305 @@
+/* eslint-disable */
+import { prisma } from '@/lib/prisma';
+import type { CommessaStatus } from '@prisma/client';
+
+export interface AppCommessa {
+    id: string;
+    code: string;
+    name: string;
+    clientName: string;
+    clientId: string | null;
+    description: string | null;
+    budgetHours: number;
+    budgetEuro: number;
+    hourlyRate: number;
+    marginExpected: number;
+    startDate: string;
+    endDate: string;
+    status: 'active' | 'completed' | 'on_hold' | 'cancelled';
+    progress: number;
+    teamId: string | null;
+    createdAt: string;
+    updatedAt: string;
+    hoursConsumed?: number;
+    costConsumed?: number;
+}
+
+function rowToCommessa(row: any): AppCommessa {
+    return {
+        id: row.id,
+        code: row.code,
+        name: row.name,
+        clientName: row.clientName,
+        clientId: row.clientId,
+        description: row.description,
+        budgetHours: Number(row.budgetHours),
+        budgetEuro: Number(row.budgetEuro),
+        hourlyRate: Number(row.hourlyRate),
+        marginExpected: Number(row.marginExpected),
+        startDate: row.startDate instanceof Date ? row.startDate.toISOString().split('T')[0] : row.startDate,
+        endDate: row.endDate instanceof Date ? row.endDate.toISOString().split('T')[0] : row.endDate,
+        status: row.status as AppCommessa['status'],
+        progress: Number(row.progress),
+        teamId: row.teamId,
+        createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
+        updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
+    };
+}
+
+export async function getCommesse(status?: CommessaStatus): Promise<AppCommessa[]> {
+    // Fetch commesse with aggregated hours in a single query
+    const commesse = await prisma.commessa.findMany({
+        where: status ? { status } : undefined,
+        orderBy: { createdAt: 'desc' },
+        include: {
+            _count: false,
+            timesheetEntries: {
+                select: {
+                    hours: true,
+                },
+            },
+        },
+    });
+
+    return commesse.map(c => {
+        const commessa = rowToCommessa(c);
+        // Sum hours from the included timesheet entries
+        const totalHours = c.timesheetEntries.reduce((sum, entry) => sum + Number(entry.hours), 0);
+        commessa.hoursConsumed = totalHours;
+        commessa.costConsumed = totalHours * commessa.hourlyRate;
+        return commessa;
+    });
+}
+
+export async function getCommessaById(id: string): Promise<AppCommessa | null> {
+    const commessa = await prisma.commessa.findUnique({ where: { id } });
+    if (!commessa) return null;
+
+    const result = rowToCommessa(commessa);
+    const agg = await prisma.timesheetEntry.aggregate({
+        where: { commessaId: id },
+        _sum: { hours: true },
+    });
+    result.hoursConsumed = Number(agg._sum.hours ?? 0);
+    result.costConsumed = result.hoursConsumed * result.hourlyRate;
+    return result;
+}
+
+export interface AppAssignment {
+    id: string;
+    userId: string;
+    commessaId: string;
+    role: string;
+    hoursAllocated: number;
+    startDate: string;
+    endDate: string;
+    createdAt: string;
+    user?: {
+        id: string;
+        firstName: string;
+        lastName: string;
+        avatarUrl: string | null;
+    };
+}
+
+function rowToAssignment(r: any): AppAssignment {
+    return {
+        id: r.id,
+        userId: r.userId,
+        commessaId: r.commessaId,
+        role: r.role,
+        hoursAllocated: Number(r.hoursAllocated),
+        startDate: r.startDate instanceof Date ? r.startDate.toISOString().split('T')[0] : r.startDate,
+        endDate: r.endDate instanceof Date ? r.endDate.toISOString().split('T')[0] : r.endDate,
+        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : r.createdAt,
+        user: r.user ? {
+            id: r.user.id,
+            firstName: r.user.firstName,
+            lastName: r.user.lastName,
+            avatarUrl: r.user.avatarUrl,
+        } : undefined,
+    };
+}
+
+export async function getAssignmentsByCommessa(commessaId: string): Promise<AppAssignment[]> {
+    const assignments = await prisma.commessaAssignment.findMany({
+        where: { commessaId },
+        include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } },
+    });
+    return assignments.map(rowToAssignment);
+}
+
+export async function getAllAssignments(): Promise<AppAssignment[]> {
+    const assignments = await prisma.commessaAssignment.findMany({
+        include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } },
+    });
+    return assignments.map(rowToAssignment);
+}
+
+// ── CRUD ──
+
+export interface CommessaInput {
+    name: string;
+    clientName: string;
+    clientId?: string | null;
+    description?: string;
+    budgetHours: number;
+    budgetEuro: number;
+    hourlyRate: number;
+    marginExpected: number;
+    startDate: string;
+    endDate: string;
+    status?: 'active' | 'completed' | 'on_hold' | 'cancelled';
+    progress?: number;
+    teamId?: string | null;
+}
+
+async function getNextCommessaCode(): Promise<string> {
+    const year = new Date().getFullYear().toString();
+    const last = await prisma.commessa.findFirst({
+        where: { code: { startsWith: `COM-${year}-` } },
+        orderBy: { code: 'desc' },
+        select: { code: true },
+    });
+    let seq = 1;
+    if (last) {
+        const parts = last.code.split('-');
+        seq = parseInt(parts[2] ?? '0', 10) + 1;
+    }
+    return `COM-${year}-${String(seq).padStart(3, '0')}`;
+}
+
+// getNextTicketCode is imported from tickets.ts
+
+export async function createCommessa(input: CommessaInput): Promise<AppCommessa> {
+    const code = await getNextCommessaCode();
+    const commessa = await prisma.commessa.create({
+        data: {
+            code,
+            name: input.name,
+            clientName: input.clientName,
+            clientId: input.clientId || null,
+            description: input.description ?? null,
+            budgetHours: input.budgetHours,
+            budgetEuro: input.budgetEuro,
+            hourlyRate: input.hourlyRate,
+            marginExpected: input.marginExpected,
+            startDate: new Date(input.startDate),
+            endDate: new Date(input.endDate),
+            status: (input.status ?? 'active') as CommessaStatus,
+            progress: input.progress ?? 0,
+            teamId: input.teamId || null,
+        },
+    });
+    return rowToCommessa(commessa);
+}
+
+export async function updateCommessa(id: string, input: Partial<CommessaInput>): Promise<AppCommessa> {
+    const data: Record<string, unknown> = {};
+    if (input.name !== undefined) data.name = input.name;
+    if (input.clientName !== undefined) data.clientName = input.clientName;
+    if (input.clientId !== undefined) data.clientId = input.clientId || null;
+    if (input.description !== undefined) data.description = input.description;
+    if (input.budgetHours !== undefined) data.budgetHours = input.budgetHours;
+    if (input.budgetEuro !== undefined) data.budgetEuro = input.budgetEuro;
+    if (input.hourlyRate !== undefined) data.hourlyRate = input.hourlyRate;
+    if (input.marginExpected !== undefined) data.marginExpected = input.marginExpected;
+    if (input.startDate !== undefined) data.startDate = new Date(input.startDate);
+    if (input.endDate !== undefined) data.endDate = new Date(input.endDate);
+    if (input.status !== undefined) data.status = input.status as CommessaStatus;
+    if (input.progress !== undefined) data.progress = input.progress;
+    if (input.teamId !== undefined) data.teamId = input.teamId || null;
+
+    const commessa = await prisma.commessa.update({ where: { id }, data });
+    return rowToCommessa(commessa);
+}
+
+export async function deleteCommessa(id: string): Promise<void> {
+    await prisma.commessa.delete({ where: { id } });
+}
+
+export interface AssignmentInput {
+    userId: string;
+    commessaId: string;
+    role?: string;
+    hoursAllocated?: number;
+    startDate: string;
+    endDate: string;
+}
+
+export async function createAssignment(input: AssignmentInput): Promise<AppAssignment> {
+    const assignment = await prisma.commessaAssignment.create({
+        data: {
+            userId: input.userId,
+            commessaId: input.commessaId,
+            role: input.role ?? 'developer',
+            hoursAllocated: input.hoursAllocated ?? 0,
+            startDate: new Date(input.startDate),
+            endDate: new Date(input.endDate),
+        },
+        include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } },
+    });
+    return rowToAssignment(assignment);
+}
+
+export async function deleteAssignment(id: string): Promise<void> {
+    await prisma.commessaAssignment.delete({ where: { id } });
+}
+
+export async function getTicketsByCommessa(commessaId: string) {
+    const tickets = await prisma.ticket.findMany({
+        where: { commessaId },
+        orderBy: { updatedAt: 'desc' },
+        include: {
+            assignee: { select: { id: true, firstName: true, lastName: true } },
+            creator: { select: { id: true, firstName: true, lastName: true } },
+        },
+    });
+    return tickets.map(r => ({
+        id: r.id,
+        code: r.code,
+        title: r.title,
+        description: r.description,
+        status: r.status as 'open' | 'in_progress' | 'waiting' | 'closed',
+        priority: r.priority as 'low' | 'medium' | 'high' | 'critical',
+        estimatedHours: r.estimatedHours ? Number(r.estimatedHours) : null,
+        actualHours: Number(r.actualHours),
+        dueDate: r.dueDate ? r.dueDate.toISOString().split('T')[0] : null,
+        tags: r.tags,
+        commessaId: r.commessaId,
+        assigneeId: r.assigneeId,
+        creatorId: r.creatorId,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+        assigneeFirstName: r.assignee?.firstName,
+        assigneeLastName: r.assignee?.lastName,
+        creatorFirstName: r.creator?.firstName,
+        creatorLastName: r.creator?.lastName,
+    }));
+}
+
+export async function getTimesheetByCommessa(commessaId: string) {
+    const entries = await prisma.timesheetEntry.findMany({
+        where: { commessaId },
+        orderBy: { date: 'desc' },
+        include: {
+            user: { select: { id: true, firstName: true, lastName: true } },
+        },
+    });
+    return entries.map(r => ({
+        id: r.id,
+        userId: r.userId,
+        commessaId: r.commessaId,
+        ticketId: r.ticketId,
+        date: r.date instanceof Date ? r.date.toISOString().split('T')[0] : r.date,
+        hours: Number(r.hours),
+        description: r.description,
+        billable: r.billable,
+        approved: r.approved,
+        createdAt: r.createdAt.toISOString(),
+        userFirstName: r.user?.firstName,
+        userLastName: r.user?.lastName,
+    }));
+}
+
+// getNextTicketCode is exported from tickets.ts

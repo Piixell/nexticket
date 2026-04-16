@@ -1,0 +1,130 @@
+'use client';
+
+import { useEffect, useRef, useCallback } from 'react';
+import type { RealtimeChannel, RealtimePostgresChangesPayload } from '@supabase/supabase-js';
+
+type ChangeEvent = 'INSERT' | 'UPDATE' | 'DELETE' | '*';
+
+interface UseRealtimeOptions<T extends Record<string, unknown>> {
+    table: string;
+    schema?: string;
+    event?: ChangeEvent;
+    filter?: string;
+    onInsert?: (payload: T) => void;
+    onUpdate?: (payload: { old: T; new: T }) => void;
+    onDelete?: (payload: T) => void;
+    onChange?: (payload: RealtimePostgresChangesPayload<T>) => void;
+    enabled?: boolean;
+}
+
+/**
+ * Hook per sottoscrivere le modifiche in tempo reale di una tabella Supabase.
+ * 
+ * Esempio:
+ * ```tsx
+ * useRealtime({
+ *   table: 'notifications',
+ *   filter: `user_id=eq.${userId}`,
+ *   onInsert: (notification) => {
+ *     addNotification(notification);
+ *     playSound();
+ *   },
+ * });
+ * ```
+ */
+export function useRealtime<T extends Record<string, unknown>>({
+    table,
+    schema = 'public',
+    event = '*',
+    filter,
+    onInsert,
+    onUpdate,
+    onDelete,
+    onChange,
+    enabled = true,
+}: UseRealtimeOptions<T>) {
+    const channelRef = useRef<RealtimeChannel | null>(null);
+
+    // Ref per i callback per evitare re-subscribe ad ogni render
+    const onInsertRef = useRef(onInsert);
+    const onUpdateRef = useRef(onUpdate);
+    const onDeleteRef = useRef(onDelete);
+    const onChangeRef = useRef(onChange);
+
+    useEffect(() => {
+        onInsertRef.current = onInsert;
+        onUpdateRef.current = onUpdate;
+        onDeleteRef.current = onDelete;
+        onChangeRef.current = onChange;
+    }, [onInsert, onUpdate, onDelete, onChange]);
+
+    useEffect(() => {
+        // Skip se non abilitato o Supabase non configurato
+        const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+        const isConfigured = url && key &&
+            url !== 'https://your-project.supabase.co' &&
+            key !== 'your-anon-key-here';
+
+        if (!enabled || !isConfigured) return;
+
+        let channel: RealtimeChannel;
+
+        async function subscribe() {
+            const { createClient } = await import('@/lib/supabase/client');
+            const supabase = createClient();
+
+            const channelName = `realtime:${schema}:${table}:${filter || 'all'}`;
+
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const channelConfig: any = {
+                event,
+                schema,
+                table,
+            };
+
+            if (filter) {
+                channelConfig.filter = filter;
+            }
+
+            channel = supabase
+                .channel(channelName)
+                .on('postgres_changes', channelConfig, (payload: RealtimePostgresChangesPayload<T>) => {
+                    onChangeRef.current?.(payload);
+
+                    switch (payload.eventType) {
+                        case 'INSERT':
+                            onInsertRef.current?.(payload.new as T);
+                            break;
+                        case 'UPDATE':
+                            onUpdateRef.current?.({ old: payload.old as T, new: payload.new as T });
+                            break;
+                        case 'DELETE':
+                            onDeleteRef.current?.(payload.old as T);
+                            break;
+                    }
+                })
+                .subscribe();
+
+            channelRef.current = channel;
+        }
+
+        subscribe();
+
+        return () => {
+            if (channelRef.current) {
+                channelRef.current.unsubscribe();
+                channelRef.current = null;
+            }
+        };
+    }, [table, schema, event, filter, enabled]);
+
+    const unsubscribe = useCallback(() => {
+        if (channelRef.current) {
+            channelRef.current.unsubscribe();
+            channelRef.current = null;
+        }
+    }, []);
+
+    return { unsubscribe };
+}
