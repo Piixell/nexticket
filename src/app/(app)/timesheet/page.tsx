@@ -87,7 +87,7 @@ export default function TimesheetPage() {
 
     const canApprove = user?.role === 'admin' || user?.role === 'manager';
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const ws = startOfWeek(currentWeek, { weekStartsOn: 1 });
@@ -101,6 +101,8 @@ export default function TimesheetPage() {
                 getTickets(),
                 getAppSettings(),
             ]);
+
+            if (signal?.aborted) return;
             setEntries(tsData);
             setCommesse(commData);
             setTickets(tickData);
@@ -113,7 +115,10 @@ export default function TimesheetPage() {
     }, [currentWeek, user?.id, user?.role]);
 
     useEffect(() => {
-        if (user) loadData();
+        if (!user) return;
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
     }, [user, loadData]);
 
     const weekEntries = useMemo(() => {

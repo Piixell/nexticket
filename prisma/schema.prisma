@@ -51,6 +51,7 @@ model Profile {
   approvedLeaves           LeaveRequest[]       @relation("LeaveApprover")
   leaveRequests            LeaveRequest[]       @relation("LeaveRequestor")
   notifications            Notification[]
+  notificationPreferences  NotificationPreference[]
   client                   Client?              @relation(fields: [clientId], references: [id])
   team                     Team?                @relation("TeamMembers", fields: [teamId], references: [id])
   managedTeams             Team[]               @relation("TeamManager")
@@ -300,6 +301,29 @@ model ActivityLog {
   user       Profile? @relation(fields: [userId], references: [id])
 
   @@map("activity_log")
+}
+
+model NotificationPreference {
+  id           String           @id @default(uuid())
+  userId       String           @map("user_id")
+  type         NotificationType
+  emailEnabled Boolean          @default(true) @map("email_enabled")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  user         Profile          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, type])
+  @@map("notification_preferences")
+}
+
+model EmailLog {
+  id     String           @id @default(uuid())
+  userId String           @map("user_id")
+  type   NotificationType
+  sentAt DateTime         @default(now()) @map("sent_at")
+
+  @@index([userId, type, sentAt])
+  @@map("email_logs")
 }
 
 model TicketTimeEntry {

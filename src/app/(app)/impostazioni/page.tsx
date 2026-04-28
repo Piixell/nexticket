@@ -27,6 +27,8 @@ import {
     AlertTriangle,
     RotateCcw,
     ShieldCheck,
+    Bell,
+    Mail,
 } from 'lucide-react';
 import {
     getAppSettings,
@@ -270,6 +272,183 @@ function TimesheetTab({
     );
 }
 
+// ────────────── Notification Preferences Tab ──────────────
+const notificationTypeLabels: Record<string, string> = {
+    ticket_assigned: 'Ticket Assegnato',
+    ticket_updated: 'Ticket Aggiornato',
+    leave_requested: 'Richiesta Ferie',
+    leave_approved: 'Ferie Approvate',
+    leave_rejected: 'Ferie Rifiutate',
+    budget_warning: 'Avviso Budget',
+    deadline_approaching: 'Scadenza in Avvicinamento',
+    comment_added: 'Nuovo Commento',
+};
+
+const notificationTypeDescriptions: Record<string, string> = {
+    ticket_assigned: 'Quando un ticket viene assegnato a te',
+    ticket_updated: 'Quando lo stato di un tuo ticket cambia',
+    leave_requested: 'Quando un dipendente ti invia una richiesta di ferie',
+    leave_approved: 'Quando una tua richiesta di ferie viene approvata',
+    leave_rejected: 'Quando una tua richiesta di ferie viene rifiutata',
+    budget_warning: 'Quando il budget di una commessa supera la soglia',
+    deadline_approaching: 'Quando la scadenza di un ticket è vicina',
+    comment_added: 'Quando qualcuno commenta un tuo ticket',
+};
+
+function NotificationPreferencesTab({ userId }: { userId: string }) {
+    const [preferences, setPreferences] = useState<Array<{ type: string; emailEnabled: boolean }>>([]);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving] = useState<string | null>(null);
+
+    const loadPreferences = useCallback(async () => {
+        try {
+            setLoading(true);
+            const response = await fetch(`/api/notification-preferences?userId=${userId}`);
+            if (!response.ok) throw new Error('Failed to fetch');
+            const data = await response.json();
+            setPreferences(data.preferences);
+        } catch (error) {
+            console.error('Error loading preferences:', error);
+            toast.error('Errore nel caricamento delle preferenze');
+        } finally {
+            setLoading(false);
+        }
+    }, [userId]);
+
+    useEffect(() => {
+        loadPreferences();
+    }, [loadPreferences]);
+
+    const handleToggle = useCallback(async (type: string, enabled: boolean) => {
+        setSaving(type);
+        try {
+            const response = await fetch('/api/notification-preferences', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, type, emailEnabled: enabled }),
+            });
+            if (!response.ok) throw new Error('Failed to update');
+            const data = await response.json();
+            setPreferences(data.preferences);
+            toast.success(enabled ? 'Email abilitata' : 'Email disabilitata');
+        } catch (error) {
+            console.error('Error updating preference:', error);
+            toast.error('Errore nell\'aggiornamento');
+        } finally {
+            setSaving(null);
+        }
+    }, [userId]);
+
+    const handleToggleAll = useCallback(async (enabled: boolean) => {
+        setSaving('all');
+        try {
+            const response = await fetch('/api/notification-preferences', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId, all: enabled }),
+            });
+            if (!response.ok) throw new Error('Failed to update');
+            const data = await response.json();
+            setPreferences(data.preferences);
+            toast.success(enabled ? 'Tutte le email abilitate' : 'Tutte le email disabilitate');
+        } catch (error) {
+            console.error('Error updating preferences:', error);
+            toast.error('Errore nell\'aggiornamento');
+        } finally {
+            setSaving(null);
+        }
+    }, [userId]);
+
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center py-12">
+                <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-6 animate-fade-in">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="text-base flex items-center gap-2">
+                        <Mail className="h-4 w-4 text-primary" />
+                        Preferenze Notifiche Email
+                    </CardTitle>
+                    <CardDescription>
+                        Scegli quali notifiche ricevere via email. Le notifiche in-app sono sempre attive.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <div className="flex items-center justify-between pb-4 border-b">
+                        <span className="text-sm font-medium">Tutte le notifiche email</span>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-xs"
+                                onClick={() => handleToggleAll(true)}
+                                disabled={saving !== null}
+                            >
+                                {saving === 'all' ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
+                                Abilita Tutte
+                            </Button>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="text-xs"
+                                onClick={() => handleToggleAll(false)}
+                                disabled={saving !== null}
+                            >
+                                {saving === 'all' ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : null}
+                                Disabilita Tutte
+                            </Button>
+                        </div>
+                    </div>
+
+                    <div className="space-y-3">
+                        {preferences.map(pref => (
+                            <div
+                                key={pref.type}
+                                className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/50 transition-colors"
+                            >
+                                <div className="space-y-0.5">
+                                    <p className="text-sm font-medium">
+                                        {notificationTypeLabels[pref.type] || pref.type}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">
+                                        {notificationTypeDescriptions[pref.type] || ''}
+                                    </p>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    {saving === pref.type && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                                    <button
+                                        onClick={() => handleToggle(pref.type, !pref.emailEnabled)}
+                                        disabled={saving !== null}
+                                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                                            pref.emailEnabled ? 'bg-primary' : 'bg-muted'
+                                        } ${saving !== null ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+                                    >
+                                        <span
+                                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                                                pref.emailEnabled ? 'translate-x-6' : 'translate-x-1'
+                                            }`}
+                                        />
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <p className="text-xs text-muted-foreground pt-2">
+                        Le email vengono inviate con un rate limit di 1 email per tipo ogni 5 minuti per evitare spam.
+                    </p>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}
+
 // ────────────── Sticky Save Bar ──────────────
 function SaveBar({
     saving, hasChanges, onSave, onReset,
@@ -445,16 +624,17 @@ export default function ImpostazioniPage() {
             <div>
                 <TopBar title="Impostazioni" />
                 <div className="p-6 space-y-6 animate-fade-in max-w-3xl">
-                    <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-300/30">
-                        <ShieldCheck className="h-5 w-5 text-amber-600 flex-shrink-0" />
-                        <div>
-                            <p className="text-sm font-medium">Accesso limitato</p>
-                            <p className="text-xs text-muted-foreground">
-                                Le impostazioni aziendali e i parametri timesheet sono visibili solo
-                                agli Amministratori.
-                            </p>
-                        </div>
-                    </div>
+                    <Tabs defaultValue="notifications">
+                        <TabsList>
+                            <TabsTrigger value="notifications" className="gap-1.5">
+                                <Bell className="h-3.5 w-3.5" />Notifiche
+                            </TabsTrigger>
+                        </TabsList>
+
+                        <TabsContent value="notifications" className="mt-4">
+                            {user?.id && <NotificationPreferencesTab userId={user.id} />}
+                        </TabsContent>
+                    </Tabs>
                 </div>
             </div>
         );
@@ -486,6 +666,9 @@ export default function ImpostazioniPage() {
                         <TabsTrigger value="timesheet" className="gap-1.5">
                             <Settings className="h-3.5 w-3.5" />Parametri
                         </TabsTrigger>
+                        <TabsTrigger value="notifications" className="gap-1.5">
+                            <Bell className="h-3.5 w-3.5" />Notifiche
+                        </TabsTrigger>
                     </TabsList>
 
                     <TabsContent value="company" className="mt-4">
@@ -508,6 +691,10 @@ export default function ImpostazioniPage() {
                             onReset={handleReset}
                             hasChanges={hasChanges}
                         />
+                    </TabsContent>
+
+                    <TabsContent value="notifications" className="mt-4">
+                        {user?.id && <NotificationPreferencesTab userId={user.id} />}
                     </TabsContent>
                 </Tabs>
             </div>

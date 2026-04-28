@@ -69,12 +69,21 @@ export function useRealtime<T extends Record<string, unknown>>({
         if (!enabled || !isConfigured) return;
 
         let channel: RealtimeChannel;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let supabaseInstance: any;
 
         async function subscribe() {
             const { createClient } = await import('@/lib/supabase/client');
-            const supabase = createClient();
+            supabaseInstance = createClient();
 
+            // Nome fisso per il canale (basato su tabella, schema e filtro)
             const channelName = `realtime:${schema}:${table}:${filter || 'all'}`;
+
+            // Rimuovi tutti i canali esistenti per evitare conflitti
+            const existingChannels = supabaseInstance.getChannels();
+            for (const existingChannel of existingChannels) {
+                await supabaseInstance.removeChannel(existingChannel);
+            }
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const channelConfig: any = {
@@ -87,7 +96,7 @@ export function useRealtime<T extends Record<string, unknown>>({
                 channelConfig.filter = filter;
             }
 
-            channel = supabase
+            channel = supabaseInstance
                 .channel(channelName)
                 .on('postgres_changes', channelConfig, (payload: RealtimePostgresChangesPayload<T>) => {
                     onChangeRef.current?.(payload);
@@ -112,8 +121,8 @@ export function useRealtime<T extends Record<string, unknown>>({
         subscribe();
 
         return () => {
-            if (channelRef.current) {
-                channelRef.current.unsubscribe();
+            if (channelRef.current && supabaseInstance) {
+                supabaseInstance.removeChannel(channelRef.current);
                 channelRef.current = null;
             }
         };

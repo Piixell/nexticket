@@ -548,7 +548,7 @@ export default function CommessePage() {
     const [clients, setClients] = useState<AppClient[]>([]);
     const [createOpen, setCreateOpen] = useState(false);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const [commData, ticketData, assignData, teamsData, clientsData] = await Promise.all([
@@ -558,19 +558,27 @@ export default function CommessePage() {
                 getTeams(),
                 getClients(),
             ]);
+
+            if (signal?.aborted) return;
+
             setCommesse(commData);
             setTickets(ticketData);
             setAssignments(assignData);
             setTeams(teamsData);
             setClients(clientsData);
         } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') return;
             console.error('Error loading commesse:', err);
         } finally {
-            setLoading(false);
+            if (!signal?.aborted) setLoading(false);
         }
     }, []);
 
-    useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => {
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
+    }, [loadData]);
 
     const filtered = commesse.filter(c => {
         const matchSearch = c.name.toLowerCase().includes(search.toLowerCase()) ||

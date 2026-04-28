@@ -73,7 +73,7 @@ export default function ReportPage() {
     const monthEnd = endOfMonth(selectedMonth);
     const monthDays = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const [entriesData, commesseData, ticketsData, settingsData] = await Promise.all([
@@ -86,6 +86,8 @@ export default function ReportPage() {
                 getTickets(),
                 getAppSettings(),
             ]);
+
+            if (signal?.aborted) return;
             setTimeEntries(entriesData);
             setCommesse(commesseData);
             setTickets(ticketsData);
@@ -98,7 +100,9 @@ export default function ReportPage() {
     }, [selectedMonth, selectedCommessa]);
 
     useEffect(() => {
-        loadData();
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
     }, [loadData]);
 
     // Calculate statistics

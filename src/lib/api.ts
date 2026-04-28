@@ -6,11 +6,44 @@
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+// Cache per deduplicare richieste GET simultanee allo stesso endpoint
+const inflightRequests = new Map<string, Promise<unknown>>();
+
 async function apiFetch<T>(
     path: string,
     options?: RequestInit
 ): Promise<T> {
-    const res = await fetch(`/api${path}`, {
+    const url = `/api${path}`;
+    const method = options?.method ?? 'GET';
+
+    // Deduplica solo le richieste GET (le altre sono side-effects)
+    if (method === 'GET') {
+        const existing = inflightRequests.get(url) as Promise<T> | undefined;
+        if (existing) {
+            return existing;
+        }
+
+        const promise = (async () => {
+            try {
+                const res = await fetch(url, {
+                    headers: { 'Content-Type': 'application/json' },
+                    ...options,
+                });
+                if (!res.ok) {
+                    const body = await res.json().catch(() => ({}));
+                    throw new Error(body.error ?? `HTTP ${res.status}`);
+                }
+                return res.json() as Promise<T>;
+            } finally {
+                inflightRequests.delete(url);
+            }
+        })();
+
+        inflightRequests.set(url, promise);
+        return promise;
+    }
+
+    const res = await fetch(url, {
         headers: { 'Content-Type': 'application/json' },
         ...options,
     });
@@ -224,8 +257,6 @@ export interface DashboardData {
         waitTime: { value: string; trend: 'up' | 'down' | 'neutral'; trendValue: string };
     };
     topSolvers: { name: string; tickets: number }[];
-    sla: { percentage: number; trend: number };
-    csat: { percentage: number };
 }
 
 export const getDashboardData = () => get<DashboardData>('/dashboard');

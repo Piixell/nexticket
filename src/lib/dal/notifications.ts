@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { createServiceRoleClient } from '@/lib/supabase/server';
+import { shouldSendEmail, sendNotificationEmail, logEmailSent } from '@/lib/email';
 import type { NotificationType } from '@prisma/client';
 
 export type NotificationTypeEnum = NotificationType;
@@ -82,65 +84,71 @@ export async function createNotification(data: {
     link?: string;
     metadata?: Record<string, unknown>;
 }): Promise<AppNotification> {
-    const notification = await prisma.notification.create({
-        data: {
-            userId: data.userId,
+    console.log('Creating notification in Supabase:', data);
+    const supabase = createServiceRoleClient();
+    
+    const { data: notification, error } = await supabase
+        .from('notifications')
+        .insert({
+            user_id: data.userId,
             type: data.type,
             title: data.title,
             message: data.message,
             link: data.link ?? null,
             metadata: (data.metadata ?? {}) as any,
-        },
-    });
-    return mapNotification(notification);
-}
+        })
+        .select()
+        .single();
 
-/**
- * Polling-based subscription replacement for Supabase Realtime.
- * Returns an unsubscribe function.
- * Polls every `intervalMs` ms for new notifications since `since`.
- * Default interval is 30 seconds to reduce DB calls.
- */
-export function subscribeToNotifications(
-    userId: string,
-    callbacks: {
-        onInsert?: (notification: AppNotification) => void;
-        onUpdate?: (notification: AppNotification) => void;
-    },
-    intervalMs = 30000 // Increased from 10s to 30s to reduce DB calls
-): () => void {
-    let lastCheck = new Date();
-    let stopped = false;
-    let isPolling = false;
-
-    async function poll() {
-        if (stopped || isPolling) return;
-        isPolling = true;
-        try {
-            const newOnes = await prisma.notification.findMany({
-                where: { userId, createdAt: { gt: lastCheck } },
-                orderBy: { createdAt: 'asc' },
-                take: 50, // Limit results to avoid large payloads
-            });
-            lastCheck = new Date();
-            for (const n of newOnes) {
-                callbacks.onInsert?.(mapNotification(n));
-            }
-        } catch {
-            // fail silently
-        } finally {
-            isPolling = false;
-        }
-        if (!stopped) {
-            setTimeout(poll, intervalMs);
-        }
+    if (error) {
+        console.error('Error creating notification in Supabase:', error);
+        throw error;
     }
 
-    // Start polling after first interval
-    const timer = setTimeout(poll, intervalMs);
+    console.log('Notification created successfully in Supabase:', notification);
 
-    return () => {
-        stopped = true;
-        clearTimeout(timer);
+    sendEmailNotification(data).catch(err => {
+        console.error('Error sending notification email:', err);
+    });
+
+    return {
+        id: notification.id,
+        userId: notification.user_id,
+        type: notification.type,
+        title: notification.title,
+        message: notification.message,
+        read: notification.read,
+        link: notification.link,
+        metadata: notification.metadata as Record<string, unknown> | null,
+        createdAt: notification.created_at,
     };
+}
+
+async function sendEmailNotification(data: {
+    userId: string;
+    type: NotificationTypeEnum;
+    title: string;
+    message: string;
+    link?: string;
+}): Promise<void> {
+    const canSend = await shouldSendEmail(data.userId, data.type);
+    if (!canSend) return;
+
+    const user = await prisma.profile.findUnique({
+        where: { id: data.userId },
+        select: { email: true },
+    });
+
+    if (!user?.email) return;
+
+    const sent = await sendNotificationEmail(user.email, {
+        title: data.title,
+        message: data.message,
+        link: data.link,
+        type: data.type,
+    });
+
+    if (sent) {
+        await logEmailSent(data.userId, data.type);
+    }
 }

@@ -281,27 +281,6 @@ export async function GET() {
                 tickets: s.count,
             }));
 
-        // SLA calculation (% of tickets closed before due date)
-        const ticketsWithDueDate = closedTicketsLast7Days.filter(t => t.dueDate);
-        const slaCompliant = ticketsWithDueDate.filter(t =>
-            new Date(t.updatedAt) <= new Date(t.dueDate!)
-        ).length;
-        const slaPercentage = ticketsWithDueDate.length > 0
-            ? Math.round((slaCompliant / ticketsWithDueDate.length) * 100)
-            : 100;
-
-        const prevTicketsWithDueDate = prevClosedTickets.filter(t => t.dueDate);
-        const prevSlaCompliant = prevTicketsWithDueDate.filter(t =>
-            new Date(t.updatedAt) <= new Date(t.dueDate!)
-        ).length;
-        const prevSlaPercentage = prevTicketsWithDueDate.length > 0
-            ? Math.round((prevSlaCompliant / prevTicketsWithDueDate.length) * 100)
-            : 100;
-        const slaTrend = slaPercentage - prevSlaPercentage;
-
-        // CSAT (placeholder - not available in DB)
-        const csatPercentage = 89;
-
         // Format helper
         function formatDuration(hours: number): string {
             const h = Math.floor(hours);
@@ -336,13 +315,6 @@ export async function GET() {
                 },
             },
             topSolvers,
-            sla: {
-                percentage: slaPercentage,
-                trend: slaTrend,
-            },
-            csat: {
-                percentage: csatPercentage,
-            },
         });
     } catch (error) {
         console.error('Error fetching dashboard data:', error);

@@ -1,0 +1,226 @@
+import nodemailer from 'nodemailer';
+import { prisma } from '@/lib/prisma';
+import type { NotificationType } from '@prisma/client';
+
+const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port: parseInt(process.env.SMTP_PORT || '587'),
+    secure: process.env.SMTP_PORT === '465',
+    auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+    },
+});
+
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nexticket.vercel.app';
+const SMTP_FROM = process.env.SMTP_FROM || 'NexTicket <noreply@nexvia.cloud>';
+const RATE_LIMIT_MINUTES = 5;
+
+interface EmailTemplateData {
+    title: string;
+    message: string;
+    link?: string;
+    type: NotificationType;
+}
+
+const notificationTypeLabels: Record<NotificationType, string> = {
+    ticket_assigned: 'Ticket Assegnato',
+    ticket_updated: 'Ticket Aggiornato',
+    leave_requested: 'Richiesta Ferie',
+    leave_approved: 'Ferie Approvate',
+    leave_rejected: 'Ferie Rifiutate',
+    budget_warning: 'Avviso Budget',
+    deadline_approaching: 'Scadenza in Avvicinamento',
+    comment_added: 'Nuovo Commento',
+};
+
+function getEmailTemplate(data: EmailTemplateData): string {
+    const fullLink = data.link ? `${APP_URL}${data.link}` : APP_URL;
+    const typeLabel = notificationTypeLabels[data.type] || 'Notifica';
+
+    return `
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${data.title}</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f4f4f5;
+            color: #18181b;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            padding: 24px 32px;
+            text-align: center;
+        }
+        .header h1 {
+            color: #ffffff;
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.025em;
+        }
+        .badge {
+            display: inline-block;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+        .content {
+            padding: 32px;
+        }
+        .title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #18181b;
+            margin: 0 0 12px 0;
+        }
+        .message {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #52525b;
+            margin: 0 0 24px 0;
+        }
+        .button-container {
+            text-align: center;
+            margin: 28px 0;
+        }
+        .button {
+            display: inline-block;
+            background-color: #2563eb;
+            color: #ffffff !important;
+            text-decoration: none;
+            padding: 12px 32px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+        .button:hover {
+            background-color: #1d4ed8;
+        }
+        .divider {
+            height: 1px;
+            background-color: #e4e4e7;
+            margin: 0;
+        }
+        .footer {
+            padding: 24px 32px;
+            text-align: center;
+        }
+        .footer p {
+            font-size: 13px;
+            color: #a1a1aa;
+            margin: 0 0 8px 0;
+        }
+        .footer a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>NexTicket</h1>
+                <div class="badge">${typeLabel}</div>
+            </div>
+            <div class="content">
+                <h2 class="title">${data.title}</h2>
+                <p class="message">${data.message}</p>
+                ${data.link ? `
+                <div class="button-container">
+                    <a href="${fullLink}" class="button">Visualizza Risorsa</a>
+                </div>
+                ` : ''}
+            </div>
+            <div class="divider"></div>
+            <div class="footer">
+                <p>Ricevi questa email perché hai abilitato le notifiche email per "${typeLabel}".</p>
+                <p><a href="${APP_URL}/impostazioni">Gestisci le preferenze notifiche</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+    `.trim();
+}
+
+export async function checkRateLimit(userId: string, type: NotificationType): Promise<boolean> {
+    const threshold = new Date();
+    threshold.setMinutes(threshold.getMinutes() - RATE_LIMIT_MINUTES);
+
+    const recentEmail = await prisma.emailLog.findFirst({
+        where: {
+            userId,
+            type,
+            sentAt: { gte: threshold },
+        },
+    });
+
+    return !recentEmail;
+}
+
+export async function logEmailSent(userId: string, type: NotificationType): Promise<void> {
+    await prisma.emailLog.create({
+        data: { userId, type },
+    });
+}
+
+export async function sendNotificationEmail(
+    to: string,
+    data: EmailTemplateData
+): Promise<boolean> {
+    try {
+        const html = getEmailTemplate(data);
+
+        await transporter.sendMail({
+            from: SMTP_FROM,
+            to,
+            subject: `[NexTicket] ${data.title}`,
+            html,
+        });
+
+        console.log(`Email sent to ${to} for notification type: ${data.type}`);
+        return true;
+    } catch (error) {
+        console.error('Failed to send email:', error);
+        return false;
+    }
+}
+
+export async function shouldSendEmail(userId: string, type: NotificationType): Promise<boolean> {
+    const preference = await prisma.notificationPreference.findUnique({
+        where: { userId_type: { userId, type } },
+    });
+
+    if (preference && !preference.emailEnabled) {
+        return false;
+    }
+
+    return checkRateLimit(userId, type);
+}

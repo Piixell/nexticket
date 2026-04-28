@@ -2,16 +2,15 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useSession, signOut as nextAuthSignOut } from 'next-auth/react';
-import useSWR from 'swr';
 import type { AppUser } from '@/lib/dal/auth';
 import {
-    getNotifications,
     markNotificationAsRead,
     markAllNotificationsRead,
     deleteNotification as dalDeleteNotification,
     deleteAllReadNotifications,
     type AppNotification
 } from '@/lib/api';
+import { useNotifications } from '@/hooks/use-notifications';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -113,46 +112,41 @@ function sessionUserToAppUser(sessionUser: any): AppUser | null {
 
 export function AppProvider({ children }: { children: ReactNode }) {
     const { data: session, status } = useSession();
-    const [notifications, setNotifications] = useState<AppNotification[]>([]);
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const router = useRouter();
     const prevNotifsRef = useRef<string | null>(null);
 
-    const user: AppUser | null = status === 'authenticated'
-        ? sessionUserToAppUser(session?.user)
-        : null;
+    const user = React.useMemo<AppUser | null>(() => {
+        return status === 'authenticated'
+            ? sessionUserToAppUser(session?.user)
+            : null;
+    }, [status, session?.user]);
 
     const isLoading = status === 'loading';
 
-    // SWR Polling: intelligente, memorizza in cache e capisce se i dati sono realmente modificati
-    const { data: swrNotifs, mutate: swrMutate } = useSWR(
-        user ? `notifications-${user.id}` : null,
-        () => getNotifications(user!.id),
-        {
-            refreshInterval: 10000, // Controlla ogni 10 secondi
-            revalidateOnFocus: true,
-            dedupingInterval: 5000,
-        }
-    );
+    // Use the new useNotifications hook with Supabase Realtime
+    const {
+        notifications,
+        unreadCount,
+        markAsRead: hookMarkAsRead,
+        markAllAsRead: hookMarkAllAsRead,
+        deleteNotification: hookDeleteNotification,
+        deleteAllRead: hookDeleteAllRead,
+        refresh: hookRefresh
+    } = useNotifications({
+        userId: user?.id ?? '',
+        enabled: !!user
+    });
 
-    // Sincronizzazione intelligente nel Context: evita refresh forzati!
+    // Rilevatore di nuove notifiche per suonare e mostrare toast
     useEffect(() => {
-        if (!swrNotifs) {
-            if (!user) {
-                setNotifications([]);
-                prevNotifsRef.current = null;
-            }
-            return;
-        }
-
-        const nextStr = JSON.stringify(swrNotifs);
-        if (prevNotifsRef.current !== nextStr) {
-            const prevStr = prevNotifsRef.current;
-            const prevParsed = prevStr ? (JSON.parse(prevStr) as AppNotification[]) : [];
+        const nextStr = JSON.stringify(notifications);
+        if (prevNotifsRef.current !== null && prevNotifsRef.current !== nextStr) {
+            const prevParsed = JSON.parse(prevNotifsRef.current) as AppNotification[];
             
             // Rilevatore di nuove notifiche per suonare e mostrare toast
             const currentIds = prevParsed.map(n => n.id);
-            const incoming = swrNotifs.filter(n => !currentIds.includes(n.id) && !n.read);
+            const incoming = notifications.filter(n => !currentIds.includes(n.id) && !n.read);
             
             // Evita di spammarlo al primissimo caricamento o al refresh pagina
             if (currentIds.length > 0 && incoming.length > 0) {
@@ -165,60 +159,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
                     });
                 }
             }
-            
-            prevNotifsRef.current = nextStr;
-            setNotifications(swrNotifs); // Attiva il re-render di React Context
         }
-    }, [swrNotifs, user, router]);
+        prevNotifsRef.current = nextStr;
+    }, [notifications, router]);
 
-    const unreadCount = notifications.filter(n => !n.read).length;
+    const setNotifications = useCallback((newNotifications: AppNotification[]) => {
+        // This is now handled by the hook internally
+        // We keep this for backward compatibility but it's essentially a no-op
+    }, []);
 
-    const markAsRead = async (id: string) => {
+    const markAsRead = useCallback(async (id: string) => {
         try {
-            await markNotificationAsRead(id);
-            setNotifications(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
+            await hookMarkAsRead(id);
         } catch (err) {
             console.error('Error marking notification as read:', err);
         }
-    };
+    }, [hookMarkAsRead]);
 
-    const markAllAsRead = async () => {
-        if (!user) return;
+    const markAllAsRead = useCallback(async () => {
         try {
-            await markAllNotificationsRead(user.id);
-            setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+            await hookMarkAllAsRead();
         } catch (err) {
             console.error('Error marking all as read:', err);
         }
-    };
+    }, [hookMarkAllAsRead]);
 
-    const handleDeleteNotification = async (id: string) => {
+    const handleDeleteNotification = useCallback(async (id: string) => {
         try {
-            await dalDeleteNotification(id);
-            setNotifications(prev => prev.filter(n => n.id !== id));
+            await hookDeleteNotification(id);
         } catch (err) {
             console.error('Error deleting notification:', err);
         }
-    };
+    }, [hookDeleteNotification]);
 
-    const handleDeleteAllRead = async () => {
-        if (!user) return;
+    const handleDeleteAllRead = useCallback(async () => {
         try {
-            await deleteAllReadNotifications(user.id);
-            setNotifications(prev => prev.filter(n => !n.read));
+            await hookDeleteAllRead();
         } catch (err) {
             console.error('Error deleting read notifications:', err);
         }
-    };
+    }, [hookDeleteAllRead]);
 
     const refreshNotifications = useCallback(async () => {
-        if (!user) return;
         try {
-            await swrMutate();
+            await hookRefresh();
         } catch (err) {
             console.error('Error refreshing notifications:', err);
         }
-    }, [user, swrMutate]);
+    }, [hookRefresh]);
 
     const refreshUser = useCallback(async () => {
         // With NextAuth JWT strategy, the session auto-refreshes

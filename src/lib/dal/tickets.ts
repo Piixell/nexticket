@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma';
+import { createNotification } from '@/lib/dal/notifications';
 import type { TicketStatus, TicketPriority } from '@prisma/client';
 
 export interface AppTicket {
@@ -151,28 +152,24 @@ export async function createTicketComment(
         const metadata = { ticket_id: ticket.id, ticket_code: ticket.code, comment_id: comment.id, author_id: authorId };
 
         if (ticket.assigneeId && ticket.assigneeId !== authorId) {
-            await prisma.notification.create({
-                data: {
-                    userId: ticket.assigneeId,
-                    type: 'comment_added',
-                    title: `Nuovo commento su ${ticket.code}`,
-                    message,
-                    link: `/tickets/${ticket.id}`,
-                    metadata,
-                }
+            await createNotification({
+                userId: ticket.assigneeId,
+                type: 'comment_added',
+                title: `Nuovo commento su ${ticket.code}`,
+                message,
+                link: `/tickets/${ticket.id}`,
+                metadata,
             });
         }
 
         if (ticket.creatorId && ticket.creatorId !== authorId && ticket.creatorId !== ticket.assigneeId) {
-            await prisma.notification.create({
-                data: {
-                    userId: ticket.creatorId,
-                    type: 'comment_added',
-                    title: `Nuovo commento su ${ticket.code}`,
-                    message,
-                    link: `/tickets/${ticket.id}`,
-                    metadata,
-                }
+            await createNotification({
+                userId: ticket.creatorId,
+                type: 'comment_added',
+                title: `Nuovo commento su ${ticket.code}`,
+                message,
+                link: `/tickets/${ticket.id}`,
+                metadata,
             });
         }
     }
@@ -204,17 +201,13 @@ export async function updateTicketStatus(
         const metadata = { ticket_id: old.id, ticket_code: old.code, old_status: old.status, new_status: status, updated_by: updaterId };
 
         if (old.assigneeId && old.assigneeId !== updaterId) {
-            await prisma.notification.create({
-                data: {
-                    userId: old.assigneeId, type: 'ticket_updated', title: `Stato aggiornato: ${old.code}`, message, link: `/tickets/${old.id}`, metadata
-                }
+            await createNotification({
+                userId: old.assigneeId, type: 'ticket_updated', title: `Stato aggiornato: ${old.code}`, message, link: `/tickets/${old.id}`, metadata
             });
         }
         if (old.creatorId && old.creatorId !== updaterId && old.creatorId !== old.assigneeId) {
-            await prisma.notification.create({
-                data: {
-                    userId: old.creatorId, type: 'ticket_updated', title: `Stato aggiornato: ${old.code}`, message, link: `/tickets/${old.id}`, metadata
-                }
+            await createNotification({
+                userId: old.creatorId, type: 'ticket_updated', title: `Stato aggiornato: ${old.code}`, message, link: `/tickets/${old.id}`, metadata
             });
         }
     }
@@ -300,15 +293,13 @@ export async function updateTicket(id: string, input: Partial<TicketInput>, upda
         if (data.assigneeId !== updaterId && typeof data.assigneeId === 'string') {
             const updater = await prisma.profile.findUnique({ where: { id: updaterId } });
             const updaterName = updater ? `${updater.firstName || ''} ${updater.lastName || ''}`.trim() || 'Qualcuno' : 'Qualcuno';
-            await prisma.notification.create({
-                data: {
-                    userId: data.assigneeId,
-                    type: 'ticket_updated',
-                    title: `Ticket assegnato: ${old.code}`,
-                    message: `${updaterName} ti ha assegnato il ticket ${old.code}`,
-                    link: `/tickets/${old.id}`,
-                    metadata: { ticket_id: old.id, ticket_code: old.code, assigned_by: updaterId }
-                }
+            await createNotification({
+                userId: data.assigneeId,
+                type: 'ticket_updated',
+                title: `Ticket assegnato: ${old.code}`,
+                message: `${updaterName} ti ha assegnato il ticket ${old.code}`,
+                link: `/tickets/${old.id}`,
+                metadata: { ticket_id: old.id, ticket_code: old.code, assigned_by: updaterId }
             });
         }
     }

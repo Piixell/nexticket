@@ -84,7 +84,7 @@ export default function AttivitaPage() {
     const monthStart = startOfMonth(selectedMonth);
     const monthEnd = endOfMonth(selectedMonth);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const [entriesData, commesseData] = await Promise.all([
@@ -94,6 +94,8 @@ export default function AttivitaPage() {
                 }),
                 getCommesse(),
             ]);
+
+            if (signal?.aborted) return;
             setTimeEntries(entriesData);
             setCommesse(commesseData.filter(c => c.status === 'active'));
         } catch (err) {
@@ -104,7 +106,9 @@ export default function AttivitaPage() {
     }, [selectedMonth]);
 
     useEffect(() => {
-        loadData();
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
     }, [loadData]);
 
     // Calculate hours from start/end time

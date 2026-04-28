@@ -189,7 +189,7 @@ export default function ClientiPage() {
     const [deleteTarget, setDeleteTarget] = useState<AppClient | null>(null);
     const [deleting, setDeleting] = useState(false);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const [clientsData, usersData, commesseData] = await Promise.all([
@@ -197,16 +197,26 @@ export default function ClientiPage() {
                 getProfiles(),
                 getCommesse(),
             ]);
+
+            if (signal?.aborted) return;
+
             setClients(clientsData);
             setUsers(usersData);
             setCommesse(commesseData);
         } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') return;
             console.error('Error loading clients:', err);
             toast.error('Errore nel caricamento dati');
-        } finally { setLoading(false); }
+        } finally {
+            if (!signal?.aborted) setLoading(false);
+        }
     }, []);
 
-    useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => {
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
+    }, [loadData]);
 
     const filtered = clients.filter(c => {
         const matchSearch = `${c.name} ${c.email || ''} ${c.vatNumber || ''} ${c.phone || ''}`.toLowerCase().includes(search.toLowerCase());

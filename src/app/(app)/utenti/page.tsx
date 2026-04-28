@@ -440,20 +440,30 @@ export default function UtentiPage() {
     const [resetOpen, setResetOpen] = useState(false);
     const [resetUser, setResetUser] = useState<AppUser | null>(null);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const [usersData, teamsData, clientsData] = await Promise.all([getProfiles(), getTeams(), getClients()]);
+
+            if (signal?.aborted) return;
+
             setUsers(usersData);
             setTeams(teamsData);
             setClients(clientsData);
         } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') return;
             console.error('Error loading:', err);
             toast.error('Errore nel caricamento dati');
-        } finally { setLoading(false); }
+        } finally {
+            if (!signal?.aborted) setLoading(false);
+        }
     }, []);
 
-    useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => {
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
+    }, [loadData]);
 
     const filtered = users.filter(u => {
         if (isClientAdmin && u.clientId !== (currentUser as any)?.clientId) return false;

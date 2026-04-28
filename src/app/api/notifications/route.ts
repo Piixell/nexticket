@@ -1,20 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import { getNotifications, createNotification } from '@/lib/dal/notifications';
+import { getNotifications, getUnreadCount } from '@/lib/dal/notifications';
 
 export async function GET(request: NextRequest) {
-    const session = await auth();
-    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const { searchParams } = new URL(request.url);
-    const userId = searchParams.get('userId') ?? session.user.id!;
-    const unreadOnly = searchParams.get('unreadOnly') === 'true';
-    const limit = parseInt(searchParams.get('limit') ?? '100', 10);
-    return NextResponse.json(await getNotifications(userId, { unreadOnly, limit }));
-}
+    try {
+        const { searchParams } = new URL(request.url);
+        const userId = searchParams.get('userId');
+        const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit')!) : 50;
 
-export async function POST(request: NextRequest) {
-    const session = await auth();
-    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const body = await request.json();
-    return NextResponse.json(await createNotification(body), { status: 201 });
+        if (!userId) {
+            return NextResponse.json(
+                { error: 'userId is required' },
+                { status: 400 }
+            );
+        }
+
+        const [notifications, unreadCount] = await Promise.all([
+            getNotifications(userId, { limit }),
+            getUnreadCount(userId)
+        ]);
+
+        return NextResponse.json({
+            notifications,
+            unreadCount
+        });
+    } catch (error) {
+        console.error('Error fetching notifications:', error);
+        return NextResponse.json(
+            { error: 'Failed to fetch notifications' },
+            { status: 500 }
+        );
+    }
 }

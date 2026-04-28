@@ -5,8 +5,6 @@ import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/topbar';
 import { useApp } from '@/lib/context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
     ChartContainer,
     ChartTooltip,
@@ -20,18 +18,13 @@ import {
     YAxis,
     CartesianGrid,
     ResponsiveContainer,
-    RadialBarChart,
-    RadialBar,
-    PolarAngleAxis,
 } from 'recharts';
 import {
     ArrowUp,
     ArrowDown,
     CheckCircle2,
-    AlertTriangle,
     Clock,
     Ticket,
-    Users,
     Loader2,
     Timer,
     Zap,
@@ -92,86 +85,6 @@ function EfficiencyCard({
     );
 }
 
-// SLA Card Component
-function SLACard({ percentage, trend }: { percentage: number; trend: number }) {
-    const isWarning = percentage < 80;
-    return (
-        <Card className={`relative ${isWarning ? 'border-red-500/50' : ''}`}>
-            {isWarning && (
-                <div className="absolute -top-2 -right-2 p-1.5 bg-red-500 rounded-full">
-                    <AlertTriangle className="h-4 w-4 text-white" />
-                </div>
-            )}
-            <CardContent className="p-5">
-                <div className="text-center">
-                    <p className="text-5xl font-bold text-foreground">{percentage}%</p>
-                    <p className="text-sm text-muted-foreground mt-1">SLA raggiunti</p>
-                    <div className="flex items-center justify-center gap-1 mt-3">
-                        {trend >= 0 ? (
-                            <ArrowUp className="h-4 w-4 text-emerald-500" />
-                        ) : (
-                            <ArrowDown className="h-4 w-4 text-red-500" />
-                        )}
-                        <span className={`font-medium ${trend >= 0 ? 'text-emerald-500' : 'text-red-500'}`}>
-                            {Math.abs(trend)}%
-                        </span>
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
-// CSAT Gauge Component
-function CSATGauge({ percentage }: { percentage: number }) {
-    const data = [
-        {
-            name: 'CSAT',
-            value: percentage,
-            fill: percentage >= 80 ? '#10b981' : percentage >= 60 ? '#f59e0b' : '#ef4444',
-        },
-    ];
-
-    return (
-        <Card>
-            <CardContent className="p-5">
-                <p className="text-sm text-muted-foreground mb-2">CSAT</p>
-                <div className="relative h-32">
-                    <ChartContainer config={{}} className="h-full w-full">
-                        <RadialBarChart
-                            cx="50%"
-                            cy="85%"
-                            startAngle={180}
-                            endAngle={0}
-                            innerRadius="70%"
-                            outerRadius="100%"
-                            data={data}
-                        >
-                            <PolarAngleAxis
-                                type="number"
-                                domain={[0, 100]}
-                                tick={false}
-                            />
-                            <RadialBar
-                                dataKey="value"
-                                cornerRadius={10}
-                                fill={data[0].fill}
-                            />
-                        </RadialBarChart>
-                    </ChartContainer>
-                    <div className="absolute inset-0 flex flex-col items-center justify-end pb-2">
-                        <span className="text-3xl font-bold text-foreground">{percentage}%</span>
-                    </div>
-                </div>
-                <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                    <span>0%</span>
-                    <span>100%</span>
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
 // Top Solvers Item Component
 function TopSolverItem({
     rank,
@@ -204,27 +117,32 @@ export default function DashboardPage() {
     const [loading, setLoading] = useState(true);
     const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
 
-    const loadData = useCallback(async () => {
+    const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
             const data = await getDashboardData();
+
+            if (signal?.aborted) return;
+
             setDashboardData(data);
         } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') return;
             console.error('Error loading dashboard data:', err);
         } finally {
-            setLoading(false);
+            if (!signal?.aborted) setLoading(false);
         }
     }, []);
 
     useEffect(() => {
-        if (user) {
-            // Redirect non-admin/non-manager users away from dashboard
-            if (user.role !== 'admin' && user.role !== 'manager') {
-                router.push('/tickets');
-                return;
-            }
-            loadData();
+        if (!user) return;
+        // Redirect non-admin/non-manager users away from dashboard
+        if (user.role !== 'admin' && user.role !== 'manager') {
+            router.push('/tickets');
+            return;
         }
+        const controller = new AbortController();
+        loadData(controller.signal);
+        return () => controller.abort();
     }, [user, loadData, router]);
 
     if (!user || loading) {
@@ -378,32 +296,6 @@ export default function DashboardPage() {
                             </CardContent>
                         </Card>
                     </div>
-                </div>
-
-                {/* Right Sidebar Cards - SLA & CSAT */}
-                <div className="flex justify-end">
-                    <div className="w-full lg:w-80 space-y-4">
-                        <SLACard
-                            percentage={dashboardData?.sla.percentage || 0}
-                            trend={dashboardData?.sla.trend || 0}
-                        />
-                        <CSATGauge percentage={dashboardData?.csat.percentage || 0} />
-                    </div>
-                </div>
-            </div>
-
-            {/* Footer Bar */}
-            <div className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur border-t border-border px-6 py-3">
-                <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center">
-                            <span className="text-white font-bold text-sm">T</span>
-                        </div>
-                        <span className="text-foreground font-medium">Tier 1 support ultima settimana</span>
-                    </div>
-                    <span className="text-muted-foreground text-sm">
-                        {new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}
-                    </span>
                 </div>
             </div>
         </div>
