@@ -17,36 +17,40 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     return null;
                 }
 
-                const profile = await prisma.profile.findUnique({
-                    where: { email: credentials.email as string },
-                });
+                try {
+                    const profile = await prisma.profile.findUnique({
+                        where: { email: credentials.email as string },
+                    });
 
-                if (!profile || !profile.isActive) {
+                    if (!profile || !profile.isActive) {
+                        return null;
+                    }
+
+                    const passwordMatch = await bcrypt.compare(
+                        credentials.password as string,
+                        profile.passwordHash
+                    );
+
+                    if (!passwordMatch) {
+                        return null;
+                    }
+
+                    return {
+                        id: profile.id,
+                        email: profile.email,
+                        name: `${profile.firstName} ${profile.lastName}`,
+                        role: profile.role,
+                        firstName: profile.firstName,
+                        lastName: profile.lastName,
+                        avatarUrl: profile.avatarUrl,
+                        teamId: profile.teamId,
+                        clientId: profile.clientId,
+                        isActive: profile.isActive,
+                    };
+                } catch (error) {
+                    console.error('[auth] authorize error:', error);
                     return null;
                 }
-
-                const passwordMatch = await bcrypt.compare(
-                    credentials.password as string,
-                    profile.passwordHash
-                );
-
-                if (!passwordMatch) {
-                    return null;
-                }
-
-                return {
-                    id: profile.id,
-                    email: profile.email,
-                    name: `${profile.firstName} ${profile.lastName}`,
-                    // Include extra fields in the token
-                    role: profile.role,
-                    firstName: profile.firstName,
-                    lastName: profile.lastName,
-                    avatarUrl: profile.avatarUrl,
-                    teamId: profile.teamId,
-                    clientId: profile.clientId,
-                    isActive: profile.isActive,
-                };
             },
         }),
     ],
