@@ -2,6 +2,15 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { subDays, format, startOfDay, endOfDay, differenceInHours } from 'date-fns';
+import { Prisma } from '@prisma/client';
+
+type TicketWithRelations = Prisma.TicketGetPayload<{
+    include: {
+        assignee: { select: { id: true; firstName: true; lastName: true } };
+        timeEntries: { select: { id: true; userId: true; startTime: true; hours: true } };
+        comments: { select: { id: true; createdAt: true } };
+    };
+}>;
 
 export async function GET() {
     try {
@@ -15,7 +24,7 @@ export async function GET() {
         const fourteenDaysAgo = subDays(now, 14);
 
         // Fetch all tickets
-        const tickets = await prisma.ticket.findMany({
+        const tickets: TicketWithRelations[] = await prisma.ticket.findMany({
             where: {
                 deletedAt: null,
             },
