@@ -23,11 +23,23 @@ function LoginForm() {
 
         const redirect = searchParams.get('redirect') || '/dashboard';
 
-        await signIn('credentials', {
-            email,
-            password,
-            redirectTo: redirect,
-        });
+        try {
+            const result = await signIn('credentials', {
+                email,
+                password,
+                redirect: false,
+            });
+
+            if (result?.error) {
+                setError('Email o password non validi. Riprova.');
+                setIsLoading(false);
+            } else {
+                router.push(redirect);
+            }
+        } catch {
+            setError('Si è verificato un errore. Riprova.');
+            setIsLoading(false);
+        }
     };
 
     return (
