@@ -56,11 +56,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     ],
     callbacks: {
         async redirect({ url, baseUrl }) {
-            if (url.startsWith('/')) return `${baseUrl}${url}`;
-            if (new URL(url).origin === baseUrl) return url;
-            return baseUrl;
+            try {
+                const resolvedUrl = url.startsWith('/') ? `${baseUrl}${url}` : (new URL(url).origin === baseUrl ? url : baseUrl);
+                console.log(`[DEBUG AUTH redirect] url=${url}, baseUrl=${baseUrl}, resolved=${resolvedUrl}`);
+                return resolvedUrl;
+            } catch (e) {
+                console.log(`[DEBUG AUTH redirect] ERROR ${e} — falling back to baseUrl=${baseUrl}`);
+                return baseUrl;
+            }
         },
-        async jwt({ token, user }) {
+        async jwt({ token, user, account }) {
+            console.log(`[DEBUG AUTH jwt] account=${JSON.stringify(account)}`);
             if (user) {
                 token.id = user.id;
                 token.role = (user as any).role;
@@ -70,7 +76,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 token.teamId = (user as any).teamId;
                 token.clientId = (user as any).clientId;
                 token.isActive = (user as any).isActive;
+                console.log(`[DEBUG AUTH jwt] enriched token for user=${user.email}`);
             }
+            console.log(`[DEBUG AUTH jwt] returning token.sub=${token.sub}, token.id=${token.id}`);
             return token;
         },
         async session({ session, token }) {
@@ -83,7 +91,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 (session.user as any).teamId = token.teamId;
                 (session.user as any).clientId = token.clientId;
                 (session.user as any).isActive = token.isActive;
+                console.log(`[DEBUG AUTH session] enriched for id=${token.id}, role=${token.role}`);
             }
+            console.log(`[DEBUG AUTH session] returning session.user=${JSON.stringify(session.user)}`);
             return session;
         },
     },

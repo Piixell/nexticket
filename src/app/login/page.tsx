@@ -22,21 +22,28 @@ function LoginForm() {
         setError('');
 
         const redirect = searchParams.get('redirect') || '/dashboard';
+        console.log(`[DEBUG LOGIN] redirect target from searchParams=${searchParams.get('redirect')}, final redirect=${redirect}`);
 
         try {
+            console.log(`[DEBUG LOGIN] calling signIn with redirect=false`);
             const result = await signIn('credentials', {
                 email,
                 password,
                 redirect: false,
             });
 
+            console.log(`[DEBUG LOGIN] signIn result:`, JSON.stringify(result, null, 2));
+
             if (result?.error) {
+                console.log(`[DEBUG LOGIN] signIn returned error: ${result.error}`);
                 setError('Email o password non validi. Riprova.');
                 setIsLoading(false);
             } else {
+                console.log(`[DEBUG LOGIN] signIn OK — navigating to ${redirect}`);
                 router.push(redirect);
             }
-        } catch {
+        } catch (err: any) {
+            console.log(`[DEBUG LOGIN] signIn threw exception:`, err);
             setError('Si è verificato un errore. Riprova.');
             setIsLoading(false);
         }

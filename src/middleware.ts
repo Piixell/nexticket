@@ -18,22 +18,26 @@ const protectedPaths = [
 export default async function proxy(request: NextRequest) {
     const token = await getToken({ req: request, secret: process.env.AUTH_SECRET });
     const pathname = request.nextUrl.pathname;
-
     const isProtected = protectedPaths.some(path => pathname.startsWith(path));
+
+    console.log(`[DEBUG MW] pathname=${pathname} | token presente=${!!token} | isProtected=${isProtected}`);
 
     if (isProtected && !token) {
         const url = request.nextUrl.clone();
         url.pathname = '/login';
         url.searchParams.set('redirect', pathname);
+        console.log(`[DEBUG MW] Protected route, NO token → redirect to ${url.toString()}`);
         return NextResponse.redirect(url);
     }
 
     if (token && pathname === '/login') {
         const url = request.nextUrl.clone();
         url.pathname = '/dashboard';
+        console.log(`[DEBUG MW] /login con token → redirect to ${url.toString()}`);
         return NextResponse.redirect(url);
     }
 
+    console.log(`[DEBUG MW] Nessuna condizione matchata → proseguo`);
     return NextResponse.next();
 }
 
