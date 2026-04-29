@@ -33,8 +33,7 @@ function LoginForm() {
             }
 
             const redirect = searchParams.get('redirect') || '/dashboard';
-            router.push(redirect);
-            router.refresh();
+            window.location.href = redirect;
         } catch {
             setError('Errore di connessione al server.');
             setIsLoading(false);
