@@ -32,6 +32,7 @@ async function apiFetch<T>(
                 });
                 if (!res.ok) {
                     const body = await res.json().catch(() => ({}));
+                    console.error(`[apiFetch] ${res.status} ${url}`, body);
                     throw new Error(body.error ?? `HTTP ${res.status}`);
                 }
                 return res.json() as Promise<T>;
@@ -51,6 +52,7 @@ async function apiFetch<T>(
     });
     if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        console.error(`[apiFetch] ${res.status} ${url}`, body);
         throw new Error(body.error ?? `HTTP ${res.status}`);
     }
     return res.json() as Promise<T>;
