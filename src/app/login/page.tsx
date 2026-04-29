@@ -14,30 +14,20 @@ function LoginForm() {
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState('');
 
+    const urlError = searchParams.get('error');
+
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         setError('');
 
-        try {
-            const result = await signIn('credentials', {
-                email,
-                password,
-                redirect: false,
-            });
+        const redirect = searchParams.get('redirect') || '/dashboard';
 
-            if (result?.error) {
-                setError('Email o password non validi. Riprova.');
-                setIsLoading(false);
-                return;
-            }
-
-            const redirect = searchParams.get('redirect') || '/dashboard';
-            window.location.href = redirect;
-        } catch {
-            setError('Errore di connessione al server.');
-            setIsLoading(false);
-        }
+        await signIn('credentials', {
+            email,
+            password,
+            redirectTo: redirect,
+        });
     };
 
     return (
@@ -122,10 +112,10 @@ function LoginForm() {
                     </div>
 
                     {/* Errore */}
-                    {error && (
+                    {(error || urlError) && (
                         <div className="p-3 rounded-xl text-sm border"
                             style={{ background: '#fef2f2', borderColor: '#fecaca', color: '#dc2626' }}>
-                            {error}
+                            {error || 'Email o password non validi. Riprova.'}
                         </div>
                     )}
 
