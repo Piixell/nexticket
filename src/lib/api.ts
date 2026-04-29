@@ -26,6 +26,7 @@ async function apiFetch<T>(
         const promise = (async () => {
             try {
                 const res = await fetch(url, {
+                    credentials: 'include',
                     headers: { 'Content-Type': 'application/json' },
                     ...options,
                 });
@@ -44,6 +45,7 @@ async function apiFetch<T>(
     }
 
     const res = await fetch(url, {
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         ...options,
     });
@@ -135,6 +137,7 @@ export const uploadTicketAttachment = async (ticketId: string, file: File) => {
     const formData = new FormData();
     formData.append('file', file);
     const res = await fetch(`/api/tickets/${ticketId}/attachments`, {
+        credentials: 'include',
         method: 'POST',
         body: formData,
     });
