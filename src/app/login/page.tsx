@@ -21,12 +21,9 @@ function LoginForm() {
         setIsLoading(true);
         setError('');
 
-        console.log(`[DEBUG LOGIN] calling signIn, callbackUrl=${redirect}`);
-
         await signIn('credentials', {
             email,
             password,
-            callbackUrl: redirect,
         });
     };
 

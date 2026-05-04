@@ -55,17 +55,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }),
     ],
     callbacks: {
-        async redirect({ url, baseUrl }) {
-            if (url.startsWith('/')) {
-                const resolved = `${baseUrl}${url}`;
-                console.log(`[AUTH-REDIRECT-V3] relative → ${resolved}`);
-                return resolved;
-            }
-            try {
-                if (new URL(url).origin === baseUrl) return url;
-            } catch {}
-            return baseUrl;
-        },
         async jwt({ token, user, account }) {
             console.log(`[DEBUG AUTH jwt] account=${JSON.stringify(account)}`);
             if (user) {
