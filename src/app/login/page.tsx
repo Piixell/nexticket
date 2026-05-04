@@ -1,12 +1,11 @@
 'use client';
 
-import { useState, Suspense, useEffect } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { signIn, getSession } from 'next-auth/react';
+import { useState, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import { Eye, EyeOff, Zap, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
 
 function LoginForm() {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -17,21 +16,12 @@ function LoginForm() {
     const urlError = searchParams.get('error');
     const redirect = searchParams.get('redirect') || '/dashboard';
 
-    useEffect(() => {
-        getSession().then((session) => {
-            if (session) {
-                console.log(`[DEBUG LOGIN] Session already exists, redirecting to ${redirect}`);
-                router.replace(redirect);
-            }
-        });
-    }, [redirect, router]);
-
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         setError('');
 
-        console.log(`[DEBUG LOGIN] calling signIn(redirect=true), callbackUrl=${redirect}`);
+        console.log(`[DEBUG LOGIN] calling signIn, callbackUrl=${redirect}`);
 
         await signIn('credentials', {
             email,
