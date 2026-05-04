@@ -57,17 +57,21 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     callbacks: {
         async redirect({ url, baseUrl }) {
             try {
+                if (url.startsWith('/')) {
+                    console.log(`[DEBUG AUTH redirect] relative url=${url} → ${baseUrl}${url}`);
+                    return `${baseUrl}${url}`;
+                }
                 const urlObj = new URL(url);
                 const callbackUrl = urlObj.searchParams.get('callbackUrl');
                 if (callbackUrl) {
                     const resolved = callbackUrl.startsWith('/') ? `${baseUrl}${callbackUrl}` : callbackUrl;
-                    console.log(`[DEBUG AUTH redirect] callbackUrl found → ${resolved}`);
+                    console.log(`[DEBUG AUTH redirect] callbackUrl → ${resolved}`);
                     return resolved;
                 }
-                console.log(`[DEBUG AUTH redirect] no callbackUrl, returning baseUrl=${baseUrl}`);
+                console.log(`[DEBUG AUTH redirect] full url, no callbackUrl → ${baseUrl}`);
                 return baseUrl;
             } catch (e) {
-                console.log(`[DEBUG AUTH redirect] ERROR ${e} — falling back to baseUrl=${baseUrl}`);
+                console.log(`[DEBUG AUTH redirect] ERROR ${e} → ${baseUrl}`);
                 return baseUrl;
             }
         },
