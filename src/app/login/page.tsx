@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { signIn } from 'next-auth/react';
+import { useState, Suspense, useEffect } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { signIn, getSession } from 'next-auth/react';
 import { Eye, EyeOff, Zap, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
 
 function LoginForm() {
+    const router = useRouter();
     const searchParams = useSearchParams();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -14,38 +15,29 @@ function LoginForm() {
     const [error, setError] = useState('');
 
     const urlError = searchParams.get('error');
+    const redirect = searchParams.get('redirect') || '/dashboard';
+
+    useEffect(() => {
+        getSession().then((session) => {
+            if (session) {
+                console.log(`[DEBUG LOGIN] Session already exists, redirecting to ${redirect}`);
+                router.replace(redirect);
+            }
+        });
+    }, [redirect, router]);
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         setError('');
 
-        const redirect = searchParams.get('redirect') || '/dashboard';
-        console.log(`[DEBUG LOGIN] redirect target from searchParams=${searchParams.get('redirect')}, final redirect=${redirect}`);
+        console.log(`[DEBUG LOGIN] calling signIn(redirect=true), callbackUrl=${redirect}`);
 
-        try {
-            console.log(`[DEBUG LOGIN] calling signIn with redirect=false`);
-            const result = await signIn('credentials', {
-                email,
-                password,
-                redirect: false,
-            });
-
-            console.log(`[DEBUG LOGIN] signIn result:`, JSON.stringify(result, null, 2));
-
-            if (result?.error) {
-                console.log(`[DEBUG LOGIN] signIn returned error: ${result.error}`);
-                setError('Email o password non validi. Riprova.');
-                setIsLoading(false);
-            } else {
-                console.log(`[DEBUG LOGIN] signIn OK — hard redirect to ${redirect}`);
-                window.location.href = redirect;
-            }
-        } catch (err: any) {
-            console.log(`[DEBUG LOGIN] signIn threw exception:`, err);
-            setError('Si è verificato un errore. Riprova.');
-            setIsLoading(false);
-        }
+        await signIn('credentials', {
+            email,
+            password,
+            callbackUrl: redirect,
+        });
     };
 
     return (
