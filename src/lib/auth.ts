@@ -1,12 +1,16 @@
-import NextAuth from 'next-auth';
-import Credentials from 'next-auth/providers/credentials';
+import type { AuthOptions } from 'next-auth';
+import { getServerSession } from 'next-auth';
+import CredentialsProvider from 'next-auth/providers/credentials';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
-    trustHost: true,
+export async function auth() {
+    return getServerSession(authOptions);
+}
+
+export const authOptions: AuthOptions = {
     providers: [
-        Credentials({
+        CredentialsProvider({
             name: 'credentials',
             credentials: {
                 email: { label: 'Email', type: 'email' },
@@ -19,7 +23,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
                 try {
                     const profile = await prisma.profile.findUnique({
-                        where: { email: credentials.email as string },
+                        where: { email: credentials.email },
                     });
 
                     if (!profile || !profile.isActive) {
@@ -27,7 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     }
 
                     const passwordMatch = await bcrypt.compare(
-                        credentials.password as string,
+                        credentials.password,
                         profile.passwordHash
                     );
 
@@ -55,8 +59,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }),
     ],
     callbacks: {
-        async jwt({ token, user, account }) {
-            console.log(`[DEBUG AUTH jwt] account=${JSON.stringify(account)}`);
+        async jwt({ token, user }) {
             if (user) {
                 token.id = user.id;
                 token.role = (user as any).role;
@@ -66,9 +69,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 token.teamId = (user as any).teamId;
                 token.clientId = (user as any).clientId;
                 token.isActive = (user as any).isActive;
-                console.log(`[DEBUG AUTH jwt] enriched token for user=${user.email}`);
             }
-            console.log(`[DEBUG AUTH jwt] returning token.sub=${token.sub}, token.id=${token.id}`);
             return token;
         },
         async session({ session, token }) {
@@ -81,9 +82,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 (session.user as any).teamId = token.teamId;
                 (session.user as any).clientId = token.clientId;
                 (session.user as any).isActive = token.isActive;
-                console.log(`[DEBUG AUTH session] enriched for id=${token.id}, role=${token.role}`);
             }
-            console.log(`[DEBUG AUTH session] returning session.user=${JSON.stringify(session.user)}`);
             return session;
         },
     },
@@ -92,7 +91,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     session: {
         strategy: 'jwt',
-        maxAge: 30 * 24 * 60 * 60, // 30 giorni
+        maxAge: 30 * 24 * 60 * 60,
     },
     secret: process.env.AUTH_SECRET,
-});
+};

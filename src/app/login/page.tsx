@@ -14,17 +14,26 @@ function LoginForm() {
     const [error, setError] = useState('');
 
     const urlError = searchParams.get('error');
-    const redirect = searchParams.get('redirect') || '/dashboard';
+    const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsLoading(true);
         setError('');
 
-        await signIn('credentials', {
+        const result = await signIn('credentials', {
             email,
             password,
+            redirect: false,
+            callbackUrl,
         });
+
+        if (result?.error) {
+            setError('Email o password non validi. Riprova.');
+            setIsLoading(false);
+        } else if (result?.url) {
+            window.location.href = result.url;
+        }
     };
 
     return (
