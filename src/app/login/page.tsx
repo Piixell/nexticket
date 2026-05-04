@@ -1,12 +1,11 @@
 'use client';
 
 import { useState, Suspense } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import { Eye, EyeOff, Zap, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
 
 function LoginForm() {
-    const router = useRouter();
     const searchParams = useSearchParams();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -39,8 +38,8 @@ function LoginForm() {
                 setError('Email o password non validi. Riprova.');
                 setIsLoading(false);
             } else {
-                console.log(`[DEBUG LOGIN] signIn OK — navigating to ${redirect}`);
-                router.push(redirect);
+                console.log(`[DEBUG LOGIN] signIn OK — hard redirect to ${redirect}`);
+                window.location.href = redirect;
             }
         } catch (err: any) {
             console.log(`[DEBUG LOGIN] signIn threw exception:`, err);

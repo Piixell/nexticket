@@ -116,6 +116,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
     const prevNotifsRef = useRef<string | null>(null);
 
+    console.log(`[DEBUG CONTEXT] useSession status=${status}, hasSession=${!!session}, userId=${session?.user?.id ?? 'none'}`);
+
     const user = React.useMemo<AppUser | null>(() => {
         return status === 'authenticated'
             ? sessionUserToAppUser(session?.user)
@@ -123,6 +125,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, [status, session?.user]);
 
     const isLoading = status === 'loading';
+
+    console.log(`[DEBUG CONTEXT] derived: isLoading=${isLoading}, user=${user ? user.email : 'null'}`);
 
     // Use the new useNotifications hook with Supabase Realtime
     const {

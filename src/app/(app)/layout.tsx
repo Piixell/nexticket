@@ -10,6 +10,8 @@ import { Toaster } from 'sonner';
 function AppLayoutInner({ children }: { children: React.ReactNode }) {
     const { sidebarOpen, isLoading, user } = useApp();
 
+    console.log(`[DEBUG LAYOUT] isLoading=${isLoading}, user=${user ? user.email : 'null'}`);
+
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-background">
@@ -22,6 +24,7 @@ function AppLayoutInner({ children }: { children: React.ReactNode }) {
     }
 
     if (!user) {
+        console.log(`[DEBUG LAYOUT] No user, returning null`);
         return null; // Will redirect to login via context
     }
 
