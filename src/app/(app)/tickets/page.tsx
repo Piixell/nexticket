@@ -73,6 +73,7 @@ import {
     getClients,
     type AppClient,
     getProducts,
+    getClientProducts,
     type AppProduct,
 } from '@/lib/api';
 import { format } from 'date-fns';
@@ -266,7 +267,7 @@ function NewTicketDialog({
 
     useEffect(() => {
         if (form.clientId) {
-            getProducts(form.clientId).then(setClientProducts).catch(() => setClientProducts([]));
+            getClientProducts(form.clientId).then(setClientProducts).catch(() => setClientProducts([]));
         } else {
             setClientProducts([]);
         }

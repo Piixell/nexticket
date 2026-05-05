@@ -29,5 +29,7 @@ export type { NotificationPreferenceData } from './notification-preferences';
 export { getProducts, getProductById, createProduct, updateProduct, deleteProduct } from './products';
 export type { AppProduct, ProductInput } from './products';
 
+export { getClientProducts, addClientProduct, removeClientProduct, setClientProducts } from './client-products';
+
 export { getAppSettings, updateAppSettings, createDefaultAppSettings } from './settings';
 export type { AppSettingsData, AppSettingsInput } from './settings';

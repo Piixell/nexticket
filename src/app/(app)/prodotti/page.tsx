@@ -16,27 +16,23 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
     Search, Plus, Loader2, Package, MoreVertical, Edit3, Trash2,
-    CheckCircle2, XCircle, Building2,
+    CheckCircle2, XCircle,
 } from 'lucide-react';
 import {
     getProducts, createProduct, updateProduct, deleteProduct,
     type AppProduct, type ProductInput,
-    getClients, type AppClient,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
 // ──────────────── Product Dialog (Create/Edit) ────────────────
-function ProductDialog({ open, onOpenChange, product, clients, onSaved }: {
-    open: boolean; onOpenChange: (o: boolean) => void; product: AppProduct | null; clients: AppClient[]; onSaved: () => void;
+function ProductDialog({ open, onOpenChange, product, onSaved }: {
+    open: boolean; onOpenChange: (o: boolean) => void; product: AppProduct | null; onSaved: () => void;
 }) {
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState<ProductInput>({
-        name: '', description: '', clientId: '', isActive: true,
+        name: '', description: '', isActive: true,
     });
     const set = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
 
@@ -45,18 +41,16 @@ function ProductDialog({ open, onOpenChange, product, clients, onSaved }: {
             setForm({
                 name: product.name,
                 description: product.description || '',
-                clientId: product.clientId,
                 isActive: product.isActive,
             });
         } else {
-            setForm({ name: '', description: '', clientId: '', isActive: true });
+            setForm({ name: '', description: '', isActive: true });
         }
     }, [product, open]);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         if (!form.name.trim()) { toast.error('Nome prodotto obbligatorio'); return; }
-        if (!form.clientId) { toast.error('Seleziona un cliente'); return; }
         setSaving(true);
         try {
             if (product) {
@@ -73,8 +67,6 @@ function ProductDialog({ open, onOpenChange, product, clients, onSaved }: {
         } finally { setSaving(false); }
     }
 
-    const activeClients = clients.filter(c => c.isActive);
-
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
@@ -86,23 +78,10 @@ function ProductDialog({ open, onOpenChange, product, clients, onSaved }: {
                         {product ? 'Modifica Prodotto' : 'Nuovo Prodotto'}
                     </DialogTitle>
                     <DialogDescription>
-                        {product ? 'Modifica le informazioni del prodotto' : 'Inserisci i dati del nuovo prodotto'}
+                        {product ? 'Modifica le informazioni del prodotto' : 'Inserisci i dati del nuovo prodotto nel catalogo'}
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-                    <div className="space-y-2">
-                        <Label className="text-xs mb-1.5">Cliente *</Label>
-                        <Select value={form.clientId || ''} onValueChange={v => set('clientId', v)}>
-                            <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Seleziona un cliente" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {activeClients.map(c => (
-                                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
                     <div className="space-y-2">
                         <Label className="text-xs mb-1.5">Nome Prodotto *</Label>
                         <Input value={form.name} onChange={e => set('name', e.target.value)} placeholder="Es. Software Gestionale v2.0" required />
@@ -147,7 +126,7 @@ function ConfirmDeleteDialog({ open, onOpenChange, name, onConfirm, loading }: {
                     <DialogTitle className="flex items-center gap-2 text-destructive"><Trash2 className="h-5 w-5" />Elimina Prodotto</DialogTitle>
                     <DialogDescription>
                         Sei sicuro di voler eliminare il prodotto &quot;{name}&quot;? Questa azione è irreversibile.
-                        I ticket associati perderanno il collegamento.
+                        I ticket e le associazioni clienti perderanno il collegamento.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -167,11 +146,9 @@ export default function ProdottiPage() {
     const isAdmin = user?.role === 'admin';
 
     const [search, setSearch] = useState('');
-    const [clientFilter, setClientFilter] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active');
     const [loading, setLoading] = useState(true);
     const [products, setProducts] = useState<AppProduct[]>([]);
-    const [clients, setClients] = useState<AppClient[]>([]);
 
     // Dialogs
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -183,15 +160,9 @@ export default function ProdottiPage() {
     const loadData = useCallback(async (signal?: AbortSignal) => {
         try {
             setLoading(true);
-            const [productsData, clientsData] = await Promise.all([
-                getProducts(),
-                getClients(true),
-            ]);
-
+            const productsData = await getProducts();
             if (signal?.aborted) return;
-
             setProducts(productsData);
-            setClients(clientsData);
         } catch (err) {
             if (err instanceof DOMException && err.name === 'AbortError') return;
             console.error('Error loading products:', err);
@@ -208,10 +179,9 @@ export default function ProdottiPage() {
     }, [loadData]);
 
     const filtered = products.filter(p => {
-        const matchSearch = `${p.name} ${p.description || ''} ${p.clientName || ''}`.toLowerCase().includes(search.toLowerCase());
-        const matchClient = clientFilter === 'all' || p.clientId === clientFilter;
+        const matchSearch = `${p.name} ${p.description || ''}`.toLowerCase().includes(search.toLowerCase());
         const matchStatus = statusFilter === 'all' || (statusFilter === 'active' ? p.isActive : !p.isActive);
-        return matchSearch && matchClient && matchStatus;
+        return matchSearch && matchStatus;
     });
 
     async function handleDelete() {
@@ -230,12 +200,12 @@ export default function ProdottiPage() {
     if (!isAdmin) {
         return (
             <div>
-                <TopBar title="Prodotti" />
+                <TopBar title="Catalogo Prodotti" />
                 <div className="flex items-center justify-center h-[60vh]">
                     <div className="flex flex-col items-center gap-3">
                         <Package className="h-12 w-12 text-muted-foreground/30" />
                         <p className="text-sm font-medium text-muted-foreground">Accesso non autorizzato</p>
-                        <p className="text-xs text-muted-foreground/60">Solo gli amministratori possono gestire i prodotti</p>
+                        <p className="text-xs text-muted-foreground/60">Solo gli amministratori possono gestire il catalogo prodotti</p>
                     </div>
                 </div>
             </div>
@@ -244,7 +214,7 @@ export default function ProdottiPage() {
 
     if (loading) {
         return (
-            <div><TopBar title="Prodotti" />
+            <div><TopBar title="Catalogo Prodotti" />
                 <div className="flex items-center justify-center h-[60vh]">
                     <div className="flex flex-col items-center gap-3">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -257,11 +227,11 @@ export default function ProdottiPage() {
 
     return (
         <div>
-            <TopBar title="Prodotti" />
+            <TopBar title="Catalogo Prodotti" />
             <div className="p-6 space-y-6 animate-fade-in">
 
                 {/* KPI Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 gap-4">
                     <Card className="hover:shadow-lg transition-all duration-300 group">
                         <CardContent className="p-4">
                             <div className="flex items-center justify-between">
@@ -288,19 +258,6 @@ export default function ProdottiPage() {
                             </div>
                         </CardContent>
                     </Card>
-                    <Card className="hover:shadow-lg transition-all duration-300 group">
-                        <CardContent className="p-4">
-                            <div className="flex items-center justify-between">
-                                <div className="space-y-1">
-                                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Clienti con Prodotti</p>
-                                    <p className="text-2xl font-bold tracking-tight">{new Set(products.map(p => p.clientId)).size}</p>
-                                </div>
-                                <div className="p-2.5 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 transition-transform duration-300 group-hover:scale-110">
-                                    <Building2 className="h-5 w-5 text-white" />
-                                </div>
-                            </div>
-                        </CardContent>
-                    </Card>
                 </div>
 
                 {/* Toolbar */}
@@ -310,17 +267,6 @@ export default function ProdottiPage() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input placeholder="Cerca prodotti..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9 h-9" />
                         </div>
-                        <Select value={clientFilter} onValueChange={setClientFilter}>
-                            <SelectTrigger className="w-[180px] h-9">
-                                <SelectValue placeholder="Tutti i clienti" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="all">Tutti i clienti</SelectItem>
-                                {clients.filter(c => c.isActive).map(c => (
-                                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
                         <div className="flex gap-1">
                             {(['all', 'active', 'inactive'] as const).map(s => (
                                 <Button
@@ -373,9 +319,6 @@ export default function ProdottiPage() {
                                         </div>
                                         <div>
                                             <p className="text-sm font-semibold group-hover:text-primary transition-colors">{product.name}</p>
-                                            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                                                <Building2 className="h-2.5 w-2.5" />{product.clientName}
-                                            </p>
                                         </div>
                                     </div>
                                     <DropdownMenu>
@@ -403,10 +346,7 @@ export default function ProdottiPage() {
                                     <p className="text-xs text-muted-foreground line-clamp-2">{product.description}</p>
                                 )}
 
-                                <div className="flex items-center justify-between pt-2 border-t border-border">
-                                    <Badge variant="outline" className="text-[10px] gap-1">
-                                        <Building2 className="h-2.5 w-2.5" />{product.clientName}
-                                    </Badge>
+                                <div className="flex items-center justify-end pt-2 border-t border-border">
                                     {!product.isActive && <Badge variant="secondary" className="text-[10px]">Inattivo</Badge>}
                                 </div>
                             </CardContent>
@@ -416,7 +356,7 @@ export default function ProdottiPage() {
             </div>
 
             {/* Dialogs */}
-            <ProductDialog open={dialogOpen} onOpenChange={setDialogOpen} product={editProduct} clients={clients} onSaved={loadData} />
+            <ProductDialog open={dialogOpen} onOpenChange={setDialogOpen} product={editProduct} onSaved={loadData} />
             <ConfirmDeleteDialog open={deleteOpen} onOpenChange={setDeleteOpen} name={deleteTarget?.name || ''} onConfirm={handleDelete} loading={deleting} />
         </div>
     );

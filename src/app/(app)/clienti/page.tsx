@@ -16,15 +16,20 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
+    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
     Search, Plus, Loader2, Building2, MoreVertical, Edit3, Trash2,
     Mail, Phone, Globe, MapPin, FileText, CheckCircle2, XCircle,
-    Users, Briefcase,
+    Users, Briefcase, Package, X,
 } from 'lucide-react';
 import {
     getClients, createClientCompany, updateClientCompany, deleteClientCompany,
     type AppClient, type ClientInput,
     getProfiles, type AppUser,
     getCommesse, type AppCommessa,
+    getProducts, getClientProducts, addClientProduct, removeClientProduct,
+    type AppProduct,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -38,6 +43,64 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
         name: '', vatNumber: '', email: '', phone: '', address: '', website: '', notes: '', isActive: true,
     });
     const set = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
+
+    // Product management state
+    const [allProducts, setAllProducts] = useState<AppProduct[]>([]);
+    const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
+    const [selectedProductId, setSelectedProductId] = useState('');
+    const [productLoading, setProductLoading] = useState(false);
+
+    const loadClientProducts = useCallback(async (clientId: string) => {
+        try {
+            const [products, cProducts] = await Promise.all([
+                getProducts(),
+                getClientProducts(clientId),
+            ]);
+            setAllProducts(products);
+            setClientProducts(cProducts);
+        } catch {
+            // silent
+        }
+    }, []);
+
+    useEffect(() => {
+        if (client && open) {
+            loadClientProducts(client.id);
+        } else {
+            setAllProducts([]);
+            setClientProducts([]);
+            setSelectedProductId('');
+        }
+    }, [client, open, loadClientProducts]);
+
+    const handleAddProduct = async () => {
+        if (!client || !selectedProductId) return;
+        setProductLoading(true);
+        try {
+            await addClientProduct(client.id, selectedProductId);
+            await loadClientProducts(client.id);
+            setSelectedProductId('');
+            toast.success('Prodotto aggiunto al cliente');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore');
+        } finally { setProductLoading(false); }
+    };
+
+    const handleRemoveProduct = async (productId: string) => {
+        if (!client) return;
+        setProductLoading(true);
+        try {
+            await removeClientProduct(client.id, productId);
+            await loadClientProducts(client.id);
+            toast.success('Prodotto rimosso dal cliente');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore');
+        } finally { setProductLoading(false); }
+    };
+
+    const availableProducts = allProducts.filter(
+        p => p.isActive && !clientProducts.some(cp => cp.id === p.id)
+    );
 
     useEffect(() => {
         if (client) {
@@ -120,6 +183,72 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
                             <Textarea value={form.notes || ''} onChange={e => set('notes', e.target.value)} placeholder="Note aggiuntive..." rows={3} />
                         </div>
                     </div>
+
+                    {/* Prodotti Acquistati (solo in modifica) */}
+                    {client && (
+                        <div className="space-y-3 p-4 rounded-lg bg-muted/30 border">
+                            <div className="flex items-center gap-2">
+                                <Package className="h-4 w-4 text-primary" />
+                                <Label className="text-sm font-semibold">Prodotti Acquistati</Label>
+                                <Badge variant="secondary" className="text-[10px]">{clientProducts.length}</Badge>
+                            </div>
+
+                            {/* Lista prodotti associati */}
+                            {clientProducts.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                    {clientProducts.map(p => (
+                                        <Badge key={p.id} variant="outline" className="text-xs gap-1 pr-1">
+                                            {p.name}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveProduct(p.id)}
+                                                disabled={productLoading}
+                                                className="ml-0.5 rounded-full hover:bg-destructive/20 p-0.5"
+                                            >
+                                                <X className="h-2.5 w-2.5" />
+                                            </button>
+                                        </Badge>
+                                    ))}
+                                </div>
+                            )}
+
+                            {clientProducts.length === 0 && (
+                                <p className="text-xs text-muted-foreground">Nessun prodotto associato a questo cliente</p>
+                            )}
+
+                            {/* Select per aggiungere prodotto */}
+                            {availableProducts.length > 0 && (
+                                <div className="flex gap-2">
+                                    <Select value={selectedProductId} onValueChange={setSelectedProductId}>
+                                        <SelectTrigger className="flex-1 h-9">
+                                            <SelectValue placeholder="Seleziona prodotto da aggiungere..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {availableProducts.map(p => (
+                                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        className="h-9 gap-1"
+                                        onClick={handleAddProduct}
+                                        disabled={!selectedProductId || productLoading}
+                                    >
+                                        {productLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                                        Aggiungi
+                                    </Button>
+                                </div>
+                            )}
+
+                            {availableProducts.length === 0 && clientProducts.length > 0 && (
+                                <p className="text-[11px] text-muted-foreground">Tutti i prodotti attivi sono già associati</p>
+                            )}
+                        </div>
+                    )}
+
                     {client && (
                         <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
                             <div className="flex items-center gap-2">

@@ -5,9 +5,7 @@ import { getProducts, createProduct } from '@/lib/dal/products';
 export async function GET(request: NextRequest) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const { searchParams } = new URL(request.url);
-    const clientId = searchParams.get('clientId') || undefined;
-    return NextResponse.json(await getProducts(clientId));
+    return NextResponse.json(await getProducts());
 }
 
 export async function POST(request: NextRequest) {

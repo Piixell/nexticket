@@ -102,12 +102,15 @@ export const deleteClientCompany = (id: string) => del<void>(`/clients/${id}`);
 // ── Products ────────────────────────────────────────────────────────────────
 import type { AppProduct, ProductInput } from './dal/products';
 
-export const getProducts = (clientId?: string) =>
-    get<AppProduct[]>(`/products${clientId ? `?clientId=${clientId}` : ''}`);
+export const getProducts = () => get<AppProduct[]>('/products');
 export const getProductById = (id: string) => get<AppProduct>(`/products/${id}`);
 export const createProduct = (data: ProductInput) => post<AppProduct>('/products', data);
 export const updateProduct = (id: string, data: Partial<ProductInput>) => patch<AppProduct>(`/products/${id}`, data);
 export const deleteProduct = (id: string) => del<void>(`/products/${id}`);
+
+export const getClientProducts = (clientId: string) => get<AppProduct[]>(`/clients/${clientId}/products`);
+export const addClientProduct = (clientId: string, productId: string) => post<void>(`/clients/${clientId}/products`, { productId });
+export const removeClientProduct = (clientId: string, productId: string) => del<void>(`/clients/${clientId}/products?productId=${productId}`);
 
 // ── Commesse ──────────────────────────────────────────────────────────────────
 import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
