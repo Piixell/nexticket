@@ -26,6 +26,8 @@ export interface AppTicket {
     creatorLastName?: string;
     clientId: string | null;
     clientName?: string;
+    productId: string | null;
+    productName?: string;
 }
 
 export interface AppTicketComment {
@@ -42,6 +44,7 @@ export interface AppTicketComment {
 const ticketInclude = {
     commessa: { select: { code: true, name: true } },
     client: { select: { id: true, name: true } },
+    product: { select: { id: true, name: true } },
     assignee: { select: { id: true, firstName: true, lastName: true } },
     creator: { select: { id: true, firstName: true, lastName: true } },
 } as const;
@@ -71,6 +74,8 @@ function mapTicketRow(r: any): AppTicket {
         creatorLastName: r.creator?.lastName,
         clientId: r.clientId,
         clientName: r.client?.name,
+        productId: r.productId,
+        productName: r.product?.name,
     };
 }
 
@@ -227,6 +232,7 @@ export interface TicketInput {
     assigneeId?: string | null;
     creatorId: string;
     clientId?: string | null;
+    productId?: string | null;
 }
 
 async function getNextTicketCode(): Promise<string> {
@@ -260,6 +266,7 @@ export async function createTicket(input: TicketInput): Promise<AppTicket> {
             assigneeId: input.assigneeId || null,
             creatorId: input.creatorId,
             clientId: input.clientId || null,
+            productId: input.productId || null,
         },
         include: ticketInclude,
     });
@@ -281,6 +288,7 @@ export async function updateTicket(id: string, input: Partial<TicketInput>, upda
     if (input.commessaId !== undefined) data.commessaId = input.commessaId || null;
     if (input.assigneeId !== undefined) data.assigneeId = input.assigneeId || null;
     if (input.clientId !== undefined) data.clientId = input.clientId || null;
+    if (input.productId !== undefined) data.productId = input.productId || null;
 
     const ticket = await prisma.ticket.update({
         where: { id },

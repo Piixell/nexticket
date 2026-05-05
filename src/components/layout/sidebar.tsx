@@ -21,6 +21,7 @@ import {
     ChevronRight,
     LogOut,
     Zap,
+    Package,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -46,6 +47,7 @@ const navItems = [
 
 const adminItems = [
     { title: 'Clienti', href: '/clienti', icon: Building2, roles: ['admin', 'manager'] },
+    { title: 'Prodotti', href: '/prodotti', icon: Package, roles: ['admin'] },
     { title: 'Utenti', href: '/utenti', icon: Users, roles: ['admin', 'client_admin'] },
     { title: 'Impostazioni', href: '/impostazioni', icon: Settings, roles: ['admin'] },
 ];

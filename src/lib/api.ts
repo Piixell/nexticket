@@ -75,6 +75,7 @@ export type { AppTimesheetEntry } from './dal/timesheet';
 export type { AppLeaveRequest } from './dal/leave-requests';
 export type { AppNotification } from './dal/notifications';
 export type { AppSettingsData, AppSettingsInput } from './dal/settings';
+export type { AppProduct, ProductInput } from './dal/products';
 
 // ── Profiles & Teams ──────────────────────────────────────────────────────────
 import type { AppUser } from './dal/auth';
@@ -97,6 +98,16 @@ export const getClientById = (id: string) => get<AppClient>(`/clients/${id}`);
 export const createClientCompany = (data: ClientInput) => post<AppClient>('/clients', data);
 export const updateClientCompany = (id: string, data: Partial<ClientInput>) => patch<AppClient>(`/clients/${id}`, data);
 export const deleteClientCompany = (id: string) => del<void>(`/clients/${id}`);
+
+// ── Products ────────────────────────────────────────────────────────────────
+import type { AppProduct, ProductInput } from './dal/products';
+
+export const getProducts = (clientId?: string) =>
+    get<AppProduct[]>(`/products${clientId ? `?clientId=${clientId}` : ''}`);
+export const getProductById = (id: string) => get<AppProduct>(`/products/${id}`);
+export const createProduct = (data: ProductInput) => post<AppProduct>('/products', data);
+export const updateProduct = (id: string, data: Partial<ProductInput>) => patch<AppProduct>(`/products/${id}`, data);
+export const deleteProduct = (id: string) => del<void>(`/products/${id}`);
 
 // ── Commesse ──────────────────────────────────────────────────────────────────
 import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';

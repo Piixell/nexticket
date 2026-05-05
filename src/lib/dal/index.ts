@@ -26,5 +26,8 @@ export type { AppNotification, NotificationTypeEnum } from './notifications';
 export { getNotificationPreferences, getOrCreateNotificationPreferences, updateNotificationPreference, updateAllNotificationPreferences } from './notification-preferences';
 export type { NotificationPreferenceData } from './notification-preferences';
 
+export { getProducts, getProductById, createProduct, updateProduct, deleteProduct } from './products';
+export type { AppProduct, ProductInput } from './products';
+
 export { getAppSettings, updateAppSettings, createDefaultAppSettings } from './settings';
 export type { AppSettingsData, AppSettingsInput } from './settings';

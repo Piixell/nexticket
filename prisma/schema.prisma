@@ -20,10 +20,25 @@ model Client {
   updatedAt DateTime   @updatedAt @map("updated_at")
   deletedAt DateTime?  @map("deleted_at")
   commesse  Commessa[]
+  products  Product[]
   profiles  Profile[]
   tickets   Ticket[]
 
   @@map("clients")
+}
+
+model Product {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  clientId    String   @map("client_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  tickets     Ticket[]
+
+  @@map("products")
 }
 
 model Profile {
@@ -143,12 +158,14 @@ model Ticket {
   updatedAt        DateTime           @updatedAt @map("updated_at")
   deletedAt        DateTime?          @map("deleted_at")
   clientId         String?            @map("client_id")
+  productId        String?            @map("product_id")
   kanbanCards      KanbanCard[]
   attachments      TicketAttachment[]
   comments         TicketComment[]
   timeEntries      TicketTimeEntry[]
   assignee         Profile?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
   client           Client?            @relation(fields: [clientId], references: [id])
+  product          Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
   commessa         Commessa?          @relation(fields: [commessaId], references: [id], onDelete: Cascade)
   creator          Profile            @relation("TicketCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   timesheetEntries TimesheetEntry[]

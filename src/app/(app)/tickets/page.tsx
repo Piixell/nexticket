@@ -72,6 +72,8 @@ import {
     type AppUser,
     getClients,
     type AppClient,
+    getProducts,
+    type AppProduct,
 } from '@/lib/api';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
@@ -229,6 +231,7 @@ function NewTicketDialog({
 }) {
     const [loading, setLoading] = useState(false);
     const [tagInput, setTagInput] = useState('');
+    const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
     const [form, setForm] = useState<TicketInput>({
         title: '',
         description: '',
@@ -237,6 +240,7 @@ function NewTicketDialog({
             currentUser?.role === 'client' || currentUser?.role === 'client_admin'
                 ? (currentUser as any).clientId || null
                 : null,
+        productId: null,
         priority: 'medium',
         estimatedHours: null,
         dueDate: null,
@@ -260,9 +264,18 @@ function NewTicketDialog({
         }
     }, [currentUser]);
 
+    useEffect(() => {
+        if (form.clientId) {
+            getProducts(form.clientId).then(setClientProducts).catch(() => setClientProducts([]));
+        } else {
+            setClientProducts([]);
+        }
+    }, [form.clientId]);
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!form.title || !form.creatorId) return;
+        if (form.clientId && clientProducts.length > 0 && !form.productId) return;
 
         try {
             setLoading(true);
@@ -284,6 +297,7 @@ function NewTicketDialog({
                     currentUser?.role === 'client' || currentUser?.role === 'client_admin'
                         ? (currentUser as any).clientId || null
                         : null,
+                productId: null,
                 priority: 'medium',
                 estimatedHours: null,
                 dueDate: null,
@@ -383,12 +397,13 @@ function NewTicketDialog({
                                 </Label>
                                 <Select
                                     value={form.clientId || 'placeholder'}
-                                    onValueChange={(v) =>
+                                    onValueChange={(v) => {
                                         updateField(
                                             'clientId',
                                             v === 'placeholder' ? null : v
-                                        )
-                                    }
+                                        );
+                                        updateField('productId', null);
+                                    }}
                                 >
                                     <SelectTrigger
                                         id="ticket-client"
@@ -414,6 +429,46 @@ function NewTicketDialog({
                                 </Select>
                             </div>
                         )}
+
+                    {/* Prodotto (visibile solo se cliente selezionato) */}
+                    {form.clientId && clientProducts.length > 0 && (
+                        <div className="space-y-2">
+                            <Label htmlFor="ticket-product">
+                                Prodotto *
+                            </Label>
+                            <Select
+                                value={form.productId || 'placeholder'}
+                                onValueChange={(v) =>
+                                    updateField(
+                                        'productId',
+                                        v === 'placeholder' ? null : v
+                                    )
+                                }
+                            >
+                                <SelectTrigger
+                                    id="ticket-product"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Seleziona un prodotto" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="placeholder">
+                                        Seleziona un prodotto
+                                    </SelectItem>
+                                    {clientProducts
+                                        .filter((p) => p.isActive)
+                                        .map((p) => (
+                                            <SelectItem
+                                                key={p.id}
+                                                value={p.id}
+                                            >
+                                                {p.name}
+                                            </SelectItem>
+                                        ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
 
                     {/* Commessa & Assignee */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -702,7 +757,7 @@ function NewTicketDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={loading || !form.title}
+                            disabled={loading || !form.title || (!!form.clientId && clientProducts.length > 0 && !form.productId)}
                             className="gap-2"
                         >
                             {loading && (
@@ -801,7 +856,8 @@ export default function TicketsPage() {
             (t.creatorFirstName || '').toLowerCase().includes(search.toLowerCase()) ||
             (t.creatorLastName || '').toLowerCase().includes(search.toLowerCase()) ||
             (t.assigneeFirstName || '').toLowerCase().includes(search.toLowerCase()) ||
-            (t.assigneeLastName || '').toLowerCase().includes(search.toLowerCase());
+            (t.assigneeLastName || '').toLowerCase().includes(search.toLowerCase()) ||
+            (t.productName || '').toLowerCase().includes(search.toLowerCase());
         const matchStatus =
             statusFilter === 'all' || t.status === statusFilter;
         const matchPriority =
@@ -840,6 +896,15 @@ export default function TicketsPage() {
             [
                 ...new Set(
                     tickets.map((t) => t.clientName || 'Nessun cliente')
+                ),
+            ].sort(),
+        [tickets]
+    );
+    const uniqueProducts = useMemo(
+        () =>
+            [
+                ...new Set(
+                    tickets.map((t) => t.productName || 'Nessun prodotto')
                 ),
             ].sort(),
         [tickets]
@@ -885,6 +950,8 @@ export default function TicketsPage() {
                 );
             case 'clientName':
                 return ticket.clientName || 'Nessun cliente';
+            case 'productName':
+                return ticket.productName || 'Nessun prodotto';
             case 'assignee':
                 return ticket.assigneeFirstName
                     ? `${ticket.assigneeFirstName} ${ticket.assigneeLastName || ''}`
@@ -960,6 +1027,10 @@ export default function TicketsPage() {
                     case 'createdAt':
                         aVal = a.createdAt;
                         bVal = b.createdAt;
+                        break;
+                    case 'productName':
+                        aVal = a.productName || '';
+                        bVal = b.productName || '';
                         break;
                     default:
                         aVal = '';
@@ -1232,6 +1303,33 @@ export default function TicketsPage() {
                                                 </div>
                                             </TableHead>
 
+                                            {/* Prodotto */}
+                                            <TableHead
+                                                className="cursor-pointer select-none w-[160px]"
+                                                onClick={() =>
+                                                    handleSort('productName')
+                                                }
+                                            >
+                                                <div className="flex items-center gap-1">
+                                                    <span>Prodotto</span>
+                                                    <SortIcon field="productName" />
+                                                    <ColumnFilter
+                                                        values={uniqueProducts}
+                                                        selectedValues={
+                                                            columnFilters.productName ||
+                                                            []
+                                                        }
+                                                        onSelectionChange={(v) =>
+                                                            updateColumnFilter(
+                                                                'productName',
+                                                                v
+                                                            )
+                                                        }
+                                                        label="Filtra per prodotto"
+                                                    />
+                                                </div>
+                                            </TableHead>
+
                                             {/* Titolo */}
                                             <TableHead
                                                 className="cursor-pointer select-none min-w-[200px]"
@@ -1371,6 +1469,17 @@ export default function TicketsPage() {
                                                     <TableCell>
                                                         <span className="text-xs">
                                                             {ticket.clientName || (
+                                                                <span className="text-muted-foreground">
+                                                                    —
+                                                                </span>
+                                                            )}
+                                                        </span>
+                                                    </TableCell>
+
+                                                    {/* Prodotto */}
+                                                    <TableCell>
+                                                        <span className="text-xs">
+                                                            {ticket.productName || (
                                                                 <span className="text-muted-foreground">
                                                                     —
                                                                 </span>
