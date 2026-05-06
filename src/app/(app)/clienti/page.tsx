@@ -198,7 +198,7 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
                                 <div className="flex flex-wrap gap-1.5">
                                     {clientProducts.map(p => (
                                         <Badge key={p.id} variant="outline" className="text-xs gap-1 pr-1">
-                                            {p.name}
+                                            {p.description || p.name}
                                             <button
                                                 type="button"
                                                 onClick={() => handleRemoveProduct(p.id)}
@@ -225,7 +225,7 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
                                         </SelectTrigger>
                                         <SelectContent>
                                             {availableProducts.map(p => (
-                                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                                <SelectItem key={p.id} value={p.id}>{p.name}{p.description ? ` - ${p.description}` : ''}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
