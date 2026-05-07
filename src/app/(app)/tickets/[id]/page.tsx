@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Dialog,
     DialogContent,
@@ -32,7 +33,6 @@ import {
     ArrowLeft,
     Calendar,
     Clock,
-    Edit3,
     Loader2,
     Ticket,
     Save,
@@ -54,6 +54,7 @@ import {
     Download,
     File as FileIcon,
     Image as ImageIcon,
+    Edit3,
 } from 'lucide-react';
 import {
     getTicketById,
@@ -75,6 +76,7 @@ import {
     type AppTicketAttachment,
     getCommesse, type AppCommessa,
     getProfiles, type AppUser,
+    getProducts, type AppProduct,
 } from '@/lib/api';
 import { format, formatDistanceToNow } from 'date-fns';
 import { it } from 'date-fns/locale';
@@ -105,6 +107,7 @@ export default function TicketDetailPage() {
     const [comments, setComments] = useState<AppTicketComment[]>([]);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
     const [allUsers, setAllUsers] = useState<AppUser[]>([]);
+    const [products, setProducts] = useState<AppProduct[]>([]);
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<TicketInput>>({});
@@ -140,7 +143,8 @@ export default function TicketDetailPage() {
         4.25, 4.50, 4.75, 5, 5.25, 5.50, 5.75, 6, 6.25, 6.50, 6.75, 7, 7.25, 7.50, 7.75, 8
     ];
 
-    const canEdit = (user?.role !== 'client' && user?.role !== 'client_admin') && (
+    const isOperator = user?.role !== 'client' && user?.role !== 'client_admin';
+    const canEdit = isOperator && (
         user?.role === 'admin' || user?.role === 'manager' ||
         user?.id === ticket?.assigneeId || user?.id === ticket?.creatorId
     );
@@ -149,7 +153,7 @@ export default function TicketDetailPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [ticketData, commentsData, commData, usersData, timeEntriesData, timeSummaryData, attachmentsData] = await Promise.all([
+            const [ticketData, commentsData, commData, usersData, timeEntriesData, timeSummaryData, attachmentsData, productsData] = await Promise.all([
                 getTicketById(ticketId),
                 getTicketComments(ticketId),
                 getCommesse(),
@@ -157,6 +161,7 @@ export default function TicketDetailPage() {
                 getTicketTimeEntries(ticketId),
                 getTicketTimeEntrySummary(ticketId),
                 getTicketAttachments(ticketId),
+                getProducts(),
             ]);
             setTicket(ticketData);
             setComments(commentsData);
@@ -165,6 +170,7 @@ export default function TicketDetailPage() {
             setTimeEntries(timeEntriesData);
             setTimeSummary(timeSummaryData);
             setAttachments(attachmentsData);
+            setProducts(productsData);
         } catch (err) {
             console.error('Error loading ticket:', err);
         } finally {
@@ -208,7 +214,6 @@ export default function TicketDetailPage() {
 
     useEffect(() => { loadData(); }, [loadData]);
 
-    // Auto-enable edit mode for users who can edit
     useEffect(() => {
         if (ticket && canEdit && !editMode) {
             startEdit();
@@ -227,6 +232,7 @@ export default function TicketDetailPage() {
             dueDate: ticket.dueDate,
             commessaId: ticket.commessaId,
             assigneeId: ticket.assigneeId,
+            productId: ticket.productId,
         });
         setEditTags([...ticket.tags]);
         setEditMode(true);
@@ -238,7 +244,6 @@ export default function TicketDetailPage() {
             setSaving(true);
             const updated = await updateTicket(ticket.id, { ...editForm, tags: editTags });
             setTicket(updated);
-            // Stay in edit mode after save for users who can always edit
         } catch (err) {
             console.error('Error updating ticket:', err);
         } finally {
@@ -248,7 +253,6 @@ export default function TicketDetailPage() {
 
     const cancelEdit = () => {
         if (!ticket) return;
-        // Reset form to current ticket values without leaving edit mode
         setEditForm({
             title: ticket.title,
             description: ticket.description || '',
@@ -258,6 +262,7 @@ export default function TicketDetailPage() {
             dueDate: ticket.dueDate,
             commessaId: ticket.commessaId,
             assigneeId: ticket.assigneeId,
+            productId: ticket.productId,
         });
         setEditTags([...ticket.tags]);
     };
@@ -355,787 +360,804 @@ export default function TicketDetailPage() {
     return (
         <div>
             <TopBar title="Dettaglio Ticket" />
-            <div className="p-3 space-y-3 animate-fade-in">
+            <div className="p-3 animate-fade-in space-y-3">
 
-                {/* ── Header ── */}
-                <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-start gap-2">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="h-7 w-7 flex-shrink-0 mt-0.5"
-                            onClick={() => router.push('/tickets')}
-                        >
-                            <ArrowLeft className="h-3 w-3" />
-                        </Button>
-                        <div>
-                            <div className="flex items-center gap-1.5 mb-0.5">
-                                <span className="text-[11px] font-mono text-muted-foreground">{ticket.code}</span>
-                                <Badge variant="outline" className={`text-[10px] py-0 h-4 ${status.bgColor} ${status.color}`}>
-                                    <StatusIcon className="h-2.5 w-2.5 mr-0.5" />
-                                    {status.label}
-                                </Badge>
-                                <Badge variant="secondary" className={`text-[10px] py-0 h-4 ${priority.color}`}>
-                                    {priority.label}
-                                </Badge>
-                                {isOverdue && (
-                                    <Badge variant="outline" className="text-[10px] py-0 h-4 bg-red-500/10 text-red-600 border-red-200">
-                                        ⏰ Scaduto
+                {/* ── Compact Header ── */}
+                <div className="flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2 min-w-0">
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="h-7 w-7 flex-shrink-0 mt-0.5"
+                                onClick={() => router.push('/tickets')}
+                            >
+                                <ArrowLeft className="h-3 w-3" />
+                            </Button>
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                                    <span className="text-sm font-mono text-muted-foreground">{ticket.code}</span>
+                                    <Badge variant="secondary" className={`text-xs py-0.5 h-5 ${priority.color}`}>
+                                        {priority.label}
                                     </Badge>
+                                    <Badge variant="outline" className={`text-xs py-0.5 h-5 ${status.bgColor} ${status.color}`}>
+                                        <StatusIcon className="h-2.5 w-2.5 mr-0.5" />
+                                        {status.label}
+                                    </Badge>
+                                    {isOverdue && (
+                                        <Badge variant="outline" className="text-xs py-0.5 h-5 bg-red-500/10 text-red-600 border-red-200">
+                                            Scaduto
+                                        </Badge>
+                                    )}
+                                    {isOverHours && (
+                                        <Badge variant="outline" className="text-xs py-0.5 h-5 bg-amber-500/10 text-amber-600 border-amber-200">
+                                            Ore superate
+                                        </Badge>
+                                    )}
+                                </div>
+                                {editMode ? (
+                                    <Input
+                                        className="text-base font-bold h-auto py-0.5 px-2 -ml-2"
+                                        value={editForm.title}
+                                        onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
+                                    />
+                                ) : (
+                                    <h1 className="text-base font-bold leading-tight">{ticket.title}</h1>
                                 )}
-                                {isOverHours && (
-                                    <Badge variant="outline" className="text-[10px] py-0 h-4 bg-amber-500/10 text-amber-600 border-amber-200">
-                                        ⚠️ Ore superate
-                                    </Badge>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                    Creato {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true, locale: it })}
+                                    {' · '}Aggiornato {formatDistanceToNow(new Date(ticket.updatedAt), { addSuffix: true, locale: it })}
+                                </p>
+                            </div>
+                        </div>
+
+                        {canEdit && (
+                            <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                                <Select value={ticket.status} onValueChange={(v) => handleStatusChange(v as AppTicket['status'])}>
+                                    <SelectTrigger className="h-8 w-[120px] text-xs">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="open">Aperto</SelectItem>
+                                        <SelectItem value="in_progress">In Corso</SelectItem>
+                                        <SelectItem value="waiting">In Attesa</SelectItem>
+                                        <SelectItem value="closed">Chiuso</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                                {editMode && (
+                                    <>
+                                        <Button variant="outline" className="h-8 text-xs px-2.5" onClick={cancelEdit}>
+                                            Annulla
+                                        </Button>
+                                        <Button className="h-8 text-xs gap-1.5 px-2.5" onClick={saveEdit} disabled={saving}>
+                                            {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+                                            <Save className="h-3 w-3" />
+                                            Salva
+                                        </Button>
+                                    </>
+                                )}
+                                {canDelete && (
+                                    <Button variant="destructive" className="h-8 w-8 p-0" onClick={() => setDeleteConfirmOpen(true)}>
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
                                 )}
                             </div>
-                            {editMode ? (
-                                <Input
-                                    className="text-base font-bold h-auto py-0.5 px-2 -ml-2"
-                                    value={editForm.title}
-                                    onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
-                                />
-                            ) : (
-                                <h1 className="text-base font-bold leading-tight">{ticket.title}</h1>
-                            )}
-                            <p className="text-[10px] text-muted-foreground mt-0.5">
-                                Creato {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true, locale: it })}
-                                {' · '}Aggiornato {formatDistanceToNow(new Date(ticket.updatedAt), { addSuffix: true, locale: it })}
-                            </p>
-                        </div>
+                        )}
                     </div>
 
-                    {canEdit && (
-                        <div className="flex gap-2 items-center">
-                            <Select value={ticket.status} onValueChange={(v) => handleStatusChange(v as AppTicket['status'])}>
-                                <SelectTrigger className="h-9 w-[130px] text-xs">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="open">🔵 Aperto</SelectItem>
-                                    <SelectItem value="in_progress">🟡 In Corso</SelectItem>
-                                    <SelectItem value="waiting">🟣 In Attesa</SelectItem>
-                                    <SelectItem value="closed">🟢 Chiuso</SelectItem>
-                                </SelectContent>
-                            </Select>
-                            {editMode && (
-                                <>
-                                    <Button variant="outline" className="h-9 text-xs px-3" onClick={cancelEdit}>
-                                        Annulla
-                                    </Button>
-                                    <Button className="h-9 text-xs gap-2 px-3" onClick={saveEdit} disabled={saving}>
-                                        {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                                        <Save className="h-3.5 w-3.5" />
-                                        Salva
-                                    </Button>
-                                </>
-                            )}
-                            {canDelete && (
-                                <Button variant="destructive" className="h-9 w-9 p-0" onClick={() => setDeleteConfirmOpen(true)}>
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                {/* ── Overview Cards ── */}
-                <div className={`grid grid-cols-2 gap-2 ${(user?.role === 'client' || user?.role === 'client_admin') ? 'lg:grid-cols-2' : 'lg:grid-cols-4'}`}>
-                    <Card>
-                        <CardContent className="p-2.5">
-                            <div className="flex items-center justify-between mb-0.5">
-                                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Stato</p>
-                                <StatusIcon className={`h-3 w-3 ${status.color}`} />
-                            </div>
-                            <p className={`text-base font-bold ${status.color}`}>{status.label}</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardContent className="p-2.5">
-                            <div className="flex items-center justify-between mb-0.5">
-                                <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Priorità</p>
-                                <div className={`w-2.5 h-2.5 rounded-full ${priority.dot}`} />
-                            </div>
-                            <p className="text-base font-bold">{priority.label}</p>
-                        </CardContent>
-                    </Card>
-
-                    {(user?.role !== 'client' && user?.role !== 'client_admin') && (
-                        <Card>
-                            <CardContent className="p-2.5">
-                                <div className="flex items-center justify-between mb-0.5">
-                                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Ore</p>
-                                    <Clock className={`h-3 w-3 ${isOverHours ? 'text-amber-500' : 'text-primary'}`} />
-                                </div>
-                                <p className="text-base font-bold">
-                                    {ticket.actualHours}h
-                                    {ticket.estimatedHours && (
-                                        <span className="text-[11px] text-muted-foreground font-normal"> / {ticket.estimatedHours}h</span>
-                                    )}
-                                </p>
-                                {ticket.estimatedHours && ticket.estimatedHours > 0 && (
-                                    <div className="w-full bg-secondary rounded-full h-1 mt-0.5">
-                                        <div
-                                            className={`h-1 rounded-full transition-all ${isOverHours ? 'bg-amber-500' : 'bg-primary'}`}
-                                            style={{ width: `${Math.min(hoursPercent, 100)}%` }}
-                                        />
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {(user?.role !== 'client' && user?.role !== 'client_admin') && (
-                        <Card>
-                            <CardContent className="p-2.5">
-                                <div className="flex items-center justify-between mb-0.5">
-                                    <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Scadenza</p>
-                                    <Calendar className={`h-3 w-3 ${isOverdue ? 'text-red-500' : 'text-blue-500'}`} />
-                                </div>
-                                {ticket.dueDate ? (
-                                    <>
-                                        <p className={cn('text-base font-bold', isOverdue && 'text-red-500')}>
-                                            {format(new Date(ticket.dueDate), 'dd MMM', { locale: it })}
-                                        </p>
-                                        <p className="text-[10px] text-muted-foreground leading-none">
-                                            {formatDistanceToNow(new Date(ticket.dueDate), { addSuffix: true, locale: it })}
-                                        </p>
-                                    </>
-                                ) : (
-                                    <p className="text-base font-bold text-muted-foreground/50">—</p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
-
-                {/* ── Main Content ── */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                    <div className="lg:col-span-2 space-y-3">
-                        {/* Description */}
-                        <Card>
-                            <CardHeader className="py-2 px-3">
-                                    <CardTitle className="text-sm flex items-center gap-1.5">
-                                    <FileText className="h-3.5 w-3.5" />
-                                    Descrizione
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2">
-                                {editMode ? (
-                                    <Textarea
-                                        value={editForm.description || ''}
-                                        onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
-                                        rows={3}
-                                        placeholder="Descrizione del ticket..."
-                                    />
-                                ) : (
-                                    ticket.description ? (
-                                    <p className="text-xs leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
-                                    ) : (
-                                        <p className="text-xs text-muted-foreground/50 italic">Nessuna descrizione</p>
-                                    )
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Tags */}
-                        {(user?.role !== 'client' && user?.role !== 'client_admin') && (
-                        <Card>
-                            <CardHeader className="py-2 px-3">
-                                <CardTitle className="text-sm flex items-center gap-1.5">
-                                    <Tag className="h-3.5 w-3.5" />
-                                    Tags
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2">
-                                {editMode ? (
-                                    <div className="space-y-1.5">
-                                        <div className="flex gap-1.5">
-                                            <Input
-                                                placeholder="Aggiungi un tag..."
-                                                value={tagInput}
-                                                onChange={e => setTagInput(e.target.value)}
-                                                onKeyDown={e => {
-                                                    if (e.key === 'Enter') {
-                                                        e.preventDefault();
-                                                        addEditTag();
-                                                    }
-                                                }}
-                                                className="flex-1 h-7 text-xs"
-                                            />
-                                            <Button type="button" variant="outline" size="sm" onClick={addEditTag} className="h-7 w-7 p-0">
-                                                <Plus className="h-3 w-3" />
-                                            </Button>
-                                        </div>
-                                        <div className="flex flex-wrap gap-1">
-                                            {editTags.map(tag => (
-                                                <Badge key={tag} variant="secondary" className="text-[10px] gap-0.5 pr-0.5">
-                                                    {tag}
-                                                    <button
-                                                        onClick={() => removeEditTag(tag)}
-                                                        className="ml-0.5 rounded-full hover:bg-destructive/20 p-0.5"
-                                                    >
-                                                        <X className="h-2 w-2" />
-                                                    </button>
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                    </div>
-                                ) : (
-                                    ticket.tags.length > 0 ? (
-                                        <div className="flex flex-wrap gap-1">
-                                            {ticket.tags.map(tag => (
-                                                <Badge key={tag} variant="secondary" className="text-[10px]">
-                                                    <Tag className="h-2 w-2 mr-0.5" />
-                                                    {tag}
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-[11px] text-muted-foreground/50 italic">Nessun tag</p>
-                                    )
-                                )}
-                            </CardContent>
-                        </Card>
-                        )}
-
-                        {/* Attachments */}
-                        <Card>
-                            <CardHeader className="py-2 px-3">
-                                <div className="flex items-center justify-between">
-                                    <CardTitle className="text-sm flex items-center gap-1.5">
-                                        <Paperclip className="h-3.5 w-3.5" />
-                                        Allegati ({attachments.length})
-                                    </CardTitle>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-6 gap-1 text-[11px] px-2"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        disabled={uploadingFile}
-                                    >
-                                        {uploadingFile ? (
-                                            <Loader2 className="h-3 w-3 animate-spin" />
-                                        ) : (
-                                            <Upload className="h-3 w-3" />
-                                        )}
-                                        Carica file
-                                    </Button>
-                                    <input
-                                        ref={fileInputRef}
-                                        type="file"
-                                        multiple
-                                        className="hidden"
-                                        onChange={e => e.target.files && handleFileUpload(e.target.files)}
-                                    />
-                                </div>
-                            </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2 space-y-1.5">
-                                <div
-                                    className={cn(
-                                        'border-2 border-dashed rounded-lg p-2 text-center transition-all duration-200 cursor-pointer',
-                                        dragOver
-                                            ? 'border-primary bg-primary/5'
-                                            : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-secondary/20'
-                                    )}
-                                    onDragOver={e => { e.preventDefault(); setDragOver(true); }}
-                                    onDragLeave={() => setDragOver(false)}
-                                    onDrop={e => {
-                                        e.preventDefault();
-                                        setDragOver(false);
-                                        handleFileUpload(e.dataTransfer.files);
-                                    }}
-                                    onClick={() => fileInputRef.current?.click()}
+                    {/* Quick meta row */}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground ml-9">
+                        {/* Prodotto */}
+                        <span className="flex items-center gap-1 text-xs font-medium text-foreground">
+                            <FileIcon className="h-3 w-3 text-muted-foreground" />
+                            {editMode ? (
+                                <Select
+                                    value={editForm.productId || 'none'}
+                                    onValueChange={v => setEditForm(p => ({ ...p, productId: v === 'none' ? null : v }))}
                                 >
-                                    <Upload className="h-4 w-4 text-muted-foreground/40 mx-auto mb-0.5" />
-                                    <p className="text-[11px] text-muted-foreground">
-                                        {uploadingFile ? 'Caricamento in corso...' : 'Trascina i file qui o clicca per selezionarli'}
-                                    </p>
-                                    <p className="text-[9px] text-muted-foreground/50">Max 20 MB per file</p>
-                                </div>
+                                    <SelectTrigger className="h-7 text-xs w-fit min-w-[140px]">
+                                        <SelectValue placeholder="Seleziona prodotto" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="none">Nessun prodotto</SelectItem>
+                                        {products.map(p => (
+                                            <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            ) : (
+                                <span>{ticket.productName || 'Nessun prodotto'}</span>
+                            )}
+                        </span>
+                        <span className="text-muted-foreground/30">|</span>
+                        <span className="flex items-center gap-1">
+                            <Clock className={cn('h-3 w-3', isOverHours ? 'text-amber-500' : 'text-primary')} />
+                            {ticket.actualHours}h
+                            {ticket.estimatedHours ? <span className="text-muted-foreground/70">/ {ticket.estimatedHours}h</span> : null}
+                            {ticket.estimatedHours && ticket.estimatedHours > 0 && (
+                                <span className={cn('font-medium', isOverHours ? 'text-amber-500' : 'text-primary')}>{hoursPercent}%</span>
+                            )}
+                        </span>
+                        {ticket.dueDate && (
+                            <span className={cn('flex items-center gap-1', isOverdue && 'text-red-500')}>
+                                <Calendar className="h-3 w-3" />
+                                Scade {format(new Date(ticket.dueDate), 'dd MMM yyyy', { locale: it })}
+                            </span>
+                        )}
+                        <span className="flex items-center gap-1">
+                            <MessageSquare className="h-3 w-3" />
+                            {comments.length} commenti
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <Paperclip className="h-3 w-3" />
+                            {attachments.length} allegati
+                        </span>
+                    </div>
+                </div>
 
-                                {attachments.length > 0 && (
-                                    <div className="space-y-1">
-                                        {attachments.map(att => {
-                                            const FileIco = getFileIcon(att.mimeType);
-                                            return (
-                                                <div
-                                                    key={att.id}
-                                                    className="flex items-center gap-2 p-1.5 rounded-md bg-secondary/30 hover:bg-secondary/50 transition-colors group"
-                                                >
-                                                    <div className="flex-shrink-0 w-6 h-6 rounded-md bg-primary/10 flex items-center justify-center">
-                                                        <FileIco className="h-3 w-3 text-primary" />
-                                                    </div>
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="text-[11px] font-medium truncate">{att.fileName}</p>
-                                                        <p className="text-[9px] text-muted-foreground">
-                                                            {formatFileSize(att.fileSize)} · {att.uploaderFirstName} {att.uploaderLastName}
-                                                        </p>
-                                                    </div>
-                                                    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
-                                                            <a href={att.filePath} download={att.fileName} target="_blank" rel="noreferrer">
-                                                                <Download className="h-3 w-3" />
-                                                            </a>
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="h-6 w-6 hover:text-destructive"
-                                                            onClick={() => handleDeleteAttachment(att.id)}
-                                                        >
-                                                            <X className="h-3 w-3" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
+                {/* ── Main Layout ── */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    {/* Left: Tabs Content */}
+                    <div className="lg:col-span-2">
+                        <Tabs defaultValue="details" className="w-full">
+                            <TabsList className="w-full grid" style={{ gridTemplateColumns: isOperator ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)' }}>
+                                <TabsTrigger value="details" className="text-xs gap-1">
+                                    <FileText className="h-3 w-3" />
+                                    Dettagli
+                                </TabsTrigger>
+                                <TabsTrigger value="comments" className="text-xs gap-1">
+                                    <MessageSquare className="h-3 w-3" />
+                                    Commenti
+                                    {comments.length > 0 && (
+                                        <span className="ml-0.5 text-xs bg-primary/10 text-primary px-1 rounded-full">{comments.length}</span>
+                                    )}
+                                </TabsTrigger>
+                                <TabsTrigger value="attachments" className="text-xs gap-1">
+                                    <Paperclip className="h-3 w-3" />
+                                    Allegati
+                                    {attachments.length > 0 && (
+                                        <span className="ml-0.5 text-xs bg-primary/10 text-primary px-1 rounded-full">{attachments.length}</span>
+                                    )}
+                                </TabsTrigger>
+                                {isOperator && (
+                                    <TabsTrigger value="time" className="text-xs gap-1">
+                                        <Clock className="h-3 w-3" />
+                                        Ore
+                                    </TabsTrigger>
                                 )}
+                            </TabsList>
 
-                                {attachments.length === 0 && (
-                                    <p className="text-[11px] text-muted-foreground/50 italic text-center py-1">Nessun allegato</p>
-                                )}
-                            </CardContent>
-                        </Card>
-
-                        {/* Comments */}
-                        <Card>
-                            <CardHeader className="py-2 px-3">
-                                <CardTitle className="text-sm flex items-center gap-1.5">
-                                    <MessageSquare className="h-3.5 w-3.5" />
-                                    Commenti ({comments.length})
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2 space-y-2.5">
-                                {comments.length === 0 && (
-                                    <p className="text-xs text-muted-foreground/50 italic text-center py-2">
-                                        Nessun commento ancora. Sii il primo a commentare!
-                                    </p>
-                                )}
-
-                                {comments.map(comment => (
-                                    <div key={comment.id} className="flex gap-2">
-                                        <Avatar className="h-5 w-5 flex-shrink-0">
-                                            <AvatarFallback className="text-[8px] bg-primary/10 text-primary">
-                                                {comment.authorFirstName?.[0]}{comment.authorLastName?.[0]}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-baseline gap-1.5 mb-0.5">
-                                                <span className="text-xs font-semibold">{comment.authorFirstName} {comment.authorLastName}</span>
-                                                <span className="text-[9px] text-muted-foreground">
-                                                    {format(new Date(comment.createdAt), 'dd MMM yyyy, HH:mm', { locale: it })}
-                                                </span>
-                                            </div>
-                                            <div className="bg-secondary/50 rounded-lg p-2">
-                                                <p className="text-xs leading-relaxed whitespace-pre-wrap">{comment.content}</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-
-                                <Separator />
-
-                                {user && (
-                                    <div className="flex gap-2">
-                                        <Avatar className="h-5 w-5 flex-shrink-0">
-                                            <AvatarFallback className="text-[8px] bg-primary/10 text-primary">
-                                                {user.firstName?.[0]}{user.lastName?.[0]}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <div className="flex-1 space-y-1">
+                            {/* Tab: Dettagli */}
+                            <TabsContent value="details" className="mt-2 space-y-2">
+                                <Card>
+                                    <CardHeader className="py-2 px-3">
+                                        <CardTitle className="text-sm flex items-center gap-1.5">
+                                            <FileText className="h-3.5 w-3.5" />
+                                            Descrizione
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="pt-0 px-4 pb-3">
+                                        {editMode ? (
                                             <Textarea
-                                                placeholder="Scrivi un commento..."
-                                                className="min-h-[50px] text-xs"
-                                                value={newComment}
-                                                onChange={(e) => setNewComment(e.target.value)}
-                                                onKeyDown={e => {
-                                                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                                        handleSubmitComment();
-                                                    }
-                                                }}
+                                                value={editForm.description || ''}
+                                                onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
+                                                rows={4}
+                                                placeholder="Descrizione del ticket..."
+                                                className="text-xs"
                                             />
-                                            <div className="flex items-center justify-between">
-                                                <p className="text-[9px] text-muted-foreground">Ctrl+Invio per inviare</p>
-                                                <Button
-                                                    size="sm"
-                                                    className="h-6 text-[10px] gap-1 px-2"
-                                                    disabled={!newComment.trim() || submittingComment}
-                                                    onClick={handleSubmitComment}
-                                                >
-                                                    {submittingComment ? (
-                                                        <Loader2 className="h-3 w-3 animate-spin" />
-                                                    ) : (
-                                                        <Send className="h-3 w-3" />
-                                                    )}
-                                                    Invia
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                )}
-                            </CardContent>
-                        </Card>
+                                        ) : (
+                                            ticket.description ? (
+                                                <p className="text-xs leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
+                                            ) : (
+                                                <p className="text-xs text-muted-foreground/50 italic">Nessuna descrizione</p>
+                                            )
+                                        )}
+                                    </CardContent>
+                                </Card>
 
-                        {/* Time Tracking */}
-                        {(user?.role !== 'client' && user?.role !== 'client_admin') && (
-                        <Card>
-                            <CardHeader className="py-2 px-3">
-                                <div className="flex items-center justify-between">
-                                    <CardTitle className="text-sm flex items-center gap-1.5">
-                                        <Clock className="h-3.5 w-3.5" />
-                                        Time Tracking
-                                    </CardTitle>
-                                    <Button size="sm" variant="outline" className="h-6 gap-1 text-[11px] px-2" onClick={() => {
-                                        const now = new Date();
-                                        const today = now.toISOString().slice(0, 16);
-                                        setTimeEntryForm({
-                                            startTime: today,
-                                            endTime: today,
-                                            hours: 0,
-                                            description: '',
-                                            activityType: 'development',
-                                            billable: true,
-                                        });
-                                        setCustomHours('');
-                                        setTimeEntryDialogOpen(true);
-                                    }}>
-                                        <Plus className="h-3 w-3" />
-                                        Aggiungi Ore
-                                    </Button>
-                                </div>
-                            </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2 space-y-2.5">
-                                {timeSummary.length > 0 && (
-                                    <div className="space-y-1.5">
-                                        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Riepilogo per Operatore</p>
-                                        {timeSummary.map((summary: any) => (
-                                            <div key={summary.userId} className="flex items-center justify-between p-1.5 rounded-md bg-secondary/30">
-                                                <div className="flex items-center gap-1.5">
-                                                    <Avatar className="h-5 w-5">
-                                                        <AvatarFallback className="text-[7px] bg-primary/10 text-primary">
-                                                            {summary.firstName?.[0]}{summary.lastName?.[0]}
-                                                        </AvatarFallback>
-                                                    </Avatar>
-                                                    <div>
-                                                        <p className="text-xs font-medium">{summary.firstName} {summary.lastName}</p>
-                                                        <p className="text-[9px] text-muted-foreground">{summary.entryCount} sessioni</p>
+                                {isOperator && (
+                                    <Card>
+                                        <CardHeader className="py-2 px-3">
+                                            <CardTitle className="text-sm flex items-center gap-1.5">
+                                                <Tag className="h-3.5 w-3.5" />
+                                                Tags
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="pt-0 px-4 pb-3">
+                                            {editMode ? (
+                                                <div className="space-y-1.5">
+                                                    <div className="flex gap-1.5">
+                                                        <Input
+                                                            placeholder="Aggiungi un tag..."
+                                                            value={tagInput}
+                                                            onChange={e => setTagInput(e.target.value)}
+                                                            onKeyDown={e => {
+                                                                if (e.key === 'Enter') {
+                                                                    e.preventDefault();
+                                                                    addEditTag();
+                                                                }
+                                                            }}
+                                                            className="flex-1 h-7 text-xs"
+                                                        />
+                                                        <Button type="button" variant="outline" size="sm" onClick={addEditTag} className="h-7 w-7 p-0">
+                                                            <Plus className="h-3 w-3" />
+                                                        </Button>
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {editTags.map(tag => (
+                                                            <Badge key={tag} variant="secondary" className="text-xs gap-0.5 pr-0.5">
+                                                                {tag}
+                                                                <button
+                                                                    onClick={() => removeEditTag(tag)}
+                                                                    className="ml-0.5 rounded-full hover:bg-destructive/20 p-0.5"
+                                                                >
+                                                                    <X className="h-2 w-2" />
+                                                                </button>
+                                                            </Badge>
+                                                        ))}
                                                     </div>
                                                 </div>
-                                                <div className="text-right">
-                                                    <p className="text-xs font-bold">{summary.totalHours}h</p>
-                                                    <div className="flex gap-1.5 text-[9px]">
-                                                        <span className="text-emerald-600">{summary.billableHours}h fatt.</span>
-                                                        <span className="text-muted-foreground">{summary.nonBillableHours}h non fatt.</span>
+                                            ) : (
+                                                ticket.tags.length > 0 ? (
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {ticket.tags.map(tag => (
+                                                            <Badge key={tag} variant="secondary" className="text-xs">
+                                                                <Tag className="h-2 w-2 mr-0.5" />
+                                                                {tag}
+                                                            </Badge>
+                                                        ))}
                                                     </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-muted-foreground/50 italic">Nessun tag</p>
+                                                )
+                                            )}
+                                        </CardContent>
+                                    </Card>
                                 )}
+                            </TabsContent>
 
-                                {timeEntries.length > 0 && (
-                                    <div className="space-y-1">
-                                        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Sessioni Recenti</p>
-                                        {timeEntries.slice(0, 5).map((entry) => (
-                                            <div key={entry.id} className="flex items-center justify-between p-1.5 rounded-md hover:bg-secondary/30 transition-colors group">
-                                                <div className="flex items-center gap-1.5">
-                                                    <div className={`w-1.5 h-1.5 rounded-full ${entry.billable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="text-[11px] font-medium truncate">{entry.userFirstName} {entry.userLastName}</p>
-                                                        <p className="text-[9px] text-muted-foreground truncate">{entry.description || entry.activityType}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-1.5 flex-shrink-0">
-                                                    <span className="text-[11px] font-medium">{entry.hours}h</span>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                        onClick={async () => {
-                                                            try {
-                                                                await deleteTicketTimeEntry(ticketId, entry.id);
-                                                                const [entriesData, summaryData] = await Promise.all([
-                                                                    getTicketTimeEntries(ticketId),
-                                                                    getTicketTimeEntrySummary(ticketId),
-                                                                ]);
-                                                                setTimeEntries(entriesData);
-                                                                setTimeSummary(summaryData);
-                                                                const updatedTicket = await getTicketById(ticketId);
-                                                                setTicket(updatedTicket);
-                                                            } catch (err) {
-                                                                console.error('Error deleting time entry:', err);
-                                                            }
-                                                        }}
-                                                    >
-                                                        <X className="h-2.5 w-2.5 text-muted-foreground hover:text-destructive" />
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                        {timeEntries.length > 5 && (
-                                            <p className="text-[9px] text-muted-foreground text-center pt-1">
-                                                +{timeEntries.length - 5} altre sessioni
+                            {/* Tab: Commenti */}
+                            <TabsContent value="comments" className="mt-2">
+                                <Card>
+                                    <CardHeader className="py-2 px-3">
+                                        <CardTitle className="text-sm flex items-center gap-1.5">
+                                            <MessageSquare className="h-3.5 w-3.5" />
+                                            Commenti
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="pt-0 px-4 pb-3 space-y-2.5">
+                                        {comments.length === 0 && (
+                                            <p className="text-xs text-muted-foreground/50 italic text-center py-3">
+                                                Nessun commento ancora. Sii il primo a commentare!
                                             </p>
                                         )}
-                                    </div>
-                                )}
 
-                                {timeEntries.length === 0 && (
-                                    <p className="text-xs text-muted-foreground/50 italic text-center py-2">
-                                        Nessuna sessione di lavoro registrata
-                                    </p>
-                                )}
-                            </CardContent>
-                        </Card>
-                        )}
-                    </div>
-
-                    {/* Right: Sidebar */}
-                    <div className="space-y-2.5">
-                        {/* Assignee & Creator */}
-                        <Card>
-                            <CardHeader className="py-1.5 px-3">
-                                <CardTitle className="text-xs">Persone</CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2 space-y-2">
-                                <div>
-                                    <p className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Assegnato a</p>
-                                    {editMode ? (
-                                        <Select
-                                            value={editForm.assigneeId || 'none'}
-                                            onValueChange={v => setEditForm(p => ({ ...p, assigneeId: v === 'none' ? null : v }))}
-                                            disabled={user?.role === 'client' || user?.role === 'client_admin'}
-                                        >
-                                            <SelectTrigger className="text-[11px] h-7">
-                                                <SelectValue placeholder="Non assegnato" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">Non assegnato</SelectItem>
-                                                {allUsers.filter(u => u.role !== 'client' && u.role !== 'client_admin').map(u => (
-                                                    <SelectItem key={u.id} value={u.id}>
-                                                        {u.firstName} {u.lastName}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    ) : (
-                                        ticket.assigneeFirstName ? (
-                                            <div className="flex items-center gap-1.5">
-                                                <Avatar className="h-5 w-5">
-                                                    <AvatarFallback className="text-[7px] bg-primary/10 text-primary">
-                                                        {ticket.assigneeFirstName[0]}{ticket.assigneeLastName?.[0]}
+                                        {comments.map(comment => (
+                                            <div key={comment.id} className="flex gap-2">
+                                                <Avatar className="h-5 w-5 flex-shrink-0">
+                                                    <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                                                        {comment.authorFirstName?.[0]}{comment.authorLastName?.[0]}
                                                     </AvatarFallback>
                                                 </Avatar>
-                                                <span className="text-xs font-medium">{ticket.assigneeFirstName} {ticket.assigneeLastName}</span>
-                                            </div>
-                                        ) : (
-                                            <div className="flex items-center gap-1.5">
-                                                <div className="h-5 w-5 rounded-full border-2 border-dashed border-muted-foreground/20 flex items-center justify-center">
-                                                    <User className="h-2 w-2 text-muted-foreground/40" />
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-baseline gap-1.5 mb-0.5">
+                                                        <span className="text-xs font-semibold">{comment.authorFirstName} {comment.authorLastName}</span>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {format(new Date(comment.createdAt), 'dd MMM yyyy, HH:mm', { locale: it })}
+                                                        </span>
+                                                    </div>
+                                                    <div className="bg-secondary/50 rounded-lg p-2">
+                                                        <p className="text-xs leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+                                                    </div>
                                                 </div>
-                                                <span className="text-xs text-muted-foreground">Non assegnato</span>
                                             </div>
-                                        )
-                                    )}
-                                </div>
-                                <Separator />
-                                <div>
-                                    <p className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Creato da</p>
-                                    <div className="flex items-center gap-1.5">
-                                        <Avatar className="h-5 w-5">
-                                            <AvatarFallback className="text-[7px] bg-secondary">
-                                                {ticket.creatorFirstName?.[0]}{ticket.creatorLastName?.[0]}
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <span className="text-xs font-medium">{ticket.creatorFirstName} {ticket.creatorLastName}</span>
+                                        ))}
+
+                                        {user && (
+                                            <>
+                                                <Separator />
+                                                <div className="flex gap-2">
+                                                    <Avatar className="h-5 w-5 flex-shrink-0">
+                                                        <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                                                            {user.firstName?.[0]}{user.lastName?.[0]}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <div className="flex-1 space-y-1">
+                                                        <Textarea
+                                                            placeholder="Scrivi un commento..."
+                                                            className="min-h-[60px] text-xs"
+                                                            value={newComment}
+                                                            onChange={(e) => setNewComment(e.target.value)}
+                                                            onKeyDown={e => {
+                                                                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                                                                    handleSubmitComment();
+                                                                }
+                                                            }}
+                                                        />
+                                                        <div className="flex items-center justify-between">
+                                                            <p className="text-xs text-muted-foreground">Ctrl+Invio per inviare</p>
+                                                            <Button
+                                                                size="sm"
+                                                                className="h-6 text-xs gap-1 px-2"
+                                                                disabled={!newComment.trim() || submittingComment}
+                                                                onClick={handleSubmitComment}
+                                                            >
+                                                                {submittingComment ? (
+                                                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                                                ) : (
+                                                                    <Send className="h-3 w-3" />
+                                                                )}
+                                                                Invia
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+
+                            {/* Tab: Allegati */}
+                            <TabsContent value="attachments" className="mt-2">
+                                <Card>
+                                    <CardHeader className="py-2 px-3">
+                                        <div className="flex items-center justify-between">
+                                            <CardTitle className="text-sm flex items-center gap-1.5">
+                                                <Paperclip className="h-3.5 w-3.5" />
+                                                Allegati ({attachments.length})
+                                            </CardTitle>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-6 gap-1 text-xs px-2"
+                                                onClick={() => fileInputRef.current?.click()}
+                                                disabled={uploadingFile}
+                                            >
+                                                {uploadingFile ? (
+                                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                                ) : (
+                                                    <Upload className="h-3 w-3" />
+                                                )}
+                                                Carica
+                                            </Button>
+                                        </div>
+                                    </CardHeader>
+                                    <CardContent className="pt-0 px-4 pb-3 space-y-2">
+                                        <div
+                                            className={cn(
+                                                'border-2 border-dashed rounded-lg p-2.5 text-center transition-all duration-200 cursor-pointer',
+                                                dragOver
+                                                    ? 'border-primary bg-primary/5'
+                                                    : 'border-muted-foreground/20 hover:border-primary/40 hover:bg-secondary/20'
+                                            )}
+                                            onDragOver={e => { e.preventDefault(); setDragOver(true); }}
+                                            onDragLeave={() => setDragOver(false)}
+                                            onDrop={e => {
+                                                e.preventDefault();
+                                                setDragOver(false);
+                                                handleFileUpload(e.dataTransfer.files);
+                                            }}
+                                            onClick={() => fileInputRef.current?.click()}
+                                        >
+                                            <Upload className="h-4 w-4 text-muted-foreground/40 mx-auto mb-0.5" />
+                                            <p className="text-xs text-muted-foreground">
+                                                {uploadingFile ? 'Caricamento in corso...' : 'Trascina i file qui o clicca per selezionarli'}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground/50">Max 20 MB per file</p>
+                                        </div>
+
+                                        {attachments.length > 0 && (
+                                            <div className="space-y-1">
+                                                {attachments.map(att => {
+                                                    const FileIco = getFileIcon(att.mimeType);
+                                                    return (
+                                                        <div
+                                                            key={att.id}
+                                                            className="flex items-center gap-2 p-1.5 rounded-md bg-secondary/30 hover:bg-secondary/50 transition-colors group"
+                                                        >
+                                                            <div className="flex-shrink-0 w-6 h-6 rounded-md bg-primary/10 flex items-center justify-center">
+                                                                <FileIco className="h-3 w-3 text-primary" />
+                                                            </div>
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="text-sm font-medium truncate">{att.fileName}</p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    {formatFileSize(att.fileSize)} · {att.uploaderFirstName} {att.uploaderLastName}
+                                                                </p>
+                                                            </div>
+                                                            <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                                <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
+                                                                    <a href={att.filePath} download={att.fileName} target="_blank" rel="noreferrer">
+                                                                        <Download className="h-3 w-3" />
+                                                                    </a>
+                                                                </Button>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-6 w-6 hover:text-destructive"
+                                                                    onClick={() => handleDeleteAttachment(att.id)}
+                                                                >
+                                                                    <X className="h-3 w-3" />
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+
+                                        {attachments.length === 0 && !uploadingFile && (
+                                            <p className="text-xs text-muted-foreground/50 italic text-center py-1">Nessun allegato</p>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </TabsContent>
+
+                            {/* Tab: Time Tracking */}
+                            {isOperator && (
+                                <TabsContent value="time" className="mt-2">
+                                    <Card>
+                                        <CardHeader className="py-2 px-3">
+                                            <div className="flex items-center justify-between">
+                                                <CardTitle className="text-sm flex items-center gap-1.5">
+                                                    <Clock className="h-3.5 w-3.5" />
+                                                    Time Tracking
+                                                </CardTitle>
+                                                <Button size="sm" variant="outline" className="h-6 gap-1 text-xs px-2" onClick={() => {
+                                                    const now = new Date();
+                                                    const today = now.toISOString().slice(0, 16);
+                                                    setTimeEntryForm({
+                                                        startTime: today,
+                                                        endTime: today,
+                                                        hours: 0,
+                                                        description: '',
+                                                        activityType: 'development',
+                                                        billable: true,
+                                                    });
+                                                    setCustomHours('');
+                                                    setTimeEntryDialogOpen(true);
+                                                }}>
+                                                    <Plus className="h-3 w-3" />
+                                                    Aggiungi
+                                                </Button>
+                                            </div>
+                                        </CardHeader>
+                                        <CardContent className="pt-0 px-4 pb-3 space-y-3">
+                                            {timeSummary.length > 0 && (
+                                                <div className="space-y-1.5">
+                                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Riepilogo per Operatore</p>
+                                                    {timeSummary.map((summary: any) => (
+                                                        <div key={summary.userId} className="flex items-center justify-between p-1.5 rounded-md bg-secondary/30">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <Avatar className="h-5 w-5">
+                                                                    <AvatarFallback className="text-[10px] bg-primary/10 text-primary">
+                                                                        {summary.firstName?.[0]}{summary.lastName?.[0]}
+                                                                    </AvatarFallback>
+                                                                </Avatar>
+                                                                <div>
+                                                                    <p className="text-xs font-medium">{summary.firstName} {summary.lastName}</p>
+                                                                    <p className="text-xs text-muted-foreground">{summary.entryCount} sessioni</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className="text-right">
+                                                                <p className="text-xs font-bold">{summary.totalHours}h</p>
+                                                                <div className="flex gap-1.5 text-xs">
+                                                                    <span className="text-emerald-600">{summary.billableHours}h fatt.</span>
+                                                                    <span className="text-muted-foreground">{summary.nonBillableHours}h non fatt.</span>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {timeEntries.length > 0 && (
+                                                <div className="space-y-1">
+                                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sessioni Recenti</p>
+                                                    {timeEntries.slice(0, 5).map((entry) => (
+                                                        <div key={entry.id} className="flex items-center justify-between p-1.5 rounded-md hover:bg-secondary/30 transition-colors group">
+                                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                                <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.billable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                                                                <div className="flex-1 min-w-0">
+                                                                    <p className="text-sm font-medium truncate">{entry.userFirstName} {entry.userLastName}</p>
+                                                                    <p className="text-xs text-muted-foreground truncate">{entry.description || entry.activityType}</p>
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                                <span className="text-sm font-medium">{entry.hours}h</span>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                    onClick={async () => {
+                                                                        try {
+                                                                            await deleteTicketTimeEntry(ticketId, entry.id);
+                                                                            const [entriesData, summaryData] = await Promise.all([
+                                                                                getTicketTimeEntries(ticketId),
+                                                                                getTicketTimeEntrySummary(ticketId),
+                                                                            ]);
+                                                                            setTimeEntries(entriesData);
+                                                                            setTimeSummary(summaryData);
+                                                                            const updatedTicket = await getTicketById(ticketId);
+                                                                            setTicket(updatedTicket);
+                                                                        } catch (err) {
+                                                                            console.error('Error deleting time entry:', err);
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <X className="h-2.5 w-2.5 text-muted-foreground hover:text-destructive" />
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                    {timeEntries.length > 5 && (
+                                                        <p className="text-xs text-muted-foreground text-center pt-1">
+                                                            +{timeEntries.length - 5} altre sessioni
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )}
+
+                                            {timeEntries.length === 0 && (
+                                                <p className="text-xs text-muted-foreground/50 italic text-center py-3">
+                                                    Nessuna sessione di lavoro registrata
+                                                </p>
+                                            )}
+                                        </CardContent>
+                                    </Card>
+                                </TabsContent>
+                            )}
+                        </Tabs>
+                    </div>
+
+                    {/* Right: Sidebar Info */}
+                    <div className="space-y-2.5">
+                        {/* Card 1: Riferimenti */}
+                        <Card>
+                            <CardHeader className="py-2 px-4">
+                                <CardTitle className="text-xs">Riferimenti</CardTitle>
+                            </CardHeader>
+                            <CardContent className="pt-0 px-4 pb-3 space-y-2">
+                                {/* Persone */}
+                                <div className="flex items-center gap-4">
+                                    <div className="flex-1">
+                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Assegnato a</p>
+                                        {editMode ? (
+                                            <Select
+                                                value={editForm.assigneeId || 'none'}
+                                                onValueChange={v => setEditForm(p => ({ ...p, assigneeId: v === 'none' ? null : v }))}
+                                            >
+                                                <SelectTrigger className="text-xs h-7">
+                                                    <SelectValue placeholder="Non assegnato" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="none">Non assegnato</SelectItem>
+                                                    {allUsers.filter(u => u.role !== 'client' && u.role !== 'client_admin').map(u => (
+                                                        <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        ) : (
+                                            ticket.assigneeFirstName ? (
+                                                <div className="flex items-center gap-1.5">
+                                                    <Avatar className="h-5 w-5">
+                                                        <AvatarFallback className="text-[10px] bg-primary/10 text-primary">{ticket.assigneeFirstName[0]}{ticket.assigneeLastName?.[0]}</AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="text-xs font-medium">{ticket.assigneeFirstName} {ticket.assigneeLastName}</span>
+                                                </div>
+                                            ) : (
+                                                <span className="text-xs text-muted-foreground">Non assegnato</span>
+                                            )
+                                        )}
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Creato da</p>
+                                        <div className="flex items-center gap-1.5">
+                                            <Avatar className="h-5 w-5">
+                                                <AvatarFallback className="text-[10px] bg-secondary">{ticket.creatorFirstName?.[0]}{ticket.creatorLastName?.[0]}</AvatarFallback>
+                                            </Avatar>
+                                            <span className="text-xs font-medium">{ticket.creatorFirstName} {ticket.creatorLastName}</span>
+                                        </div>
                                     </div>
                                 </div>
+
+                                {isOperator && ticket.clientName && (
+                                    <>
+                                        <Separator />
+                                        <div>
+                                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Cliente</p>
+                                            <div className="p-1.5 rounded-md bg-primary/5 border border-primary/10">
+                                                <p className="text-xs font-semibold text-primary">{ticket.clientName}</p>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+
+                                {isOperator && (
+                                    <>
+                                        <Separator />
+                                        <div>
+                                            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Commessa</p>
+                                            {editMode ? (
+                                                <Select
+                                                    value={editForm.commessaId || 'placeholder'}
+                                                    onValueChange={v => setEditForm(p => ({ ...p, commessaId: v === 'placeholder' ? null : v }))}
+                                                >
+                                                    <SelectTrigger className="text-xs h-7">
+                                                        <SelectValue placeholder="Seleziona commessa" />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="placeholder">Nessuna commessa</SelectItem>
+                                                        {commesse.filter(c => c.status === 'active').map(c => (
+                                                            <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            ) : (
+                                                ticket.commessaId ? (
+                                                    <div
+                                                        className="p-2 rounded-md bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer group"
+                                                        onClick={() => commessa && router.push(`/commesse/${commessa.id}`)}
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <div>
+                                                                <p className="text-xs font-semibold group-hover:text-primary transition-colors">{ticket.commessaName}</p>
+                                                                <p className="text-xs text-muted-foreground font-mono">{ticket.commessaCode}</p>
+                                                            </div>
+                                                            {commessa && (
+                                                                <Badge variant="outline" className={`text-xs py-0.5 h-5 ${commessa.status === 'active' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-200' : commessa.status === 'completed' ? 'bg-blue-500/10 text-blue-600 border-blue-200' : 'bg-gray-500/10 text-gray-600 border-gray-200'}`}>
+                                                                    {commessa.status === 'active' ? 'Attiva' : commessa.status === 'completed' ? 'Completata' : commessa.status === 'on_hold' ? 'In Pausa' : 'Annullata'}
+                                                                </Badge>
+                                                            )}
+                                                        </div>
+                                                        {commessa && (
+                                                            <div className="mt-1">
+                                                                <div className="flex justify-between text-[11px] text-muted-foreground mb-0.5">
+                                                                    <span>Avanzamento</span>
+                                                                    <span>{commessa.progress}%</span>
+                                                                </div>
+                                                                <Progress value={commessa.progress} className="h-1" />
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-xs text-muted-foreground/50 italic">Nessuna commessa</p>
+                                                )
+                                            )}
+                                        </div>
+                                    </>
+                                )}
                             </CardContent>
                         </Card>
 
-                        {/* Cliente */}
-                        {(user?.role !== 'client' && user?.role !== 'client_admin') && ticket.clientName && (
-                            <Card>
-                                <CardHeader className="py-1.5 px-3">
-                                    <CardTitle className="text-xs flex items-center gap-1.5">
-                                        <User className="h-3 w-3" />
-                                        Cliente
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="pt-0 px-3 pb-2">
-                                    <div className="p-1.5 rounded-md bg-primary/5 border border-primary/10">
-                                        <p className="text-xs font-semibold text-primary">{ticket.clientName}</p>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        )}
-
-                        {/* Commessa */}
-                        {(user?.role !== 'client' && user?.role !== 'client_admin') && (
+                        {/* Card 2: Metriche */}
                         <Card>
-                            <CardHeader className="py-1.5 px-3">
-                                    <CardTitle className="text-xs flex items-center gap-1.5">
-                                    <Briefcase className="h-3 w-3" />
-                                    Commessa
-                                </CardTitle>
+                            <CardHeader className="py-2 px-4">
+                                <CardTitle className="text-xs">Metriche</CardTitle>
                             </CardHeader>
-                            <CardContent className="pt-0 px-3 pb-2">
+                            <CardContent className="pt-0 px-4 pb-3 space-y-2">
                                 {editMode ? (
-                                    <Select
-                                        value={editForm.commessaId || 'placeholder'}
-                                        onValueChange={v => setEditForm(p => ({ ...p, commessaId: v === 'placeholder' ? null : v }))}
-                                    >
-                                        <SelectTrigger className="text-[11px] h-7">
-                                            <SelectValue placeholder="Seleziona commessa" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="placeholder">Nessuna commessa</SelectItem>
-                                            {commesse.filter(c => c.status === 'active').map(c => (
-                                                <SelectItem key={c.id} value={c.id}>
-                                                    {c.code} — {c.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                ) : (
-                                    <div
-                                        className="p-2 rounded-md bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer group"
-                                        onClick={() => commessa && router.push(`/commesse/${commessa.id}`)}
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-xs font-semibold group-hover:text-primary transition-colors">
-                                                    {ticket.commessaName}
-                                                </p>
-                                                <p className="text-[9px] text-muted-foreground font-mono">{ticket.commessaCode}</p>
-                                            </div>
-                                            {commessa && (
-                                                <Badge variant="outline" className={`text-[8px] py-0 h-3.5 ${commessa.status === 'active' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-200' :
-                                                        commessa.status === 'completed' ? 'bg-blue-500/10 text-blue-600 border-blue-200' :
-                                                            'bg-gray-500/10 text-gray-600 border-gray-200'
-                                                    }`}>
-                                                    {commessa.status === 'active' ? 'Attiva' :
-                                                        commessa.status === 'completed' ? 'Completata' :
-                                                            commessa.status === 'on_hold' ? 'In Pausa' : 'Annullata'}
-                                                </Badge>
-                                            )}
+                                    <div className="space-y-1.5">
+                                        <div className="space-y-0.5">
+                                            <Label className="text-xs">Priorità</Label>
+                                            <Select
+                                                value={editForm.priority || 'medium'}
+                                                onValueChange={v => setEditForm(p => ({ ...p, priority: v as AppTicket['priority'] }))}
+                                            >
+                                                <SelectTrigger className="text-xs h-7">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    <SelectItem value="low">Bassa</SelectItem>
+                                                    <SelectItem value="medium">Media</SelectItem>
+                                                    <SelectItem value="high">Alta</SelectItem>
+                                                    <SelectItem value="critical">Critica</SelectItem>
+                                                </SelectContent>
+                                            </Select>
                                         </div>
-                                        {commessa && (
-                                            <div className="mt-1">
-                                                <div className="flex justify-between text-[8px] text-muted-foreground mb-0.5">
-                                                    <span>Avanzamento</span>
-                                                    <span>{commessa.progress}%</span>
-                                                </div>
-                                                <Progress value={commessa.progress} className="h-1" />
+                                        <div className="space-y-0.5">
+                                            <Label className="text-xs">Ore stimate</Label>
+                                            <Input
+                                                type="number"
+                                                min={0}
+                                                step={0.5}
+                                                value={editForm.estimatedHours ?? ''}
+                                                onChange={e => setEditForm(p => ({ ...p, estimatedHours: e.target.value ? Number(e.target.value) : null }))}
+                                                className="h-7 text-xs"
+                                            />
+                                        </div>
+                                        <div className="space-y-0.5">
+                                            <Label className="text-xs">Scadenza</Label>
+                                            <Input
+                                                type="date"
+                                                value={editForm.dueDate || ''}
+                                                onChange={e => setEditForm(p => ({ ...p, dueDate: e.target.value || null }))}
+                                                className="h-7 text-xs"
+                                            />
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5 text-xs">
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Codice</span>
+                                            <span className="font-mono font-medium">{ticket.code}</span>
+                                        </div>
+                                        <Separator />
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Stato</span>
+                                            <span className={cn('font-medium flex items-center gap-1', status.color)}>
+                                                <StatusIcon className="h-3 w-3" /> {status.label}
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Priorità</span>
+                                            <span className="font-medium">{priority.label}</span>
+                                        </div>
+                                        <Separator />
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Creato il</span>
+                                            <span className="font-medium">{format(new Date(ticket.createdAt), 'dd MMM yyyy', { locale: it })}</span>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Aggiornato il</span>
+                                            <span className="font-medium">{format(new Date(ticket.updatedAt), 'dd MMM yyyy', { locale: it })}</span>
+                                        </div>
+                                        {ticket.dueDate && (
+                                            <div className="flex justify-between items-center">
+                                                <span className="text-muted-foreground">Scadenza</span>
+                                                <span className={cn('font-medium', isOverdue && 'text-red-500')}>
+                                                    {format(new Date(ticket.dueDate), 'dd MMM yyyy', { locale: it })}
+                                                </span>
                                             </div>
                                         )}
+                                        {isOperator && (
+                                            <>
+                                                <Separator />
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-muted-foreground">Ore effettive</span>
+                                                    <span className="font-medium">{ticket.actualHours}h</span>
+                                                </div>
+                                                {ticket.estimatedHours && (
+                                                    <div className="flex justify-between items-center">
+                                                        <span className="text-muted-foreground">Ore stimate</span>
+                                                        <span className="font-medium">{ticket.estimatedHours}h</span>
+                                                    </div>
+                                                )}
+                                                {ticket.estimatedHours && ticket.estimatedHours > 0 && (
+                                                    <div className="pt-0.5">
+                                                        <div className="flex justify-between text-xs text-muted-foreground mb-0.5">
+                                                            <span>Avanzamento ore</span>
+                                                            <span className={cn(isOverHours && 'text-amber-600')}>{hoursPercent}%</span>
+                                                        </div>
+                                                        <Progress value={Math.min(hoursPercent, 100)} className="h-1" />
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+                                        <Separator />
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Commenti</span>
+                                            <Badge variant="outline" className="text-xs py-0.5 h-5">{comments.length}</Badge>
+                                        </div>
+                                        <div className="flex justify-between items-center">
+                                            <span className="text-muted-foreground">Allegati</span>
+                                            <Badge variant="outline" className="text-xs py-0.5 h-5">{attachments.length}</Badge>
+                                        </div>
                                     </div>
                                 )}
                             </CardContent>
                         </Card>
-                        )}
-
-                        {/* Edit Details */}
-                        {editMode && (
-                            <Card>
-                                <CardHeader className="py-1.5 px-3">
-                                <CardTitle className="text-xs">Dettagli</CardTitle>
-                                </CardHeader>
-                                <CardContent className="pt-0 px-3 pb-2 space-y-2">
-                                    <div className="space-y-0.5">
-                                        <Label className="text-[10px]">Priorità</Label>
-                                        <Select
-                                            value={editForm.priority || 'medium'}
-                                            onValueChange={v => setEditForm(p => ({ ...p, priority: v as AppTicket['priority'] }))}
-                                        >
-                                            <SelectTrigger className="text-[11px] h-7">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="low">🟢 Bassa</SelectItem>
-                                                <SelectItem value="medium">🔵 Media</SelectItem>
-                                                <SelectItem value="high">🟠 Alta</SelectItem>
-                                                <SelectItem value="critical">🔴 Critica</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <Label className="text-[10px]">Ore Stimate</Label>
-                                        <Input
-                                            type="number"
-                                            min={0}
-                                            step={0.5}
-                                            value={editForm.estimatedHours ?? ''}
-                                            onChange={e => setEditForm(p => ({ ...p, estimatedHours: e.target.value ? Number(e.target.value) : null }))}
-                                            className="h-7 text-[11px]"
-                                        />
-                                    </div>
-                                    <div className="space-y-0.5">
-                                        <Label className="text-[10px]">Scadenza</Label>
-                                        <Input
-                                            type="date"
-                                            value={editForm.dueDate || ''}
-                                            onChange={e => setEditForm(p => ({ ...p, dueDate: e.target.value || null }))}
-                                            className="h-7 text-[11px]"
-                                        />
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        )}
-
-                        {/* Details (read-only) */}
-                        {!editMode && (
-                            <Card>
-                                <CardHeader className="py-1.5 px-3">
-                                <CardTitle className="text-xs">Dettagli</CardTitle>
-                                </CardHeader>
-                                <CardContent className="pt-0 px-3 pb-2 space-y-1.5 text-xs">
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">Codice</span>
-                                        <span className="font-mono font-medium">{ticket.code}</span>
-                                    </div>
-                                    <Separator />
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">Creato il</span>
-                                        <span className="font-medium">{format(new Date(ticket.createdAt), 'dd MMM yyyy', { locale: it })}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">Aggiornato il</span>
-                                        <span className="font-medium">{format(new Date(ticket.updatedAt), 'dd MMM yyyy', { locale: it })}</span>
-                                    </div>
-                                    {ticket.dueDate && (user?.role !== 'client' && user?.role !== 'client_admin') && (
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-muted-foreground">Scadenza</span>
-                                            <span className={cn('font-medium', isOverdue && 'text-red-500')}>
-                                                {format(new Date(ticket.dueDate), 'dd MMM yyyy', { locale: it })}
-                                            </span>
-                                        </div>
-                                    )}
-                                    <Separator />
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">Ore effettive</span>
-                                        <span className="font-medium">{ticket.actualHours}h</span>
-                                    </div>
-                                    {ticket.estimatedHours && (user?.role !== 'client' && user?.role !== 'client_admin') && (
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-muted-foreground">Ore stimate</span>
-                                            <span className="font-medium">{ticket.estimatedHours}h</span>
-                                        </div>
-                                    )}
-                                    <Separator />
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-muted-foreground">Commenti</span>
-                                        <Badge variant="outline" className="text-[10px] py-0 h-3.5">{comments.length}</Badge>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        )}
                     </div>
                 </div>
             </div>
+
+            <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                className="hidden"
+                onChange={e => e.target.files && handleFileUpload(e.target.files)}
+            />
 
             {/* ── Add Time Entry Dialog ── */}
             <Dialog open={timeEntryDialogOpen} onOpenChange={setTimeEntryDialogOpen}>
@@ -1219,13 +1241,13 @@ export default function TicketDetailPage() {
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="development">💻 Sviluppo</SelectItem>
-                                    <SelectItem value="testing">🧪 Testing</SelectItem>
-                                    <SelectItem value="bugfix">🐛 Bugfix</SelectItem>
-                                    <SelectItem value="meeting">👥 Riunione</SelectItem>
-                                    <SelectItem value="analysis">📊 Analisi</SelectItem>
-                                    <SelectItem value="documentation">📝 Documentazione</SelectItem>
-                                    <SelectItem value="support">🎧 Supporto</SelectItem>
+                                    <SelectItem value="development">Sviluppo</SelectItem>
+                                    <SelectItem value="testing">Testing</SelectItem>
+                                    <SelectItem value="bugfix">Bugfix</SelectItem>
+                                    <SelectItem value="meeting">Riunione</SelectItem>
+                                    <SelectItem value="analysis">Analisi</SelectItem>
+                                    <SelectItem value="documentation">Documentazione</SelectItem>
+                                    <SelectItem value="support">Supporto</SelectItem>
                                     <SelectItem value="other">Altro</SelectItem>
                                 </SelectContent>
                             </Select>
