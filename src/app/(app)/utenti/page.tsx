@@ -602,7 +602,7 @@ export default function UtentiPage() {
                                                             <DropdownMenuItem onClick={() => { setEditUser(user); setEditOpen(true); }}>
                                                                 <Edit3 className="h-3.5 w-3.5 mr-2" />Modifica
                                                             </DropdownMenuItem>
-                                                            {isClientAdmin && user.role === 'client' && user.clientId === (currentUser as any)?.clientId && user.id !== currentUser?.id && (
+                                                            {user.id !== currentUser?.id && (isAdmin || (isClientAdmin && user.role === 'client' && user.clientId === (currentUser as any)?.clientId)) && (
                                                                 <DropdownMenuItem onClick={() => { setResetUser(user); setResetOpen(true); }}>
                                                                     <KeyRound className="h-3.5 w-3.5 mr-2" />Reset Password
                                                                 </DropdownMenuItem>

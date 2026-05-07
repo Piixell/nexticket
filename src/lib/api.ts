@@ -84,6 +84,7 @@ import type { AppTeam, ProfileUpdateInput, TeamInput } from './dal/profiles';
 export const getProfiles = () => get<AppUser[]>('/profiles');
 export const getProfileById = (id: string) => get<AppUser>(`/profiles/${id}`);
 export const updateProfile = (id: string, data: ProfileUpdateInput) => patch<AppUser>(`/profiles/${id}`, data);
+export const updateProfileEmail = (id: string, data: { email: string; password: string }) => patch<AppUser>(`/profiles/${id}/email`, data);
 export const getTeams = () => get<AppTeam[]>('/teams');
 export const createTeam = (data: TeamInput) => post<AppTeam>('/teams', data);
 export const updateTeam = (id: string, data: Partial<TeamInput>) => patch<AppTeam>(`/teams/${id}`, data);

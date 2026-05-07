@@ -193,21 +193,23 @@ export default function AppSidebar() {
                 {/* User section */}
                 <div className="border-t border-sidebar-border p-3">
                     <div className={cn('flex items-center gap-3', !sidebarOpen && 'justify-center')}>
-                        <Avatar className="h-9 w-9 flex-shrink-0">
-                            <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-xs font-semibold">
-                                {user.firstName?.[0]}{user.lastName?.[0]}
-                            </AvatarFallback>
-                        </Avatar>
-                        {sidebarOpen && (
-                            <div className="flex-1 min-w-0 animate-fade-in">
-                                <p className="text-sm font-medium truncate text-sidebar-foreground">
-                                    {user.firstName} {user.lastName}
-                                </p>
-                                <p className="text-[11px] text-sidebar-foreground/50 truncate">
-                                    {user.role === 'admin' ? 'Amministratore' : user.role === 'manager' ? 'Manager' : user.role === 'client' ? 'Cliente' : user.role === 'client_admin' ? 'Admin Cliente' : 'Collaboratore'}
-                                </p>
-                            </div>
-                        )}
+                        <Link href="/profilo" className={cn('flex items-center gap-3', !sidebarOpen && 'justify-center')}>
+                            <Avatar className="h-9 w-9 flex-shrink-0">
+                                <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground text-xs font-semibold">
+                                    {user.firstName?.[0]}{user.lastName?.[0]}
+                                </AvatarFallback>
+                            </Avatar>
+                            {sidebarOpen && (
+                                <div className="flex-1 min-w-0 animate-fade-in">
+                                    <p className="text-sm font-medium truncate text-sidebar-foreground">
+                                        {user.firstName} {user.lastName}
+                                    </p>
+                                    <p className="text-[11px] text-sidebar-foreground/50 truncate">
+                                        {user.role === 'admin' ? 'Amministratore' : user.role === 'manager' ? 'Manager' : user.role === 'client' ? 'Cliente' : user.role === 'client_admin' ? 'Admin Cliente' : 'Collaboratore'}
+                                    </p>
+                                </div>
+                            )}
+                        </Link>
                         {sidebarOpen && (
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-sidebar-foreground/50 hover:text-sidebar-foreground" onClick={handleLogout}>
                                 <LogOut className="h-4 w-4" />

@@ -13,6 +13,7 @@ const protectedPaths = [
     '/notifiche',
     '/utenti',
     '/impostazioni',
+    '/profilo',
 ];
 
 export default async function proxy(request: NextRequest) {
