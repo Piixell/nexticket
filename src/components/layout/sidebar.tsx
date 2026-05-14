@@ -156,7 +156,7 @@ export default function AppSidebar() {
                                 </p>
                             )}
                             {filteredAdmin.map((item) => {
-                                const isActive = pathname === item.href;
+                                const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
                                 const Icon = item.icon;
 
                                 const linkContent = (

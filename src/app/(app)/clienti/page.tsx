@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/topbar';
 import { useApp } from '@/lib/context';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,7 +9,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
@@ -16,27 +16,21 @@ import {
     DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import {
     Search, Plus, Loader2, Building2, MoreVertical, Edit3, Trash2,
     Mail, Phone, Globe, MapPin, FileText, CheckCircle2, XCircle,
-    Users, Briefcase, Package, X,
+    Users, Briefcase,
 } from 'lucide-react';
 import {
-    getClients, createClientCompany, updateClientCompany, deleteClientCompany,
+    getClients, createClientCompany, deleteClientCompany,
     type AppClient, type ClientInput,
     getProfiles, type AppUser,
     getCommesse, type AppCommessa,
-    getProducts, getClientProducts, addClientProduct, removeClientProduct,
-    type AppProduct,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-// ──────────────── Client Dialog (Create/Edit) ────────────────
-function ClientDialog({ open, onOpenChange, client, onSaved }: {
-    open: boolean; onOpenChange: (o: boolean) => void; client: AppClient | null; onSaved: () => void;
+function NewClientDialog({ open, onOpenChange, onSaved }: {
+    open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void;
 }) {
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState<ClientInput>({
@@ -44,93 +38,13 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
     });
     const set = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
 
-    // Product management state
-    const [allProducts, setAllProducts] = useState<AppProduct[]>([]);
-    const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
-    const [selectedProductId, setSelectedProductId] = useState('');
-    const [productLoading, setProductLoading] = useState(false);
-
-    const loadClientProducts = useCallback(async (clientId: string) => {
-        try {
-            const [products, cProducts] = await Promise.all([
-                getProducts(),
-                getClientProducts(clientId),
-            ]);
-            setAllProducts(products);
-            setClientProducts(cProducts);
-        } catch {
-            // silent
-        }
-    }, []);
-
-    useEffect(() => {
-        if (client && open) {
-            loadClientProducts(client.id);
-        } else {
-            setAllProducts([]);
-            setClientProducts([]);
-            setSelectedProductId('');
-        }
-    }, [client, open, loadClientProducts]);
-
-    const handleAddProduct = async () => {
-        if (!client || !selectedProductId) return;
-        setProductLoading(true);
-        try {
-            await addClientProduct(client.id, selectedProductId);
-            await loadClientProducts(client.id);
-            setSelectedProductId('');
-            toast.success('Prodotto aggiunto al cliente');
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Errore');
-        } finally { setProductLoading(false); }
-    };
-
-    const handleRemoveProduct = async (productId: string) => {
-        if (!client) return;
-        setProductLoading(true);
-        try {
-            await removeClientProduct(client.id, productId);
-            await loadClientProducts(client.id);
-            toast.success('Prodotto rimosso dal cliente');
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Errore');
-        } finally { setProductLoading(false); }
-    };
-
-    const availableProducts = allProducts.filter(
-        p => p.isActive && !clientProducts.some(cp => cp.id === p.id)
-    );
-
-    useEffect(() => {
-        if (client) {
-            setForm({
-                name: client.name,
-                vatNumber: client.vatNumber || '',
-                email: client.email || '',
-                phone: client.phone || '',
-                address: client.address || '',
-                website: client.website || '',
-                notes: client.notes || '',
-                isActive: client.isActive,
-            });
-        } else {
-            setForm({ name: '', vatNumber: '', email: '', phone: '', address: '', website: '', notes: '', isActive: true });
-        }
-    }, [client, open]);
-
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         if (!form.name.trim()) { toast.error('Nome azienda obbligatorio'); return; }
         setSaving(true);
         try {
-            if (client) {
-                await updateClientCompany(client.id, form);
-                toast.success('Cliente aggiornato');
-            } else {
-                await createClientCompany(form);
-                toast.success('Cliente creato');
-            }
+            await createClientCompany(form);
+            toast.success('Cliente creato');
             onSaved();
             onOpenChange(false);
         } catch (err: unknown) {
@@ -146,10 +60,10 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
                         <div className="p-2 rounded-lg bg-primary/10">
                             <Building2 className="h-5 w-5 text-primary" />
                         </div>
-                        {client ? 'Modifica Cliente' : 'Nuovo Cliente'}
+                        Nuovo Cliente
                     </DialogTitle>
                     <DialogDescription>
-                        {client ? 'Modifica le informazioni dell\'azienda cliente' : 'Inserisci i dati della nuova azienda cliente'}
+                        Inserisci i dati della nuova azienda cliente
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 pt-2">
@@ -180,92 +94,14 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
                         </div>
                         <div className="col-span-2">
                             <Label className="text-xs mb-1.5">Note</Label>
-                            <Textarea value={form.notes || ''} onChange={e => set('notes', e.target.value)} placeholder="Note aggiuntive..." rows={3} />
+                            <Input value={form.notes || ''} onChange={e => set('notes', e.target.value)} placeholder="Note aggiuntive..." />
                         </div>
                     </div>
-
-                    {/* Prodotti Acquistati (solo in modifica) */}
-                    {client && (
-                        <div className="space-y-3 p-4 rounded-lg bg-muted/30 border">
-                            <div className="flex items-center gap-2">
-                                <Package className="h-4 w-4 text-primary" />
-                                <Label className="text-sm font-semibold">Prodotti Acquistati</Label>
-                                <Badge variant="secondary" className="text-[10px]">{clientProducts.length}</Badge>
-                            </div>
-
-                            {/* Lista prodotti associati */}
-                            {clientProducts.length > 0 && (
-                                <div className="flex flex-wrap gap-1.5">
-                                    {clientProducts.map(p => (
-                                        <Badge key={p.id} variant="outline" className="text-xs gap-1 pr-1">
-                                            {p.description || p.name}
-                                            <button
-                                                type="button"
-                                                onClick={() => handleRemoveProduct(p.id)}
-                                                disabled={productLoading}
-                                                className="ml-0.5 rounded-full hover:bg-destructive/20 p-0.5"
-                                            >
-                                                <X className="h-2.5 w-2.5" />
-                                            </button>
-                                        </Badge>
-                                    ))}
-                                </div>
-                            )}
-
-                            {clientProducts.length === 0 && (
-                                <p className="text-xs text-muted-foreground">Nessun prodotto associato a questo cliente</p>
-                            )}
-
-                            {/* Select per aggiungere prodotto */}
-                            {availableProducts.length > 0 && (
-                                <div className="flex gap-2">
-                                    <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                                        <SelectTrigger className="flex-1 h-9">
-                                            <SelectValue placeholder="Seleziona prodotto da aggiungere..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {availableProducts.map(p => (
-                                                <SelectItem key={p.id} value={p.id}>{p.name}{p.description ? ` - ${p.description}` : ''}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="h-9 gap-1"
-                                        onClick={handleAddProduct}
-                                        disabled={!selectedProductId || productLoading}
-                                    >
-                                        {productLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
-                                        Aggiungi
-                                    </Button>
-                                </div>
-                            )}
-
-                            {availableProducts.length === 0 && clientProducts.length > 0 && (
-                                <p className="text-[11px] text-muted-foreground">Tutti i prodotti attivi sono già associati</p>
-                            )}
-                        </div>
-                    )}
-
-                    {client && (
-                        <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
-                            <div className="flex items-center gap-2">
-                                {form.isActive ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
-                                <span className="text-sm font-medium">{form.isActive ? 'Cliente attivo' : 'Cliente disattivato'}</span>
-                            </div>
-                            <Button type="button" variant={form.isActive ? 'outline' : 'default'} size="sm" className="h-7 text-xs"
-                                onClick={() => set('isActive', !form.isActive)}>
-                                {form.isActive ? 'Disattiva' : 'Attiva'}
-                            </Button>
-                        </div>
-                    )}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
                         <Button type="submit" disabled={saving} className="gap-2">
                             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                            {client ? 'Salva Modifiche' : 'Crea Cliente'}
+                            Crea Cliente
                         </Button>
                     </DialogFooter>
                 </form>
@@ -274,7 +110,6 @@ function ClientDialog({ open, onOpenChange, client, onSaved }: {
     );
 }
 
-// ──────────────── Delete Confirm Dialog ────────────────
 function ConfirmDeleteDialog({ open, onOpenChange, name, onConfirm, loading }: {
     open: boolean; onOpenChange: (o: boolean) => void; name: string; onConfirm: () => void; loading: boolean;
 }) {
@@ -299,9 +134,9 @@ function ConfirmDeleteDialog({ open, onOpenChange, name, onConfirm, loading }: {
     );
 }
 
-// ──────────────── Main Page ────────────────
 export default function ClientiPage() {
     const { user } = useApp();
+    const router = useRouter();
     const canManage = user?.role === 'admin' || user?.role === 'manager';
 
     const [search, setSearch] = useState('');
@@ -311,9 +146,7 @@ export default function ClientiPage() {
     const [users, setUsers] = useState<AppUser[]>([]);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
 
-    // Dialogs
     const [dialogOpen, setDialogOpen] = useState(false);
-    const [editClient, setEditClient] = useState<AppClient | null>(null);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<AppClient | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -322,7 +155,7 @@ export default function ClientiPage() {
         try {
             setLoading(true);
             const [clientsData, usersData, commesseData] = await Promise.all([
-                getClients(true), // include inactive
+                getClients(true),
                 getProfiles(),
                 getCommesse(),
             ]);
@@ -353,7 +186,6 @@ export default function ClientiPage() {
         return matchSearch && matchStatus;
     });
 
-    // KPI: count users per client, commesse per client
     const getClientUsers = (clientId: string) => users.filter(u => u.clientId === clientId && u.isActive);
     const getClientCommesse = (clientId: string) => commesse.filter(c => c.clientId === clientId);
 
@@ -388,7 +220,6 @@ export default function ClientiPage() {
             <TopBar title="Anagrafica Clienti" />
             <div className="p-6 space-y-6 animate-fade-in">
 
-                {/* KPI Cards */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <Card className="hover:shadow-lg transition-all duration-300 group">
                         <CardContent className="p-4">
@@ -444,7 +275,6 @@ export default function ClientiPage() {
                     </Card>
                 </div>
 
-                {/* Toolbar */}
                 <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
                     <div className="flex gap-2 flex-1 w-full sm:w-auto flex-wrap items-center">
                         <div className="relative flex-1 sm:max-w-xs">
@@ -466,13 +296,12 @@ export default function ClientiPage() {
                         </div>
                     </div>
                     {canManage && (
-                        <Button className="h-9 gap-2 text-xs" onClick={() => { setEditClient(null); setDialogOpen(true); }} id="btn-new-client">
+                        <Button className="h-9 gap-2 text-xs" onClick={() => setDialogOpen(true)} id="btn-new-client">
                             <Plus className="h-3.5 w-3.5" />Nuovo Cliente
                         </Button>
                     )}
                 </div>
 
-                {/* Client Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                     {filtered.length === 0 ? (
                         <div className="col-span-3 flex flex-col items-center justify-center py-16 text-center">
@@ -482,7 +311,7 @@ export default function ClientiPage() {
                                 Prova a cambiare i filtri o crea un nuovo cliente
                             </p>
                             {canManage && (
-                                <Button size="sm" className="mt-4 gap-2" onClick={() => { setEditClient(null); setDialogOpen(true); }}>
+                                <Button size="sm" className="mt-4 gap-2" onClick={() => setDialogOpen(true)}>
                                     <Plus className="h-3.5 w-3.5" />Crea Cliente
                                 </Button>
                             )}
@@ -492,10 +321,14 @@ export default function ClientiPage() {
                         const clientCommesse = getClientCommesse(client.id);
 
                         return (
-                            <Card key={client.id} className={cn(
-                                'hover:shadow-lg transition-all duration-300 group overflow-hidden',
-                                !client.isActive && 'opacity-60'
-                            )}>
+                            <Card
+                                key={client.id}
+                                className={cn(
+                                    'hover:shadow-lg transition-all duration-300 group overflow-hidden cursor-pointer',
+                                    !client.isActive && 'opacity-60'
+                                )}
+                                onClick={() => router.push(`/clienti/${client.id}`)}
+                            >
                                 <div className="h-1 bg-gradient-to-r from-blue-500 to-indigo-600" />
                                 <CardContent className="p-5 space-y-4">
                                     <div className="flex items-start justify-between">
@@ -515,25 +348,27 @@ export default function ClientiPage() {
                                             </div>
                                         </div>
                                         {canManage && (
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        <MoreVertical className="h-3.5 w-3.5" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-44">
-                                                    <DropdownMenuItem onClick={() => { setEditClient(client); setDialogOpen(true); }}>
-                                                        <Edit3 className="h-3.5 w-3.5 mr-2" />Modifica
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => {
-                                                        setDeleteTarget(client);
-                                                        setDeleteOpen(true);
-                                                    }}>
-                                                        <Trash2 className="h-3.5 w-3.5 mr-2" />Elimina
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                            <div onClick={e => e.stopPropagation()}>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                            <MoreVertical className="h-3.5 w-3.5" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-44">
+                                                        <DropdownMenuItem onClick={() => router.push(`/clienti/${client.id}`)}>
+                                                            <Edit3 className="h-3.5 w-3.5 mr-2" />Modifica
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => {
+                                                            setDeleteTarget(client);
+                                                            setDeleteOpen(true);
+                                                        }}>
+                                                            <Trash2 className="h-3.5 w-3.5 mr-2" />Elimina
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </div>
                                         )}
                                     </div>
 
@@ -583,8 +418,7 @@ export default function ClientiPage() {
                 </div>
             </div>
 
-            {/* Dialogs */}
-            <ClientDialog open={dialogOpen} onOpenChange={setDialogOpen} client={editClient} onSaved={loadData} />
+            <NewClientDialog open={dialogOpen} onOpenChange={setDialogOpen} onSaved={loadData} />
             <ConfirmDeleteDialog open={deleteOpen} onOpenChange={setDeleteOpen} name={deleteTarget?.name || ''} onConfirm={handleDelete} loading={deleting} />
         </div>
     );

@@ -76,6 +76,7 @@ export type { AppLeaveRequest } from './dal/leave-requests';
 export type { AppNotification } from './dal/notifications';
 export type { AppSettingsData, AppSettingsInput } from './dal/settings';
 export type { AppProduct, ProductInput } from './dal/products';
+export type { AppContact, ContactInput } from './dal/contacts';
 
 // ── Profiles & Teams ──────────────────────────────────────────────────────────
 import type { AppUser } from './dal/auth';
@@ -112,6 +113,16 @@ export const deleteProduct = (id: string) => del<void>(`/products/${id}`);
 export const getClientProducts = (clientId: string) => get<AppProduct[]>(`/clients/${clientId}/products`);
 export const addClientProduct = (clientId: string, productId: string) => post<void>(`/clients/${clientId}/products`, { productId });
 export const removeClientProduct = (clientId: string, productId: string) => del<void>(`/clients/${clientId}/products?productId=${productId}`);
+
+// ── Client Contacts ────────────────────────────────────────────────────────────
+import type { AppContact, ContactInput } from './dal/contacts';
+
+export const getClientContacts = (clientId: string) => get<AppContact[]>(`/clients/${clientId}/contacts`);
+export const createClientContact = (clientId: string, data: ContactInput) => post<AppContact>(`/clients/${clientId}/contacts`, data);
+export const updateClientContact = (clientId: string, contactId: string, data: Partial<ContactInput>) =>
+    patch<AppContact>(`/clients/${clientId}/contacts/${contactId}`, data);
+export const deleteClientContact = (clientId: string, contactId: string) =>
+    del<void>(`/clients/${clientId}/contacts/${contactId}`);
 
 // ── Commesse ──────────────────────────────────────────────────────────────────
 import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
