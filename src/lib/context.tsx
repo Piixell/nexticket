@@ -101,6 +101,7 @@ function sessionUserToAppUser(sessionUser: any): AppUser | null {
         role: sessionUser.role ?? 'employee',
         avatarUrl: sessionUser.avatarUrl ?? null,
         phone: sessionUser.phone ?? null,
+        mobile: sessionUser.mobile ?? null,
         position: sessionUser.position ?? null,
         department: sessionUser.department ?? null,
         teamId: sessionUser.teamId ?? null,

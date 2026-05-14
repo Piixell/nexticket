@@ -23,7 +23,6 @@ model Client {
   clientProducts   ClientProduct[]
   profiles         Profile[]
   tickets          Ticket[]
-  contacts         Contact[]
 
   @@map("clients")
 }
@@ -53,22 +52,6 @@ model ClientProduct {
   @@map("client_products")
 }
 
-model Contact {
-  id         String   @id @default(uuid())
-  clientId   String   @map("client_id")
-  firstName  String?  @map("first_name")
-  lastName   String?  @map("last_name")
-  phone      String?
-  email      String?
-  department String?
-  isActive   Boolean  @default(true) @map("is_active")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-  client     Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
-
-  @@map("contacts")
-}
-
 model Profile {
   id                       String               @id @default(uuid())
   email                    String               @unique
@@ -78,6 +61,7 @@ model Profile {
   role                     UserRole             @default(employee)
   avatarUrl                String?              @map("avatar_url")
   phone                    String?
+  mobile                   String?
   position                 String?
   department               String?
   isActive                 Boolean              @default(true) @map("is_active")

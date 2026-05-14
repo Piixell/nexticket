@@ -9,6 +9,7 @@ export interface AppUser {
     role: UserRole;
     avatarUrl: string | null;
     phone: string | null;
+    mobile: string | null;
     position: string | null;
     department: string | null;
     teamId: string | null;
@@ -26,6 +27,7 @@ export function profileToAppUser(profile: Profile): AppUser {
         role: profile.role,
         avatarUrl: profile.avatarUrl,
         phone: profile.phone,
+        mobile: profile.mobile,
         position: profile.position,
         department: profile.department,
         teamId: profile.teamId,

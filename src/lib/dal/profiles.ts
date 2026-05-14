@@ -25,6 +25,7 @@ export interface ProfileUpdateInput {
     lastName?: string;
     role?: UserRole;
     phone?: string | null;
+    mobile?: string | null;
     position?: string | null;
     department?: string | null;
     teamId?: string | null;
@@ -39,6 +40,7 @@ export async function updateProfile(id: string, input: ProfileUpdateInput): Prom
     if (input.lastName !== undefined) data.lastName = input.lastName;
     if (input.role !== undefined) data.role = input.role;
     if (input.phone !== undefined) data.phone = input.phone;
+    if (input.mobile !== undefined) data.mobile = input.mobile;
     if (input.position !== undefined) data.position = input.position;
     if (input.department !== undefined) data.department = input.department;
     if (input.teamId !== undefined) data.teamId = input.teamId || null;

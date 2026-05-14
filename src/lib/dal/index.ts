@@ -31,8 +31,5 @@ export type { AppProduct, ProductInput } from './products';
 
 export { getClientProducts, addClientProduct, removeClientProduct, setClientProducts } from './client-products';
 
-export { getContactsByClient, createContact, updateContact, deleteContact } from './contacts';
-export type { AppContact, ContactInput } from './contacts';
-
 export { getAppSettings, updateAppSettings, createDefaultAppSettings } from './settings';
 export type { AppSettingsData, AppSettingsInput } from './settings';

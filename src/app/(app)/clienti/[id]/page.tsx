@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
@@ -21,7 +22,7 @@ import {
 import {
     ArrowLeft, Loader2, Building2, Save, Trash2, Plus, X,
     Mail, Phone, Globe, MapPin, FileText, CheckCircle2, XCircle,
-    Users, Briefcase, Package, Contact2, Boxes, Edit3,
+    Users, Briefcase, Package, Boxes, Edit3,
 } from 'lucide-react';
 import {
     getClientById, updateClientCompany, deleteClientCompany,
@@ -30,8 +31,6 @@ import {
     getCommesse, type AppCommessa,
     getProducts, getClientProducts, addClientProduct, removeClientProduct,
     type AppProduct,
-    getClientContacts, createClientContact, updateClientContact, deleteClientContact,
-    type AppContact, type ContactInput,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -50,7 +49,6 @@ export default function ClientDetailPage() {
     const [client, setClient] = useState<AppClient | null>(null);
     const [users, setUsers] = useState<AppUser[]>([]);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
-    const [contacts, setContacts] = useState<AppContact[]>([]);
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<ClientInput>({ name: '' });
@@ -66,18 +64,16 @@ export default function ClientDetailPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [clientData, usersData, commesseData, contactsData, productsData, cProductsData] = await Promise.all([
+            const [clientData, usersData, commesseData, productsData, cProductsData] = await Promise.all([
                 getClientById(clientId),
                 getProfiles(),
                 getCommesse(),
-                getClientContacts(clientId),
                 getProducts(),
                 getClientProducts(clientId),
             ]);
             setClient(clientData);
             setUsers(usersData);
             setCommesse(commesseData);
-            setContacts(contactsData);
             setAllProducts(productsData);
             setClientProducts(cProductsData);
         } catch (err) {
@@ -186,26 +182,6 @@ export default function ClientDetailPage() {
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore');
         } finally { setProductLoading(false); }
-    };
-
-    const handleUpdateContact = async (contactId: string, data: Partial<ContactInput>) => {
-        try {
-            const updated = await updateClientContact(clientId, contactId, data);
-            setContacts(prev => prev.map(c => c.id === contactId ? updated : c));
-            toast.success('Contatto aggiornato');
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Errore');
-        }
-    };
-
-    const handleDeleteContact = async (contactId: string) => {
-        try {
-            await deleteClientContact(clientId, contactId);
-            setContacts(prev => prev.filter(c => c.id !== contactId));
-            toast.success('Contatto eliminato');
-        } catch (err: unknown) {
-            toast.error(err instanceof Error ? err.message : 'Errore');
-        }
     };
 
     const clientUsers = users.filter(u => u.clientId === clientId && u.isActive);
@@ -349,11 +325,11 @@ export default function ClientDetailPage() {
                             Anagrafica
                         </TabsTrigger>
                         <TabsTrigger value="contatti" className="text-xs gap-1">
-                            <Contact2 className="h-3 w-3" />
+                            <Phone className="h-3 w-3" />
                             Contatti
-                            {contacts.length > 0 && (
+                            {clientUsers.length > 0 && (
                                 <span className="ml-0.5 text-xs bg-primary/10 text-primary px-1 rounded-full">
-                                    {contacts.length}
+                                    {clientUsers.length}
                                 </span>
                             )}
                         </TabsTrigger>
@@ -576,42 +552,58 @@ export default function ClientDetailPage() {
                     <TabsContent value="contatti" className="mt-2 space-y-2">
                         <Card>
                             <CardHeader className="py-2 px-3">
-                                <div className="flex items-center justify-between">
-                                    <CardTitle className="text-sm flex items-center gap-1.5">
-                                        <Contact2 className="h-3.5 w-3.5" />
-                                        Persone di contatto
-                                        <Badge variant="secondary" className="text-[10px] ml-1">{contacts.length}</Badge>
-                                    </CardTitle>
-                                    {canManage && (
-                                        <AddContactDialog
-                                            clientId={clientId}
-                                            onAdded={(c) => { setContacts(prev => [c, ...prev]); toast.success('Contatto aggiunto'); }}
-                                            onError={(e) => toast.error(e)}
-                                        />
-                                    )}
-                                </div>
+                                <CardTitle className="text-sm flex items-center gap-1.5">
+                                    <Users className="h-3.5 w-3.5" />
+                                    Utenti collegati
+                                    <Badge variant="secondary" className="text-[10px] ml-1">{clientUsers.length}</Badge>
+                                </CardTitle>
                             </CardHeader>
                             <CardContent className="pt-0 px-4 pb-3">
-                                {contacts.length === 0 ? (
+                                {clientUsers.length === 0 ? (
                                     <div className="flex flex-col items-center justify-center py-8 text-center">
-                                        <Contact2 className="h-8 w-8 text-muted-foreground/30 mb-2" />
-                                        <p className="text-xs text-muted-foreground">Nessuna persona di contatto</p>
-                                        {canManage && (
-                                            <p className="text-[11px] text-muted-foreground/60 mt-0.5">
-                                                Aggiungi un contatto per gestire le comunicazioni con il cliente
-                                            </p>
-                                        )}
+                                        <Users className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                                        <p className="text-xs text-muted-foreground">Nessun utente collegato al cliente</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
-                                        {contacts.map(contact => (
-                                            <ContactCard
-                                                key={contact.id}
-                                                contact={contact}
-                                                canManage={canManage}
-                                                onUpdate={(id, data) => handleUpdateContact(id, data)}
-                                                onDelete={(id) => handleDeleteContact(id)}
-                                            />
+                                        {clientUsers.map(u => (
+                                            <div key={u.id} className="flex items-start gap-3 p-2.5 rounded-lg bg-muted/30 border">
+                                                <Avatar className="h-8 w-8 flex-shrink-0">
+                                                    <AvatarFallback className="text-xs bg-primary/10 text-primary">
+                                                        {u.firstName?.[0]}{u.lastName?.[0]}
+                                                    </AvatarFallback>
+                                                </Avatar>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium">{u.firstName} {u.lastName}</p>
+                                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
+                                                        {u.email && (
+                                                            <span className="flex items-center gap-0.5">
+                                                                <Mail className="h-2.5 w-2.5" />{u.email}
+                                                            </span>
+                                                        )}
+                                                        <Badge variant="secondary" className="text-[10px] font-normal py-0 h-4">
+                                                            {u.role === 'admin' ? 'Admin' :
+                                                             u.role === 'manager' ? 'Manager' :
+                                                             u.role === 'employee' ? 'Dipendente' :
+                                                             u.role === 'client_admin' ? 'Admin Cliente' : 'Cliente'}
+                                                        </Badge>
+                                                        {u.phone && (
+                                                            <span className="flex items-center gap-0.5">
+                                                                <Phone className="h-2.5 w-2.5" />{u.phone}
+                                                            </span>
+                                                        )}
+                                                        {u.mobile && (
+                                                            <span className="flex items-center gap-0.5">
+                                                                <svg className="h-2.5 w-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <rect width="14" height="20" x="5" y="2" rx="2" ry="2"/>
+                                                                    <path d="M12 18h.01"/>
+                                                                </svg>
+                                                                {u.mobile}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
                                         ))}
                                     </div>
                                 )}
@@ -656,187 +648,6 @@ export default function ClientDetailPage() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
-    );
-}
-
-// ── Add Contact Dialog ──
-function AddContactDialog({ clientId, onAdded, onError }: {
-    clientId: string; onAdded: (c: AppContact) => void; onError: (msg: string) => void;
-}) {
-    const [open, setOpen] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [form, setForm] = useState<ContactInput>({
-        firstName: '', lastName: '', phone: '', email: '', department: '',
-    });
-    const set = (k: string, v: string) => setForm((p: ContactInput) => ({ ...p, [k]: v }));
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!form.firstName?.trim() && !form.lastName?.trim()) {
-            toast.error('Inserire almeno nome o cognome');
-            return;
-        }
-        setSaving(true);
-        try {
-            const created = await createClientContact(clientId, form);
-            onAdded(created);
-            setForm({ firstName: '', lastName: '', phone: '', email: '', department: '' });
-            setOpen(false);
-        } catch (err: unknown) {
-            onError(err instanceof Error ? err.message : 'Errore');
-        } finally { setSaving(false); }
-    };
-
-    return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <Button variant="outline" size="sm" className="h-7 text-xs gap-1" onClick={() => setOpen(true)}>
-                <Plus className="h-3 w-3" />Nuovo Contatto
-            </Button>
-            <DialogContent className="sm:max-w-md">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Contact2 className="h-5 w-5 text-primary" />
-                        Nuovo Contatto
-                    </DialogTitle>
-                    <DialogDescription>Inserisci i dati della persona di contatto</DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-3 pt-2">
-                    <div className="grid grid-cols-2 gap-2">
-                        <div>
-                            <Label className="text-xs mb-1">Nome</Label>
-                            <Input className="h-8 text-xs" value={form.firstName || ''} onChange={e => set('firstName', e.target.value)} placeholder="Mario" />
-                        </div>
-                        <div>
-                            <Label className="text-xs mb-1">Cognome</Label>
-                            <Input className="h-8 text-xs" value={form.lastName || ''} onChange={e => set('lastName', e.target.value)} placeholder="Rossi" />
-                        </div>
-                        <div>
-                            <Label className="text-xs mb-1">Telefono</Label>
-                            <Input className="h-8 text-xs" value={form.phone || ''} onChange={e => set('phone', e.target.value)} placeholder="+39 02 1234567" />
-                        </div>
-                        <div>
-                            <Label className="text-xs mb-1">Email</Label>
-                            <Input className="h-8 text-xs" type="email" value={form.email || ''} onChange={e => set('email', e.target.value)} placeholder="m.rossi@azienda.it" />
-                        </div>
-                        <div className="col-span-2">
-                            <Label className="text-xs mb-1">Reparto</Label>
-                            <Input className="h-8 text-xs" value={form.department || ''} onChange={e => set('department', e.target.value)} placeholder="Es. Acquisti, IT, Amministrazione..." />
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>Annulla</Button>
-                        <Button type="submit" size="sm" disabled={saving} className="gap-2">
-                            {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                            Aggiungi Contatto
-                        </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
-        </Dialog>
-    );
-}
-
-// ── Contact Card (with inline edit) ──
-function ContactCard({ contact, canManage, onUpdate, onDelete }: {
-    contact: AppContact; canManage: boolean;
-    onUpdate: (id: string, data: Partial<ContactInput>) => void;
-    onDelete: (id: string) => void;
-}) {
-    const [editing, setEditing] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [form, setForm] = useState<ContactInput>({
-        firstName: contact.firstName,
-        lastName: contact.lastName,
-        phone: contact.phone,
-        email: contact.email,
-        department: contact.department,
-    });
-
-    const handleSave = async () => {
-        setSaving(true);
-        try {
-            await onUpdate(contact.id, form);
-            setEditing(false);
-        } catch {
-            // error handled by parent
-        } finally { setSaving(false); }
-    };
-
-    const handleCancel = () => {
-        setForm({
-            firstName: contact.firstName,
-            lastName: contact.lastName,
-            phone: contact.phone,
-            email: contact.email,
-            department: contact.department,
-        });
-        setEditing(false);
-    };
-
-    const displayName = [contact.firstName, contact.lastName].filter(Boolean).join(' ') || '—';
-
-    return (
-        <div className="flex items-start justify-between gap-3 p-2.5 rounded-lg bg-muted/30 border">
-            {editing ? (
-                <div className="flex-1 space-y-2">
-                    <div className="grid grid-cols-2 gap-1.5">
-                        <Input className="h-7 text-xs" value={form.firstName || ''} onChange={e => setForm((p: ContactInput) => ({ ...p, firstName: e.target.value }))} placeholder="Nome" />
-                        <Input className="h-7 text-xs" value={form.lastName || ''} onChange={e => setForm((p: ContactInput) => ({ ...p, lastName: e.target.value }))} placeholder="Cognome" />
-                        <Input className="h-7 text-xs" value={form.phone || ''} onChange={e => setForm((p: ContactInput) => ({ ...p, phone: e.target.value }))} placeholder="Telefono" />
-                        <Input className="h-7 text-xs" type="email" value={form.email || ''} onChange={e => setForm((p: ContactInput) => ({ ...p, email: e.target.value }))} placeholder="Email" />
-                        <Input className="h-7 text-xs col-span-2" value={form.department || ''} onChange={e => setForm((p: ContactInput) => ({ ...p, department: e.target.value }))} placeholder="Reparto" />
-                    </div>
-                    <div className="flex gap-1.5 justify-end">
-                        <Button variant="outline" size="sm" className="h-6 text-[10px] px-2" onClick={handleCancel}>Annulla</Button>
-                        <Button size="sm" className="h-6 text-[10px] px-2 gap-1" onClick={handleSave} disabled={saving}>
-                            {saving && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
-                            Salva
-                        </Button>
-                    </div>
-                </div>
-            ) : (
-                <>
-                    <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium">{displayName}</p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground mt-0.5">
-                            {contact.phone && (
-                                <span className="flex items-center gap-0.5">
-                                    <Phone className="h-2.5 w-2.5" />{contact.phone}
-                                </span>
-                            )}
-                            {contact.email && (
-                                <span className="flex items-center gap-0.5">
-                                    <Mail className="h-2.5 w-2.5" />{contact.email}
-                                </span>
-                            )}
-                            {contact.department && (
-                                <Badge variant="secondary" className="text-[10px] font-normal py-0 h-4">{contact.department}</Badge>
-                            )}
-                        </div>
-                    </div>
-                    {canManage && (
-                        <div className="flex items-center gap-0.5 flex-shrink-0">
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6"
-                                onClick={() => setEditing(true)}
-                            >
-                                <Edit3 className="h-3 w-3" />
-                            </Button>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-destructive hover:text-destructive"
-                                onClick={() => onDelete(contact.id)}
-                            >
-                                <Trash2 className="h-3 w-3" />
-                            </Button>
-                        </div>
-                    )}
-                </>
-            )}
         </div>
     );
 }
