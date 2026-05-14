@@ -36,8 +36,22 @@ model Product {
   updatedAt      DateTime         @updatedAt @map("updated_at")
   clientProducts ClientProduct[]
   tickets        Ticket[]
+  modules        ProductModule[]
 
   @@map("products")
+}
+
+model ProductModule {
+  id          String   @id @default(uuid())
+  productId   String   @map("product_id")
+  group       String
+  code        String
+  description String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@map("product_modules")
 }
 
 model ClientProduct {

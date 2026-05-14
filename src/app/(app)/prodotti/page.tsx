@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/topbar';
 import { useApp } from '@/lib/context';
 import { Card, CardContent } from '@/components/ui/card';
@@ -17,50 +18,35 @@ import {
 } from '@/components/ui/dropdown-menu';
 import {
     Search, Plus, Loader2, Package, MoreVertical, Edit3, Trash2,
-    CheckCircle2, XCircle,
+    CheckCircle2,
 } from 'lucide-react';
 import {
-    getProducts, createProduct, updateProduct, deleteProduct,
-    type AppProduct, type ProductInput,
+    getProducts, createProduct, deleteProduct,
+    type AppProduct,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 
-// ──────────────── Product Dialog (Create/Edit) ────────────────
-function ProductDialog({ open, onOpenChange, product, onSaved }: {
-    open: boolean; onOpenChange: (o: boolean) => void; product: AppProduct | null; onSaved: () => void;
+// ──────────────── Create Product Dialog ────────────────
+function CreateProductDialog({ open, onOpenChange, onCreated }: {
+    open: boolean; onOpenChange: (o: boolean) => void; onCreated: () => void;
 }) {
     const [saving, setSaving] = useState(false);
-    const [form, setForm] = useState<ProductInput>({
-        name: '', description: '', isActive: true,
-    });
-    const set = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
+    const [name, setName] = useState('');
+    const [description, setDescription] = useState('');
 
     useEffect(() => {
-        if (product) {
-            setForm({
-                name: product.name,
-                description: product.description || '',
-                isActive: product.isActive,
-            });
-        } else {
-            setForm({ name: '', description: '', isActive: true });
-        }
-    }, [product, open]);
+        if (open) { setName(''); setDescription(''); }
+    }, [open]);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (!form.name.trim()) { toast.error('Nome prodotto obbligatorio'); return; }
+        if (!name.trim()) { toast.error('Nome prodotto obbligatorio'); return; }
         setSaving(true);
         try {
-            if (product) {
-                await updateProduct(product.id, form);
-                toast.success('Prodotto aggiornato');
-            } else {
-                await createProduct(form);
-                toast.success('Prodotto creato');
-            }
-            onSaved();
+            await createProduct({ name: name.trim(), description: description || undefined });
+            toast.success('Prodotto creato');
+            onCreated();
             onOpenChange(false);
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore');
@@ -75,38 +61,26 @@ function ProductDialog({ open, onOpenChange, product, onSaved }: {
                         <div className="p-2 rounded-lg bg-primary/10">
                             <Package className="h-5 w-5 text-primary" />
                         </div>
-                        {product ? 'Modifica Prodotto' : 'Nuovo Prodotto'}
+                        Nuovo Prodotto
                     </DialogTitle>
                     <DialogDescription>
-                        {product ? 'Modifica le informazioni del prodotto' : 'Inserisci i dati del nuovo prodotto nel catalogo'}
+                        Inserisci i dati del nuovo prodotto nel catalogo
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4 pt-2">
                     <div className="space-y-2">
-                        <Label className="text-xs mb-1.5">Nome Prodotto *</Label>
-                        <Input value={form.name} onChange={e => set('name', e.target.value)} placeholder="Es. Software Gestionale v2.0" required />
+                        <Label className="text-xs mb-1.5">Codice Prodotto *</Label>
+                        <Input value={name} onChange={e => setName(e.target.value)} placeholder="Es. SOFTWARE-GEST" required />
                     </div>
                     <div className="space-y-2">
                         <Label className="text-xs mb-1.5">Descrizione</Label>
-                        <Textarea value={form.description || ''} onChange={e => set('description', e.target.value)} placeholder="Descrizione del prodotto..." rows={3} />
+                        <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="Descrizione del prodotto..." rows={3} />
                     </div>
-                    {product && (
-                        <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
-                            <div className="flex items-center gap-2">
-                                {form.isActive ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <XCircle className="h-4 w-4 text-red-500" />}
-                                <span className="text-sm font-medium">{form.isActive ? 'Prodotto attivo' : 'Prodotto disattivato'}</span>
-                            </div>
-                            <Button type="button" variant={form.isActive ? 'outline' : 'default'} size="sm" className="h-7 text-xs"
-                                onClick={() => set('isActive', !form.isActive)}>
-                                {form.isActive ? 'Disattiva' : 'Attiva'}
-                            </Button>
-                        </div>
-                    )}
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
                         <Button type="submit" disabled={saving} className="gap-2">
                             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                            {product ? 'Salva Modifiche' : 'Crea Prodotto'}
+                            Crea Prodotto
                         </Button>
                     </DialogFooter>
                 </form>
@@ -143,6 +117,7 @@ function ConfirmDeleteDialog({ open, onOpenChange, name, onConfirm, loading }: {
 // ──────────────── Main Page ────────────────
 export default function ProdottiPage() {
     const { user } = useApp();
+    const router = useRouter();
     const isAdmin = user?.role === 'admin';
 
     const [search, setSearch] = useState('');
@@ -150,9 +125,7 @@ export default function ProdottiPage() {
     const [loading, setLoading] = useState(true);
     const [products, setProducts] = useState<AppProduct[]>([]);
 
-    // Dialogs
     const [dialogOpen, setDialogOpen] = useState(false);
-    const [editProduct, setEditProduct] = useState<AppProduct | null>(null);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<AppProduct | null>(null);
     const [deleting, setDeleting] = useState(false);
@@ -281,7 +254,7 @@ export default function ProdottiPage() {
                             ))}
                         </div>
                     </div>
-                    <Button className="h-9 gap-2 text-xs" onClick={() => { setEditProduct(null); setDialogOpen(true); }}>
+                    <Button className="h-9 gap-2 text-xs" onClick={() => setDialogOpen(true)}>
                         <Plus className="h-3.5 w-3.5" />Nuovo Prodotto
                     </Button>
                 </div>
@@ -295,7 +268,7 @@ export default function ProdottiPage() {
                             <p className="text-xs text-muted-foreground/60 mt-1">
                                 Prova a cambiare i filtri o crea un nuovo prodotto
                             </p>
-                            <Button size="sm" className="mt-4 gap-2" onClick={() => { setEditProduct(null); setDialogOpen(true); }}>
+                            <Button size="sm" className="mt-4 gap-2" onClick={() => setDialogOpen(true)}>
                                 <Plus className="h-3.5 w-3.5" />Crea Prodotto
                             </Button>
                         </div>
@@ -328,7 +301,7 @@ export default function ProdottiPage() {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end" className="w-44">
-                                            <DropdownMenuItem onClick={() => { setEditProduct(product); setDialogOpen(true); }}>
+                                            <DropdownMenuItem onClick={() => router.push(`/prodotti/${product.id}`)}>
                                                 <Edit3 className="h-3.5 w-3.5 mr-2" />Modifica
                                             </DropdownMenuItem>
                                             <DropdownMenuSeparator />
@@ -356,7 +329,7 @@ export default function ProdottiPage() {
             </div>
 
             {/* Dialogs */}
-            <ProductDialog open={dialogOpen} onOpenChange={setDialogOpen} product={editProduct} onSaved={loadData} />
+            <CreateProductDialog open={dialogOpen} onOpenChange={setDialogOpen} onCreated={loadData} />
             <ConfirmDeleteDialog open={deleteOpen} onOpenChange={setDeleteOpen} name={deleteTarget?.name || ''} onConfirm={handleDelete} loading={deleting} />
         </div>
     );

@@ -76,6 +76,7 @@ export type { AppLeaveRequest } from './dal/leave-requests';
 export type { AppNotification } from './dal/notifications';
 export type { AppSettingsData, AppSettingsInput } from './dal/settings';
 export type { AppProduct, ProductInput } from './dal/products';
+export type { AppProductModule, ProductModuleInput } from './dal/product-modules';
 
 // ── Profiles & Teams ──────────────────────────────────────────────────────────
 import type { AppUser } from './dal/auth';
@@ -112,6 +113,14 @@ export const deleteProduct = (id: string) => del<void>(`/products/${id}`);
 export const getClientProducts = (clientId: string) => get<AppProduct[]>(`/clients/${clientId}/products`);
 export const addClientProduct = (clientId: string, productId: string) => post<void>(`/clients/${clientId}/products`, { productId });
 export const removeClientProduct = (clientId: string, productId: string) => del<void>(`/clients/${clientId}/products?productId=${productId}`);
+
+// ── Product Modules ──────────────────────────────────────────────────────────
+import type { AppProductModule, ProductModuleInput } from './dal/product-modules';
+
+export const getProductModules = (productId: string) => get<AppProductModule[]>(`/products/${productId}/modules`);
+export const createProductModule = (productId: string, data: ProductModuleInput) => post<AppProductModule>(`/products/${productId}/modules`, data);
+export const updateProductModule = (productId: string, moduleId: string, data: Partial<ProductModuleInput>) => patch<AppProductModule>(`/products/${productId}/modules/${moduleId}`, data);
+export const deleteProductModule = (productId: string, moduleId: string) => del<void>(`/products/${productId}/modules/${moduleId}`);
 
 // ── Commesse ──────────────────────────────────────────────────────────────────
 import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
