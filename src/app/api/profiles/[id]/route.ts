@@ -17,15 +17,24 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { id } = await params;
     const body = await request.json();
 
-    if (sessionUser.role === 'client_admin') {
+    // 1. User editing their own profile
+    if (session.user.id === id) {
+        if (sessionUser.role !== 'admin' && sessionUser.role !== 'manager') {
+            delete body.role;
+            delete body.clientId;
+        }
+    }
+    // 2. client_admin editing a 'client' user in their own client
+    else if (sessionUser.role === 'client_admin') {
         const targetUser = await getProfileById(id);
         if (!targetUser || targetUser.clientId !== sessionUser.clientId || targetUser.role !== 'client') {
-             return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+            return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
         }
-        // Force safety
         body.role = 'client';
         body.clientId = sessionUser.clientId;
-    } else if (sessionUser.role !== 'admin' && sessionUser.role !== 'manager' && session.user.id !== id) {
+    }
+    // 3. Admin/manager can edit anyone; everyone else denied
+    else if (sessionUser.role !== 'admin' && sessionUser.role !== 'manager') {
         return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
     }
 
