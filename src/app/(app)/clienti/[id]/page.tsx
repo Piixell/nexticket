@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
@@ -31,6 +32,7 @@ import {
     getCommesse, type AppCommessa,
     getProducts, getClientProducts, addClientProduct, removeClientProduct,
     type AppProduct,
+    getClientModules, type ClientModulesGroup,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -60,6 +62,10 @@ export default function ClientDetailPage() {
     const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
     const [selectedProductId, setSelectedProductId] = useState('');
     const [productLoading, setProductLoading] = useState(false);
+
+    const [clientModules, setClientModules] = useState<ClientModulesGroup[]>([]);
+    const [modulesLoading, setModulesLoading] = useState(false);
+    const [modulesLoaded, setModulesLoaded] = useState(false);
 
     const loadData = useCallback(async () => {
         try {
@@ -182,6 +188,22 @@ export default function ClientDetailPage() {
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore');
         } finally { setProductLoading(false); }
+    };
+
+    const loadModules = async () => {
+        if (modulesLoaded || modulesLoading) return;
+        try {
+            setModulesLoading(true);
+            const data = await getClientModules(clientId);
+            setClientModules(data);
+            setModulesLoaded(true);
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore caricamento moduli');
+        } finally { setModulesLoading(false); }
+    };
+
+    const handleTabChange = (value: string) => {
+        if (value === 'moduli') loadModules();
     };
 
     const clientUsers = users.filter(u => u.clientId === clientId && u.isActive);
@@ -318,7 +340,7 @@ export default function ClientDetailPage() {
                 </div>
 
                 {/* ── Tabs ── */}
-                <Tabs defaultValue="anagrafica" className="w-full">
+                <Tabs defaultValue="anagrafica" className="w-full" onValueChange={handleTabChange}>
                     <TabsList className="w-full grid grid-cols-3">
                         <TabsTrigger value="anagrafica" className="text-xs gap-1">
                             <Building2 className="h-3 w-3" />
@@ -613,16 +635,68 @@ export default function ClientDetailPage() {
 
                     {/* ── Tab: Moduli ── */}
                     <TabsContent value="moduli" className="mt-2">
-                        <Card>
-                            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-                                <Boxes className="h-12 w-12 text-muted-foreground/20 mb-4" />
-                                <p className="text-sm font-medium text-muted-foreground">Moduli in arrivo</p>
-                                <p className="text-xs text-muted-foreground/60 mt-1 max-w-sm">
-                                    In questa sezione appariranno i moduli collegati ai prodotti acquistati dal cliente.
-                                    Questa funzionalità sarà disponibile in un prossimo aggiornamento.
-                                </p>
-                            </CardContent>
-                        </Card>
+                        {modulesLoading ? (
+                            <Card>
+                                <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                                    <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
+                                    <p className="text-sm font-medium text-muted-foreground">Caricamento moduli...</p>
+                                </CardContent>
+                            </Card>
+                        ) : clientProducts.length === 0 ? (
+                            <Card>
+                                <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                                    <Package className="h-12 w-12 text-muted-foreground/20 mb-4" />
+                                    <p className="text-sm font-medium text-muted-foreground">Nessun prodotto associato</p>
+                                    <p className="text-xs text-muted-foreground/60 mt-1 max-w-sm">
+                                        Associa un prodotto al cliente dalla sezione Anagrafica per visualizzare i moduli.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ) : clientModules.length === 0 ? (
+                            <Card>
+                                <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+                                    <Boxes className="h-12 w-12 text-muted-foreground/20 mb-4" />
+                                    <p className="text-sm font-medium text-muted-foreground">Nessun modulo configurato</p>
+                                    <p className="text-xs text-muted-foreground/60 mt-1 max-w-sm">
+                                        I prodotti assegnati non hanno moduli configurati. Aggiungi moduli dalla pagina del prodotto.
+                                    </p>
+                                </CardContent>
+                            </Card>
+                        ) : (
+                            <div className="space-y-2">
+                                {clientModules.map(group => (
+                                    <Card key={group.productId}>
+                                        <CardHeader className="py-2 px-3">
+                                            <CardTitle className="text-sm flex items-center gap-1.5">
+                                                <Package className="h-3.5 w-3.5 text-primary" />
+                                                {group.productName}
+                                                <Badge variant="secondary" className="text-[10px] ml-1">{group.modules.length}</Badge>
+                                            </CardTitle>
+                                        </CardHeader>
+                                        <CardContent className="pt-0 px-0 pb-0">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead className="text-xs">Gruppo</TableHead>
+                                                        <TableHead className="text-xs">Codice</TableHead>
+                                                        <TableHead className="text-xs">Descrizione</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {group.modules.map(m => (
+                                                        <TableRow key={m.id}>
+                                                            <TableCell className="text-xs font-medium">{m.group}</TableCell>
+                                                            <TableCell className="text-xs font-mono">{m.code}</TableCell>
+                                                            <TableCell className="text-xs">{m.description}</TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </CardContent>
+                                    </Card>
+                                ))}
+                            </div>
+                        )}
                     </TabsContent>
                 </Tabs>
             </div>
