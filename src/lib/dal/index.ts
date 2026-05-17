@@ -31,8 +31,11 @@ export type { AppProduct, ProductInput } from './products';
 
 export { getClientProducts, addClientProduct, removeClientProduct, setClientProducts } from './client-products';
 
-export { getProductModules, createProductModule, updateProductModule, deleteProductModule, getClientModules } from './product-modules';
-export type { AppProductModule, ProductModuleInput, ClientModulesGroup } from './product-modules';
+export { getProductModules, createProductModule, updateProductModule, deleteProductModule } from './product-modules';
+export type { AppProductModule, ProductModuleInput } from './product-modules';
+
+export { getClientModules, addClientModule, removeClientModule } from './client-modules';
+export type { ClientModulesGroup } from './client-modules';
 
 export { getAppSettings, updateAppSettings, createDefaultAppSettings } from './settings';
 export type { AppSettingsData, AppSettingsInput } from './settings';

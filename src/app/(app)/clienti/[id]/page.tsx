@@ -32,7 +32,7 @@ import {
     getCommesse, type AppCommessa,
     getProducts, getClientProducts, addClientProduct, removeClientProduct,
     type AppProduct,
-    getClientModules, type ClientModulesGroup,
+    getClientModules, addClientModule, removeClientModule, type ClientModulesGroup,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -200,6 +200,28 @@ export default function ClientDetailPage() {
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore caricamento moduli');
         } finally { setModulesLoading(false); }
+    };
+
+    const handleAddModule = async (moduleId: string) => {
+        try {
+            await addClientModule(clientId, moduleId);
+            const data = await getClientModules(clientId);
+            setClientModules(data);
+            toast.success('Modulo aggiunto');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore');
+        }
+    };
+
+    const handleRemoveModule = async (moduleId: string) => {
+        try {
+            await removeClientModule(clientId, moduleId);
+            const data = await getClientModules(clientId);
+            setClientModules(data);
+            toast.success('Modulo rimosso');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore');
+        }
     };
 
     const handleTabChange = (value: string) => {
@@ -633,7 +655,7 @@ export default function ClientDetailPage() {
                         </Card>
                     </TabsContent>
 
-                    {/* ── Tab: Moduli ── */}
+{/* ── Tab: Moduli ── */}
                     <TabsContent value="moduli" className="mt-2">
                         {modulesLoading ? (
                             <Card>
@@ -648,7 +670,7 @@ export default function ClientDetailPage() {
                                     <Package className="h-12 w-12 text-muted-foreground/20 mb-4" />
                                     <p className="text-sm font-medium text-muted-foreground">Nessun prodotto associato</p>
                                     <p className="text-xs text-muted-foreground/60 mt-1 max-w-sm">
-                                        Associa un prodotto al cliente dalla sezione Anagrafica per visualizzare i moduli.
+                                        Associa un prodotto al cliente dalla sezione Anagrafica per selezionare i moduli.
                                     </p>
                                 </CardContent>
                             </Card>
@@ -656,9 +678,9 @@ export default function ClientDetailPage() {
                             <Card>
                                 <CardContent className="flex flex-col items-center justify-center py-16 text-center">
                                     <Boxes className="h-12 w-12 text-muted-foreground/20 mb-4" />
-                                    <p className="text-sm font-medium text-muted-foreground">Nessun modulo configurato</p>
+                                    <p className="text-sm font-medium text-muted-foreground">Nessun modulo selezionato</p>
                                     <p className="text-xs text-muted-foreground/60 mt-1 max-w-sm">
-                                        I prodotti assegnati non hanno moduli configurati. Aggiungi moduli dalla pagina del prodotto.
+                                        Seleziona i moduli da associare al cliente utilizzando i dropdown qui sotto.
                                     </p>
                                 </CardContent>
                             </Card>
@@ -670,28 +692,63 @@ export default function ClientDetailPage() {
                                             <CardTitle className="text-sm flex items-center gap-1.5">
                                                 <Package className="h-3.5 w-3.5 text-primary" />
                                                 {group.productName}
-                                                <Badge variant="secondary" className="text-[10px] ml-1">{group.modules.length}</Badge>
+                                                <Badge variant="secondary" className="text-[10px] ml-1">{group.selected.length}</Badge>
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="pt-0 px-0 pb-0">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow>
-                                                        <TableHead className="text-xs">Gruppo</TableHead>
-                                                        <TableHead className="text-xs">Codice</TableHead>
-                                                        <TableHead className="text-xs">Descrizione</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {group.modules.map(m => (
-                                                        <TableRow key={m.id}>
-                                                            <TableCell className="text-xs font-medium">{m.group}</TableCell>
-                                                            <TableCell className="text-xs font-mono">{m.code}</TableCell>
-                                                            <TableCell className="text-xs">{m.description}</TableCell>
+                                        <CardContent className="pt-0 px-3 pb-3 space-y-2">
+                                            {group.selected.length > 0 && (
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead className="text-xs">Gruppo</TableHead>
+                                                            <TableHead className="text-xs">Codice</TableHead>
+                                                            <TableHead className="text-xs">Descrizione</TableHead>
+                                                            <TableHead className="text-xs w-[50px]"></TableHead>
                                                         </TableRow>
-                                                    ))}
-                                                </TableBody>
-                                            </Table>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {group.selected.map(m => (
+                                                            <TableRow key={m.id} className="group">
+                                                                <TableCell className="text-xs font-medium">{m.group}</TableCell>
+                                                                <TableCell className="text-xs font-mono">{m.code}</TableCell>
+                                                                <TableCell className="text-xs">{m.description}</TableCell>
+                                                                <TableCell>
+                                                                    {canManage && (
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            className="h-6 w-6 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                            onClick={() => handleRemoveModule(m.id)}
+                                                                        >
+                                                                            <X className="h-3 w-3" />
+                                                                        </Button>
+                                                                    )}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            )}
+                                            {group.selected.length === 0 && (
+                                                <p className="text-xs text-muted-foreground/50 italic py-2">Nessun modulo selezionato per questo prodotto</p>
+                                            )}
+                                            {canManage && group.available.length > 0 && (
+                                                <div className="flex gap-2">
+                                                    <Select
+                                                        value=""
+                                                        onValueChange={(v) => { if (v) handleAddModule(v); }}
+                                                    >
+                                                        <SelectTrigger className="flex-1 h-8 text-xs">
+                                                            <SelectValue placeholder="Seleziona modulo da aggiungere..." />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {group.available.map(m => (
+                                                                <SelectItem key={m.id} value={m.id}>{m.group} - {m.code}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                            )}
                                         </CardContent>
                                     </Card>
                                 ))}

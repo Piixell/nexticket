@@ -64,31 +64,3 @@ export async function updateProductModule(id: string, input: Partial<ProductModu
 export async function deleteProductModule(id: string): Promise<void> {
     await prisma.productModule.delete({ where: { id } });
 }
-
-export interface ClientModulesGroup {
-    productId: string;
-    productName: string;
-    modules: AppProductModule[];
-}
-
-export async function getClientModules(clientId: string): Promise<ClientModulesGroup[]> {
-    const clientProducts = await prisma.clientProduct.findMany({
-        where: { clientId },
-        include: { product: true },
-        orderBy: { createdAt: 'asc' },
-    });
-
-    if (clientProducts.length === 0) return [];
-
-    const productIds = clientProducts.map(cp => cp.productId);
-    const allModules = await prisma.productModule.findMany({
-        where: { productId: { in: productIds } },
-        orderBy: [{ productId: 'asc' }, { group: 'asc' }],
-    });
-
-    return clientProducts.map(cp => ({
-        productId: cp.productId,
-        productName: cp.product.name,
-        modules: allModules.filter(m => m.productId === cp.productId).map(mapModuleRow),
-    }));
-}

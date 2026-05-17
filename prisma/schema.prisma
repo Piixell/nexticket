@@ -21,6 +21,7 @@ model Client {
   deletedAt DateTime?  @map("deleted_at")
   commesse         Commessa[]
   clientProducts   ClientProduct[]
+  clientModules    ClientModule[]
   profiles         Profile[]
   tickets          Ticket[]
 
@@ -42,16 +43,29 @@ model Product {
 }
 
 model ProductModule {
-  id          String   @id @default(uuid())
-  productId   String   @map("product_id")
-  group       String
-  code        String
-  description String
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
-  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  id            String         @id @default(uuid())
+  productId     String         @map("product_id")
+  group         String
+  code          String
+  description   String
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  clientModules ClientModule[]
 
-  @@map("product_modules")
+@@map("product_modules")
+}
+
+model ClientModule {
+  id        String        @id @default(uuid())
+  clientId  String        @map("client_id")
+  moduleId  String        @map("module_id")
+  createdAt DateTime      @default(now()) @map("created_at")
+  client    Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  module    ProductModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([clientId, moduleId])
+  @@map("client_modules")
 }
 
 model ClientProduct {
