@@ -86,7 +86,7 @@ export async function createNotification(data: {
 }): Promise<AppNotification> {
     console.log('Creating notification in Supabase:', data);
     const supabase = createServiceRoleClient();
-    
+
     const { data: notification, error } = await supabase
         .from('notifications')
         .insert({
@@ -122,6 +122,22 @@ export async function createNotification(data: {
         metadata: notification.metadata as Record<string, unknown> | null,
         createdAt: notification.created_at,
     };
+}
+
+export async function createNotificationSafe(data: {
+    userId: string;
+    type: NotificationTypeEnum;
+    title: string;
+    message: string;
+    link?: string;
+    metadata?: Record<string, unknown>;
+}): Promise<AppNotification | null> {
+    try {
+        return await createNotification(data);
+    } catch (error) {
+        console.error('[createNotificationSafe] Notification creation failed silently:', error);
+        return null;
+    }
 }
 
 async function sendEmailNotification(data: {

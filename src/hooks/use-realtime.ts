@@ -62,11 +62,24 @@ export function useRealtime<T extends Record<string, unknown>>({
         // Skip se non abilitato o Supabase non configurato
         const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-        const isConfigured = url && key &&
-            url !== 'https://your-project.supabase.co' &&
-            key !== 'your-anon-key-here';
 
-        if (!enabled || !isConfigured) return;
+        if (!enabled) return;
+
+        if (!url || !key) {
+            console.error(
+                '[useRealtime] Supabase Realtime non configurato: variabili d\'ambiente NEXT_PUBLIC_SUPABASE_URL e/o NEXT_PUBLIC_SUPABASE_ANON_KEY mancanti. ' +
+                'Assicurati di averle impostate nel dashboard Vercel (Settings > Environment Variables).'
+            );
+            return;
+        }
+
+        if (url === 'https://your-project.supabase.co' || key === 'your-anon-key-here') {
+            console.error(
+                '[useRealtime] Supabase Realtime non configurato: NEXT_PUBLIC_SUPABASE_URL o NEXT_PUBLIC_SUPABASE_ANON_KEY contengono valori placeholder. ' +
+                'Imposta i valori reali nel dashboard Vercel.'
+            );
+            return;
+        }
 
         let channel: RealtimeChannel;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

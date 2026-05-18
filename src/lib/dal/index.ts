@@ -20,7 +20,7 @@ export type { AppTimesheetEntry } from './timesheet';
 export { getLeaveRequests, updateLeaveRequestStatus } from './leave-requests';
 export type { AppLeaveRequest } from './leave-requests';
 
-export { getNotifications, getUnreadCount, markNotificationAsRead, markAllNotificationsRead, deleteNotification, deleteAllReadNotifications, createNotification } from './notifications';
+export { getNotifications, getUnreadCount, markNotificationAsRead, markAllNotificationsRead, deleteNotification, deleteAllReadNotifications, createNotification, createNotificationSafe } from './notifications';
 export type { AppNotification, NotificationTypeEnum } from './notifications';
 
 export { getNotificationPreferences, getOrCreateNotificationPreferences, updateNotificationPreference, updateAllNotificationPreferences } from './notification-preferences';
