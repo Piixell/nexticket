@@ -233,10 +233,13 @@ function NewTicketDialog({
     const [loading, setLoading] = useState(false);
     const [tagInput, setTagInput] = useState('');
     const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
+    const defaultCommessaId =
+        commesse.find((c) => c.code === 'COM-2026-001')?.id || '';
+
     const [form, setForm] = useState<TicketInput>({
         title: '',
         description: '',
-        commessaId: '',
+        commessaId: defaultCommessaId,
         clientId:
             currentUser?.role === 'client' || currentUser?.role === 'client_admin'
                 ? (currentUser as any).clientId || null
@@ -293,7 +296,7 @@ function NewTicketDialog({
             setForm({
                 title: '',
                 description: '',
-                commessaId: '',
+                commessaId: defaultCommessaId,
                 clientId:
                     currentUser?.role === 'client' || currentUser?.role === 'client_admin'
                         ? (currentUser as any).clientId || null
@@ -471,10 +474,10 @@ function NewTicketDialog({
                         </div>
                     )}
 
-                    {/* Commessa & Assignee */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {currentUser?.role !== 'client' &&
-                            currentUser?.role !== 'client_admin' && (
+                    {/* Commessa & Assignee — hidden for clients */}
+                    {currentUser?.role !== 'client' &&
+                        currentUser?.role !== 'client_admin' && (
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="ticket-commessa">
                                         Commessa
@@ -509,47 +512,43 @@ function NewTicketDialog({
                                         </SelectContent>
                                     </Select>
                                 </div>
-                            )}
-                        <div className="space-y-2">
-                            <Label htmlFor="ticket-assignee">Assegnato a</Label>
-                            <Select
-                                value={form.assigneeId || 'none'}
-                                onValueChange={(v) =>
-                                    updateField(
-                                        'assigneeId',
-                                        v === 'none' ? null : v
-                                    )
-                                }
-                                disabled={
-                                    currentUser?.role === 'client' ||
-                                    currentUser?.role === 'client_admin'
-                                }
-                            >
-                                <SelectTrigger id="ticket-assignee">
-                                    <SelectValue placeholder="Non assegnato" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="none">
-                                        Non assegnato
-                                    </SelectItem>
-                                    {users
-                                        .filter(
-                                            (u) =>
-                                                u.role !== 'client' &&
-                                                u.role !== 'client_admin'
-                                        )
-                                        .map((u) => (
-                                            <SelectItem
-                                                key={u.id}
-                                                value={u.id}
-                                            >
-                                                {u.firstName} {u.lastName}
+                                <div className="space-y-2">
+                                    <Label htmlFor="ticket-assignee">Assegnato a</Label>
+                                    <Select
+                                        value={form.assigneeId || 'none'}
+                                        onValueChange={(v) =>
+                                            updateField(
+                                                'assigneeId',
+                                                v === 'none' ? null : v
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger id="ticket-assignee">
+                                            <SelectValue placeholder="Non assegnato" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="none">
+                                                Non assegnato
                                             </SelectItem>
-                                        ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
+                                            {users
+                                                .filter(
+                                                    (u) =>
+                                                        u.role !== 'client' &&
+                                                        u.role !== 'client_admin'
+                                                )
+                                                .map((u) => (
+                                                    <SelectItem
+                                                        key={u.id}
+                                                        value={u.id}
+                                                    >
+                                                        {u.firstName} {u.lastName}
+                                                    </SelectItem>
+                                                ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                            </div>
+                        )}
 
                     {/* Priority, Hours, Due Date */}
                     <div
