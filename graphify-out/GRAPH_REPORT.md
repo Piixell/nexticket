@@ -1,16 +1,16 @@
 # Graph Report - nexticket  (2026-09-17)
 
 ## Corpus Check
-- 162 files · ~94,678 words
+- 164 files · ~96,935 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 781 nodes · 1620 edges · 68 communities detected
+- 781 nodes · 1620 edges · 67 communities detected
 - Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 167 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6ab50241`
+- Built from commit: `38a9c681`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -48,8 +48,7 @@
 - [[_COMMUNITY_Community 32|Community 32]]
 - [[_COMMUNITY_Community 33|Community 33]]
 - [[_COMMUNITY_Community 34|Community 34]]
-- [[_COMMUNITY_Community 37|Community 37]]
-- [[_COMMUNITY_Community 41|Community 41]]
+- [[_COMMUNITY_Community 38|Community 38]]
 - [[_COMMUNITY_Community 43|Community 43]]
 - [[_COMMUNITY_Community 44|Community 44]]
 - [[_COMMUNITY_Community 45|Community 45]]
@@ -115,7 +114,7 @@
 - **Notification Delivery Pipeline** — dal_notifications_createnotification, dal_notifications_createnotificationsafe, dal_notifications_sendemailnotification [INFERRED 0.85]
 - **Ticket Mutation Triggers Notification** — dal_tickets_createticketcomment, dal_tickets_updateticketstatus, dal_tickets_updateticket, dal_notifications_createnotificationsafe [INFERRED 0.85]
 
-## Communities (92 total, 38 thin omitted)
+## Communities (92 total, 37 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.05
@@ -145,7 +144,7 @@ Nodes (26): Middleware Route Matcher, Protected Route Paths, Proxy Middleware, C
 Cohesion: 0.15
 Nodes (17): DELETE(), GET(), POST(), createTicketAttachment(), deleteTicketAttachment(), getTicketAttachments(), mapRow(), storeTicketAttachment() (+9 more)
 
-### Community 8 - "Community 8"
+### Community 7 - "Community 7"
 Cohesion: 0.16
 Nodes (13): addClientModule(), getClientModules(), removeClientModule(), createProductModule(), deleteProductModule(), getProductModules(), mapModuleRow(), updateProductModule() (+5 more)
 
@@ -233,19 +232,19 @@ Nodes (5): AppProvider Context, playNotificationSound, sessionUserToAppUser Conv
 Cohesion: 0.5
 Nodes (4): CreateProductDialog, ProdottiPage (Product Catalog), ProductDetailPage, GET /api/products/[id]/modules
 
-### Community 37 - "Community 37"
+### Community 38 - "Community 38"
 Cohesion: 0.67
 Nodes (3): useApp Hook, NexTicket Platform, AppSidebar Component
 
 ## Knowledge Gaps
 - **70 isolated node(s):** `SkipInboundError`, `ResendApiError`, `Activity Log Table`, `App Settings Table`, `Ticket Attachments Table` (+65 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `auth()` connect `Community 9` to `Community 4`, `Community 6`, `Community 8`, `Community 11`, `Community 12`, `Community 14`, `Community 15`, `Community 19`, `Community 20`, `Community 21`, `Community 23`, `Community 26`?**
+- **Why does `auth()` connect `Community 9` to `Community 4`, `Community 6`, `Community 7`, `Community 11`, `Community 12`, `Community 14`, `Community 15`, `Community 19`, `Community 20`, `Community 21`, `Community 23`, `Community 26`?**
   _High betweenness centrality (0.265) - this node is a cross-community bridge._
 - **Why does `AppUser Interface` connect `Community 31` to `Community 0`, `Community 18`, `Community 4`?**
   _High betweenness centrality (0.146) - this node is a cross-community bridge._

@@ -139,7 +139,7 @@
       "source_file": "prisma/seed.ts",
       "source_location": "L1",
       "id": "prisma_seed_ts",
-      "community": 38,
+      "community": 39,
       "norm_label": "seed.ts"
     },
     {
@@ -148,7 +148,7 @@
       "source_file": "prisma/seed.ts",
       "source_location": "L4",
       "id": "prisma_seed_main",
-      "community": 38,
+      "community": 39,
       "norm_label": "main()"
     },
     {
@@ -1327,7 +1327,7 @@
       "source_file": "src/app/api/clients/[id]/modules/route.ts",
       "source_location": "L1",
       "id": "src_app_api_clients_id_modules_route_ts",
-      "community": 8,
+      "community": 7,
       "norm_label": "route.ts"
     },
     {
@@ -1336,7 +1336,7 @@
       "source_file": "src/app/api/products/[id]/modules/route.ts",
       "source_location": "L5",
       "id": "modules_route_get",
-      "community": 8,
+      "community": 7,
       "norm_label": "get()"
     },
     {
@@ -1345,7 +1345,7 @@
       "source_file": "src/app/api/products/[id]/modules/route.ts",
       "source_location": "L11",
       "id": "modules_route_post",
-      "community": 8,
+      "community": 7,
       "norm_label": "post()"
     },
     {
@@ -1354,7 +1354,7 @@
       "source_file": "src/app/api/clients/[id]/modules/route.ts",
       "source_location": "L25",
       "id": "modules_route_delete",
-      "community": 8,
+      "community": 7,
       "norm_label": "delete()"
     },
     {
@@ -1732,7 +1732,7 @@
       "source_file": "src/app/api/products/[id]/modules/route.ts",
       "source_location": "L1",
       "id": "src_app_api_products_id_modules_route_ts",
-      "community": 8,
+      "community": 7,
       "norm_label": "route.ts"
     },
     {
@@ -1741,7 +1741,7 @@
       "source_file": "src/app/api/products/[id]/modules/[moduleId]/route.ts",
       "source_location": "L1",
       "id": "src_app_api_products_id_modules_moduleid_route_ts",
-      "community": 8,
+      "community": 7,
       "norm_label": "route.ts"
     },
     {
@@ -1750,7 +1750,7 @@
       "source_file": "src/app/api/products/[id]/modules/[moduleId]/route.ts",
       "source_location": "L5",
       "id": "moduleid_route_patch",
-      "community": 8,
+      "community": 7,
       "norm_label": "patch()"
     },
     {
@@ -1759,7 +1759,7 @@
       "source_file": "src/app/api/products/[id]/modules/[moduleId]/route.ts",
       "source_location": "L14",
       "id": "moduleid_route_delete",
-      "community": 8,
+      "community": 7,
       "norm_label": "delete()"
     },
     {
@@ -2173,7 +2173,7 @@
       "source_file": "src/app/login/page.tsx",
       "source_location": "L1",
       "id": "src_app_login_page_tsx",
-      "community": 39,
+      "community": 40,
       "norm_label": "page.tsx"
     },
     {
@@ -2182,7 +2182,7 @@
       "source_file": "src/app/login/page.tsx",
       "source_location": "L19",
       "id": "login_page_handlelogin",
-      "community": 39,
+      "community": 40,
       "norm_label": "handlelogin()"
     },
     {
@@ -2191,7 +2191,7 @@
       "source_file": "src/components/AuthProvider.tsx",
       "source_location": "L1",
       "id": "src_components_authprovider_tsx",
-      "community": 40,
+      "community": 41,
       "norm_label": "authprovider.tsx"
     },
     {
@@ -2200,7 +2200,7 @@
       "source_file": "src/components/AuthProvider.tsx",
       "source_location": "L5",
       "id": "components_authprovider_authprovider",
-      "community": 40,
+      "community": 41,
       "norm_label": "authprovider()"
     },
     {
@@ -2290,7 +2290,7 @@
       "source_file": "src/components/ui/avatar.tsx",
       "source_location": "L1",
       "id": "src_components_ui_avatar_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "avatar.tsx"
     },
     {
@@ -2299,7 +2299,7 @@
       "source_file": "src/components/ui/avatar.tsx",
       "source_location": "L61",
       "id": "ui_avatar_cn",
-      "community": 7,
+      "community": 8,
       "norm_label": "cn()"
     },
     {
@@ -2308,7 +2308,7 @@
       "source_file": "src/components/ui/badge.tsx",
       "source_location": "L1",
       "id": "src_components_ui_badge_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "badge.tsx"
     },
     {
@@ -2326,7 +2326,7 @@
       "source_file": "src/components/ui/button.tsx",
       "source_location": "L1",
       "id": "src_components_ui_button_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "button.tsx"
     },
     {
@@ -2335,7 +2335,7 @@
       "source_file": "src/components/ui/button.tsx",
       "source_location": "L58",
       "id": "ui_button_cn",
-      "community": 7,
+      "community": 8,
       "norm_label": "cn()"
     },
     {
@@ -2344,7 +2344,7 @@
       "source_file": "src/components/ui/calendar.tsx",
       "source_location": "L1",
       "id": "src_components_ui_calendar_tsx",
-      "community": 35,
+      "community": 36,
       "norm_label": "calendar.tsx"
     },
     {
@@ -2353,7 +2353,7 @@
       "source_file": "src/components/ui/calendar.tsx",
       "source_location": "L18",
       "id": "ui_calendar_calendar",
-      "community": 35,
+      "community": 36,
       "norm_label": "calendar()"
     },
     {
@@ -2362,7 +2362,7 @@
       "source_file": "src/components/ui/calendar.tsx",
       "source_location": "L210",
       "id": "ui_calendar_cn",
-      "community": 35,
+      "community": 36,
       "norm_label": "cn()"
     },
     {
@@ -2371,7 +2371,7 @@
       "source_file": "src/components/ui/card.tsx",
       "source_location": "L1",
       "id": "src_components_ui_card_tsx",
-      "community": 7,
+      "community": 35,
       "norm_label": "card.tsx"
     },
     {
@@ -2380,7 +2380,7 @@
       "source_file": "src/components/ui/card.tsx",
       "source_location": "L9",
       "id": "ui_card_cn",
-      "community": 7,
+      "community": 35,
       "norm_label": "cn()"
     },
     {
@@ -2398,7 +2398,7 @@
       "source_file": "src/components/ui/card.tsx",
       "source_location": "L74",
       "id": "ui_card_cardfooter",
-      "community": 7,
+      "community": 35,
       "norm_label": "cardfooter()"
     },
     {
@@ -2407,7 +2407,7 @@
       "source_file": "src/components/ui/chart.tsx",
       "source_location": "L1",
       "id": "src_components_ui_chart_tsx",
-      "community": 36,
+      "community": 37,
       "norm_label": "chart.tsx"
     },
     {
@@ -2416,7 +2416,7 @@
       "source_file": "src/components/ui/chart.tsx",
       "source_location": "L27",
       "id": "ui_chart_usechart",
-      "community": 36,
+      "community": 37,
       "norm_label": "usechart()"
     },
     {
@@ -2425,7 +2425,7 @@
       "source_file": "src/components/ui/chart.tsx",
       "source_location": "L57",
       "id": "ui_chart_cn",
-      "community": 36,
+      "community": 37,
       "norm_label": "cn()"
     },
     {
@@ -2434,7 +2434,7 @@
       "source_file": "src/components/ui/checkbox.tsx",
       "source_location": "L1",
       "id": "src_components_ui_checkbox_tsx",
-      "community": 41,
+      "community": 8,
       "norm_label": "checkbox.tsx"
     },
     {
@@ -2443,7 +2443,7 @@
       "source_file": "src/components/ui/checkbox.tsx",
       "source_location": "L9",
       "id": "ui_checkbox_checkbox",
-      "community": 41,
+      "community": 8,
       "norm_label": "checkbox()"
     },
     {
@@ -2452,7 +2452,7 @@
       "source_file": "src/components/ui/command.tsx",
       "source_location": "L1",
       "id": "src_components_ui_command_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "command.tsx"
     },
     {
@@ -2461,7 +2461,7 @@
       "source_file": "src/components/ui/command.tsx",
       "source_location": "L23",
       "id": "ui_command_cn",
-      "community": 7,
+      "community": 8,
       "norm_label": "cn()"
     },
     {
@@ -2470,7 +2470,7 @@
       "source_file": "src/components/ui/dialog.tsx",
       "source_location": "L1",
       "id": "src_components_ui_dialog_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "dialog.tsx"
     },
     {
@@ -2479,7 +2479,7 @@
       "source_file": "src/components/ui/dialog.tsx",
       "source_location": "L105",
       "id": "ui_dialog_cn",
-      "community": 7,
+      "community": 8,
       "norm_label": "cn()"
     },
     {
@@ -2524,7 +2524,7 @@
       "source_file": "src/components/ui/input.tsx",
       "source_location": "L1",
       "id": "src_components_ui_input_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "input.tsx"
     },
     {
@@ -2533,7 +2533,7 @@
       "source_file": "src/components/ui/label.tsx",
       "source_location": "L1",
       "id": "src_components_ui_label_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "label.tsx"
     },
     {
@@ -2551,7 +2551,7 @@
       "source_file": "src/components/ui/popover.tsx",
       "source_location": "L1",
       "id": "src_components_ui_popover_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "popover.tsx"
     },
     {
@@ -2560,7 +2560,7 @@
       "source_file": "src/components/ui/popover.tsx",
       "source_location": "L68",
       "id": "ui_popover_popoverdescription",
-      "community": 7,
+      "community": 8,
       "norm_label": "popoverdescription()"
     },
     {
@@ -2569,7 +2569,7 @@
       "source_file": "src/components/ui/progress.tsx",
       "source_location": "L1",
       "id": "src_components_ui_progress_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "progress.tsx"
     },
     {
@@ -2668,7 +2668,7 @@
       "source_file": "src/components/ui/separator.tsx",
       "source_location": "L1",
       "id": "src_components_ui_separator_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "separator.tsx"
     },
     {
@@ -2686,7 +2686,7 @@
       "source_file": "src/components/ui/sheet.tsx",
       "source_location": "L1",
       "id": "src_components_ui_sheet_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "sheet.tsx"
     },
     {
@@ -2821,7 +2821,7 @@
       "source_file": "src/components/ui/tabs.tsx",
       "source_location": "L1",
       "id": "src_components_ui_tabs_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "tabs.tsx"
     },
     {
@@ -2839,7 +2839,7 @@
       "source_file": "src/components/ui/textarea.tsx",
       "source_location": "L1",
       "id": "src_components_ui_textarea_tsx",
-      "community": 7,
+      "community": 8,
       "norm_label": "textarea.tsx"
     },
     {
@@ -2848,7 +2848,7 @@
       "source_file": "src/components/ui/textarea.tsx",
       "source_location": "L9",
       "id": "ui_textarea_cn",
-      "community": 7,
+      "community": 8,
       "norm_label": "cn()"
     },
     {
@@ -4072,7 +4072,7 @@
       "source_file": "src/lib/utils.ts",
       "source_location": "L1",
       "id": "src_lib_utils_ts",
-      "community": 7,
+      "community": 8,
       "norm_label": "utils.ts"
     },
     {
@@ -4081,7 +4081,7 @@
       "source_file": "src/lib/utils.ts",
       "source_location": "L4",
       "id": "lib_utils_cn",
-      "community": 7,
+      "community": 8,
       "norm_label": "cn()"
     },
     {
@@ -4126,7 +4126,7 @@
       "source_file": "src/lib/dal/client-modules.ts",
       "source_location": "L1",
       "id": "src_lib_dal_client_modules_ts",
-      "community": 8,
+      "community": 7,
       "norm_label": "client-modules.ts"
     },
     {
@@ -4135,7 +4135,7 @@
       "source_file": "src/lib/dal/client-modules.ts",
       "source_location": "L27",
       "id": "dal_client_modules_getclientmodules",
-      "community": 8,
+      "community": 7,
       "norm_label": "getclientmodules()"
     },
     {
@@ -4144,7 +4144,7 @@
       "source_file": "src/lib/dal/client-modules.ts",
       "source_location": "L65",
       "id": "dal_client_modules_addclientmodule",
-      "community": 8,
+      "community": 7,
       "norm_label": "addclientmodule()"
     },
     {
@@ -4153,7 +4153,7 @@
       "source_file": "src/lib/dal/client-modules.ts",
       "source_location": "L73",
       "id": "dal_client_modules_removeclientmodule",
-      "community": 8,
+      "community": 7,
       "norm_label": "removeclientmodule()"
     },
     {
@@ -4648,7 +4648,7 @@
       "source_file": "src/lib/dal/product-modules.ts",
       "source_location": "L1",
       "id": "src_lib_dal_product_modules_ts",
-      "community": 8,
+      "community": 7,
       "norm_label": "product-modules.ts"
     },
     {
@@ -4657,7 +4657,7 @@
       "source_file": "src/lib/dal/product-modules.ts",
       "source_location": "L19",
       "id": "dal_product_modules_mapmodulerow",
-      "community": 8,
+      "community": 7,
       "norm_label": "mapmodulerow()"
     },
     {
@@ -4666,7 +4666,7 @@
       "source_file": "src/lib/dal/product-modules.ts",
       "source_location": "L31",
       "id": "dal_product_modules_getproductmodules",
-      "community": 8,
+      "community": 7,
       "norm_label": "getproductmodules()"
     },
     {
@@ -4675,7 +4675,7 @@
       "source_file": "src/lib/dal/product-modules.ts",
       "source_location": "L39",
       "id": "dal_product_modules_createproductmodule",
-      "community": 8,
+      "community": 7,
       "norm_label": "createproductmodule()"
     },
     {
@@ -4684,7 +4684,7 @@
       "source_file": "src/lib/dal/product-modules.ts",
       "source_location": "L51",
       "id": "dal_product_modules_updateproductmodule",
-      "community": 8,
+      "community": 7,
       "norm_label": "updateproductmodule()"
     },
     {
@@ -4693,7 +4693,7 @@
       "source_file": "src/lib/dal/product-modules.ts",
       "source_location": "L64",
       "id": "dal_product_modules_deleteproductmodule",
-      "community": 8,
+      "community": 7,
       "norm_label": "deleteproductmodule()"
     },
     {
@@ -6413,7 +6413,7 @@
       "file_type": "code",
       "source_file": "app/api/clients/[id]/modules/route.ts",
       "source_location": "L1",
-      "community": 8,
+      "community": 7,
       "norm_label": "route.ts",
       "id": "app_api_clients_id_modules_route_ts"
     },
@@ -6449,7 +6449,7 @@
       "file_type": "code",
       "source_file": "app/api/products/[id]/modules/route.ts",
       "source_location": "L1",
-      "community": 8,
+      "community": 7,
       "norm_label": "route.ts",
       "id": "app_api_products_id_modules_route_ts"
     },
@@ -6458,7 +6458,7 @@
       "file_type": "code",
       "source_file": "app/api/products/[id]/modules/[moduleId]/route.ts",
       "source_location": "L1",
-      "community": 8,
+      "community": 7,
       "norm_label": "route.ts",
       "id": "app_api_products_id_modules_moduleid_route_ts"
     },
@@ -6530,7 +6530,7 @@
       "file_type": "code",
       "source_file": "lib/dal/client-modules.ts",
       "source_location": "L1",
-      "community": 8,
+      "community": 7,
       "norm_label": "client-modules.ts",
       "id": "lib_dal_client_modules_ts"
     },
@@ -6566,7 +6566,7 @@
       "file_type": "code",
       "source_file": "lib/dal/product-modules.ts",
       "source_location": "L1",
-      "community": 8,
+      "community": 7,
       "norm_label": "product-modules.ts",
       "id": "lib_dal_product_modules_ts"
     },
@@ -7178,7 +7178,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 37,
+      "community": 38,
       "norm_label": "nexticket platform",
       "id": "readme_nexticket"
     },
@@ -7477,7 +7477,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 37,
+      "community": 38,
       "norm_label": "appsidebar component",
       "id": "sidebar_appsidebar"
     },
@@ -7529,7 +7529,7 @@
       "captured_at": null,
       "author": null,
       "contributor": null,
-      "community": 37,
+      "community": 38,
       "norm_label": "useapp hook",
       "id": "context_useapp"
     },
@@ -24664,5 +24664,5 @@
       "source_file": "src/lib/dal/tickets.ts"
     }
   ],
-  "built_at_commit": "6ab50241053ed72e16d51dd31ef295646adb8a50"
+  "built_at_commit": "38a9c6816461e26a085854170a9b530e4fa2e932"
 }

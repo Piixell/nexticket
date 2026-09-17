@@ -334,7 +334,7 @@ function NewDevelopmentDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[92vh] max-w-5xl overflow-y-auto p-0">
+            <DialogContent className="max-h-[92vh] sm:max-w-3xl overflow-y-auto p-0">
                 <DialogHeader className="border-b px-6 py-5">
                     <DialogTitle className="flex items-center gap-3">
                         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-4 w-4" /></span>

@@ -23,9 +23,17 @@
     "mtime": 1789655149.8169584,
     "hash": "ffb78c7cb442e1fc9279764f5dc9940e"
   },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\00000000000000_baseline\\migration.sql": {
+    "mtime": 1789660260.906858,
+    "hash": "5ab066306c1cfec5d4e82789a509de49"
+  },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260917000000_add_development_tickets\\migration.sql": {
     "mtime": 1789655012.386541,
     "hash": "98610e27a0fb677a13d098954357674a"
+  },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260917010000_add_inbound_email\\migration.sql": {
+    "mtime": 1789661328.8188465,
+    "hash": "620fb53d3f2007dc0744518ca34cbc33"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\scripts\\setup-storage.ts": {
     "mtime": 1788881828.5196016,
@@ -108,8 +116,8 @@
     "hash": "290ca19a7d3599907b43c0283744a948"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\sviluppo\\page.tsx": {
-    "mtime": 1789655881.5245132,
-    "hash": "1903b58dfa450158d78e8d006e70e37e"
+    "mtime": 1789661487.4992208,
+    "hash": "d452edd503386e8f1dd17eaaa9e01cd4"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\sviluppo\\[id]\\page.tsx": {
     "mtime": 1789655461.9225433,
