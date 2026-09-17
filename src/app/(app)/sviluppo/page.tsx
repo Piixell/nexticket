@@ -28,7 +28,6 @@ import {
     Plus,
     Search,
     ShieldAlert,
-    Sparkles,
     Tag,
     Upload,
     UserRound,
@@ -94,6 +93,8 @@ type DevelopmentStatus = Extract<
     AppTicket['status'],
     'backlog' | 'ready' | 'in_progress' | 'review' | 'testing' | 'blocked' | 'done' | 'cancelled'
 >;
+
+const DEVELOPMENT_VIEW_STORAGE_KEY = 'nexticket:development-view';
 
 const WORKFLOW: Array<{
     key: DevelopmentStatus;
@@ -334,7 +335,7 @@ function NewDevelopmentDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[92vh] sm:max-w-3xl overflow-y-auto p-0">
+            <DialogContent className="max-h-[92vh] sm:max-w-5xl overflow-y-auto p-0">
                 <DialogHeader className="border-b px-6 py-5">
                     <DialogTitle className="flex items-center gap-3">
                         <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-4 w-4" /></span>
@@ -440,6 +441,18 @@ export default function DevelopmentPage() {
 
     useEffect(() => { void loadData(); }, [loadData]);
 
+    useEffect(() => {
+        const savedView = window.localStorage.getItem(DEVELOPMENT_VIEW_STORAGE_KEY);
+        if (savedView === 'board' || savedView === 'list') {
+            setView(savedView);
+        }
+    }, []);
+
+    const changeView = (nextView: 'board' | 'list') => {
+        setView(nextView);
+        window.localStorage.setItem(DEVELOPMENT_VIEW_STORAGE_KEY, nextView);
+    };
+
     const filtered = useMemo(() => tickets.filter((ticket) => {
         const query = search.trim().toLowerCase();
         const matchesSearch = !query || [ticket.code, ticket.title, ticket.description, ticket.productName, ticket.productModuleCode, ticket.assigneeFirstName, ticket.assigneeLastName].some((value) => value?.toLowerCase().includes(query));
@@ -474,16 +487,9 @@ export default function DevelopmentPage() {
         <div className="min-h-screen bg-[radial-gradient(circle_at_top_right,oklch(0.82_0.16_85_/_0.08),transparent_28rem)]">
             <TopBar title="Sviluppo" />
             <div className="space-y-5 p-4 sm:p-6">
-                <section className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                    <div className="max-w-2xl">
-                        <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">
-                            <Sparkles className="h-3.5 w-3.5" /> Engineering workspace
-                        </div>
-                        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dal backlog alla consegna, senza perdere contesto.</h1>
-                        <p className="mt-2 text-sm text-muted-foreground">Issue tecniche, prodotto, modulo e responsabilità raccolti in un unico flusso operativo.</p>
-                    </div>
-                    <Button className="gap-2 self-start xl:self-auto" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Nuova issue</Button>
-                </section>
+                <div className="flex justify-end">
+                    <Button className="gap-2" onClick={() => setCreateOpen(true)}><Plus className="h-4 w-4" />Nuova issue</Button>
+                </div>
 
                 <WorkflowRail tickets={filtered} />
 
@@ -503,8 +509,8 @@ export default function DevelopmentPage() {
                             <div className="flex items-center justify-between gap-2 xl:justify-end">
                                 {activeFilters > 0 && <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1.5"><Filter className="h-3.5 w-3.5" />Azzera ({activeFilters})</Button>}
                                 <div className="flex rounded-lg border bg-secondary/30 p-1">
-                                    <Button size="sm" variant={view === 'board' ? 'secondary' : 'ghost'} className="h-7 gap-1.5 px-2.5" onClick={() => setView('board')}><Columns3 className="h-3.5 w-3.5" />Board</Button>
-                                    <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} className="h-7 gap-1.5 px-2.5" onClick={() => setView('list')}><LayoutList className="h-3.5 w-3.5" />Lista</Button>
+                                    <Button size="sm" variant={view === 'board' ? 'secondary' : 'ghost'} className="h-7 gap-1.5 px-2.5" onClick={() => changeView('board')}><Columns3 className="h-3.5 w-3.5" />Board</Button>
+                                    <Button size="sm" variant={view === 'list' ? 'secondary' : 'ghost'} className="h-7 gap-1.5 px-2.5" onClick={() => changeView('list')}><LayoutList className="h-3.5 w-3.5" />Lista</Button>
                                 </div>
                             </div>
                         </div>
