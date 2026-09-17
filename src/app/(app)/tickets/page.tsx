@@ -815,7 +815,7 @@ export default function TicketsPage() {
                     currentUser?.role === 'client_admin') &&
                 currentUser?.clientId
                     ? getTicketsForClient(currentUser.clientId)
-                    : getTickets();
+                    : getTickets('support');
 
             const [ticketData, commData, usersData, clientsData] =
                 await Promise.all([

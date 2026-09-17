@@ -6,6 +6,7 @@ const protectedPaths = [
     '/dashboard',
     '/commesse',
     '/tickets',
+    '/sviluppo',
     '/timesheet',
     '/calendario',
     '/kanban',
@@ -31,6 +32,17 @@ export default async function proxy(request: NextRequest) {
         return NextResponse.redirect(url);
     }
 
+    if (
+        token &&
+        pathname.startsWith('/sviluppo') &&
+        !['admin', 'manager', 'employee'].includes(String(token.role))
+    ) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/tickets';
+        url.searchParams.set('access', 'denied');
+        return NextResponse.redirect(url);
+    }
+
     if (token && pathname === '/login') {
         const url = request.nextUrl.clone();
         url.pathname = '/dashboard';
@@ -44,6 +56,6 @@ export default async function proxy(request: NextRequest) {
 
 export const config = {
     matcher: [
-        '/((?!_next/static|_next/image|favicon.ico|api/auth|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+        '/((?!_next/static|_next/image|favicon.ico|api/auth|api/inbound|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
     ],
 };

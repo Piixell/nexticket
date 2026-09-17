@@ -33,6 +33,15 @@ export { getClientProducts, addClientProduct, removeClientProduct, setClientProd
 
 export { getProductModules, createProductModule, updateProductModule, deleteProductModule } from './product-modules';
 export type { AppProductModule, ProductModuleInput } from './product-modules';
+export {
+    getDevelopmentCategories,
+    createDevelopmentCategory,
+    updateDevelopmentCategory,
+} from './development-categories';
+export type {
+    AppDevelopmentCategory,
+    DevelopmentCategoryInput,
+} from './development-categories';
 
 export { getClientModules, addClientModule, removeClientModule } from './client-modules';
 export type { ClientModulesGroup } from './client-modules';

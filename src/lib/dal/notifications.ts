@@ -146,6 +146,7 @@ async function sendEmailNotification(data: {
     title: string;
     message: string;
     link?: string;
+    metadata?: Record<string, unknown>;
 }): Promise<void> {
     const canSend = await shouldSendEmail(data.userId, data.type);
     if (!canSend) return;
@@ -157,11 +158,14 @@ async function sendEmailNotification(data: {
 
     if (!user?.email) return;
 
+    const ticketCode = data.metadata?.ticket_code;
+
     const sent = await sendNotificationEmail(user.email, {
         title: data.title,
         message: data.message,
         link: data.link,
         type: data.type,
+        ticketCode: typeof ticketCode === 'string' ? ticketCode : undefined,
     });
 
     if (sent) {

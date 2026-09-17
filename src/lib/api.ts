@@ -78,6 +78,10 @@ export type { AppSettingsData, AppSettingsInput } from './dal/settings';
 export type { AppProduct, ProductInput } from './dal/products';
 export type { AppProductModule, ProductModuleInput } from './dal/product-modules';
 export type { ClientModulesGroup } from './dal/client-modules';
+export type {
+    AppDevelopmentCategory,
+    DevelopmentCategoryInput,
+} from './dal/development-categories';
 
 // ── Profiles & Teams ──────────────────────────────────────────────────────────
 import type { AppUser } from './dal/auth';
@@ -149,7 +153,8 @@ export const getTimesheetByCommessa = (commessaId: string) => get<any[]>(`/comme
 // ── Tickets ───────────────────────────────────────────────────────────────────
 import type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
 
-export const getTickets = () => get<AppTicket[]>('/tickets');
+export const getTickets = (type?: AppTicket['type']) =>
+    get<AppTicket[]>(`/tickets${type ? `?type=${type}` : ''}`);
 export const getTicketsForClient = (clientId: string) => get<AppTicket[]>(`/tickets?clientId=${clientId}`);
 export const getTicketById = (id: string) => get<AppTicket>(`/tickets/${id}`);
 export const createTicket = (data: TicketInput) => post<AppTicket>('/tickets', data);
@@ -160,6 +165,23 @@ export const createTicketComment = (ticketId: string, authorId: string, content:
     post<void>(`/tickets/${ticketId}/comments`, { authorId, content });
 export const updateTicketStatus = (ticketId: string, status: AppTicket['status']) =>
     patch<void>(`/tickets/${ticketId}/status`, { status });
+
+// ── Sviluppo ────────────────────────────────────────────────────────────────
+import type {
+    AppDevelopmentCategory,
+    DevelopmentCategoryInput,
+} from './dal/development-categories';
+
+export const getDevelopmentCategories = (includeInactive?: boolean) =>
+    get<AppDevelopmentCategory[]>(
+        `/development/categories${includeInactive ? '?includeInactive=true' : ''}`
+    );
+export const createDevelopmentCategory = (data: DevelopmentCategoryInput) =>
+    post<AppDevelopmentCategory>('/development/categories', data);
+export const updateDevelopmentCategory = (
+    id: string,
+    data: Partial<DevelopmentCategoryInput>
+) => patch<AppDevelopmentCategory>(`/development/categories/${id}`, data);
 
 // ── Ticket Attachments ────────────────────────────────────────────────────────
 export type { AppTicketAttachment } from './dal/ticket-attachments';

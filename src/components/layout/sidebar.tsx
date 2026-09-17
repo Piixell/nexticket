@@ -22,6 +22,7 @@ import {
     LogOut,
     Zap,
     Package,
+    Code2,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +39,7 @@ const navItems = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'manager'] },
     { title: 'Commesse', href: '/commesse', icon: Briefcase, roles: ['admin', 'manager', 'employee'] },
     { title: 'Tickets', href: '/tickets', icon: Ticket, roles: ['admin', 'manager', 'employee', 'client', 'client_admin'] },
+    { title: 'Sviluppo', href: '/sviluppo', icon: Code2, roles: ['admin', 'manager', 'employee'] },
     { title: 'Timesheet', href: '/timesheet', icon: Clock, roles: ['admin', 'manager', 'employee'] },
     { title: 'Calendario', href: '/calendario', icon: CalendarDays, roles: ['admin', 'manager', 'employee'] },
     { title: 'Attività', href: '/attivita', icon: ClipboardList, roles: ['admin', 'manager', 'employee'] },

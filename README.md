@@ -13,6 +13,7 @@ NexTicket è un'applicazione web full-stack progettata per team moderni che nece
 - **Timesheet** — registrazione ore giornaliere con flusso di approvazione
 - **Gestione ferie e permessi** — richieste di ferie, permessi, smart working e malattia
 - **Dashboard KPI** — grafici interattivi con metriche di efficienza e top solvers
+- **Ticket da email** — le mail inviate a `support@nexvia.cloud` diventano ticket automaticamente, le risposte diventano commenti
 - **Notifiche real-time** — aggiornamenti istantanei via WebSocket (Supabase Realtime) ed email
 - **Controllo accessi** — 5 ruoli: Admin, Manager, Employee, Client, Client Admin
 - **Calendario, Report e Impostazioni** — vista calendario, reportistica e configurazione aziendale
@@ -28,7 +29,9 @@ NexTicket è un'applicazione web full-stack progettata per team moderni che nece
 | **ORM** | Prisma 7 |
 | **Autenticazione** | NextAuth.js v4 (Credentials + JWT) |
 | **Real-time** | Supabase Realtime (WebSocket) |
-| **Email** | Nodemailer (SMTP) |
+| **Email in uscita** | Nodemailer (SMTP) |
+| **Email in entrata** | Resend Inbound (webhook) |
+| **Storage allegati** | Supabase Storage |
 | **State management** | Zustand + TanStack React Query |
 | **Grafici** | Recharts |
 | **Calendario** | React Big Calendar |
@@ -94,6 +97,14 @@ SMTP_FROM="NexTicket <noreply@tuodominio.it>"
 
 # URL pubblica
 NEXT_PUBLIC_APP_URL=https://tuo-dominio.it
+
+# Ingestione email → ticket (Resend Inbound)
+RESEND_API_KEY=re_...
+RESEND_WEBHOOK_SECRET=whsec_...
+INBOUND_SUPPORT_ADDRESS=support@nexvia.cloud
+INBOUND_BOT_EMAIL=bot@nexvia.cloud
+INBOUND_NOTIFY_ROLES=admin,manager
+SUPABASE_ATTACHMENTS_BUCKET=ticket-attachments
 ```
 
 ## Script Disponibili
@@ -108,6 +119,7 @@ NEXT_PUBLIC_APP_URL=https://tuo-dominio.it
 | `npx prisma migrate dev` | Esegui migrazioni database |
 | `npx prisma db seed` | Popola il database con dati demo |
 | `npx prisma studio` | Apri Prisma Studio (GUI database) |
+| `npm run setup:storage` | Crea il bucket privato per gli allegati su Supabase Storage |
 
 ## Struttura del Progetto
 
@@ -163,7 +175,39 @@ prisma/
 | `Product/Module` | Catalogo prodotti e moduli |
 | `AppSettings` | Configurazione aziendale (ore target, tariffe, soglie) |
 | `EmailLog` | Rate limiting invio email |
+| `InboundEmail` | Email in arrivo processate (deduplica e tracciamento) |
 | `NotificationPreference` | Preferenze notifiche per utente e tipologia |
+
+## Ticket da Email
+
+Le email inviate a `support@nexvia.cloud` diventano ticket senza intervento manuale.
+
+### Come funziona
+
+```
+cliente → support@nexvia.cloud (Arsys)
+        → inoltro a support@ticket.nexvia.cloud
+        → MX Resend → webhook POST /api/inbound/resend
+        → ticket creato (o commento, se è una risposta)
+```
+
+- **Mittente già censito** → il ticket risulta creato da lui, con il suo cliente associato.
+- **Mittente sconosciuto** → il ticket è creato dal profilo di sistema *NexTicket Bot*, con indirizzo e nome reali salvati sul ticket. L'operatore può poi creare l'utente per conto del cliente.
+- **Risposte** → riconosciute dal codice `[TKT-###]` in oggetto o dagli header `In-Reply-To`/`References`, diventano commenti sul ticket esistente. Un ticket chiuso viene riaperto.
+- **Allegati** → salvati su Supabase Storage e collegati al ticket.
+- **Auto-risposte, bounce e mailing list** → scartate, per evitare cicli con le notifiche in uscita.
+- **Duplicati** → bloccati dall'unicità del `Message-ID` in `inbound_emails`.
+
+### Configurazione
+
+1. Su [Resend](https://resend.com): aggiungi il dominio `ticket.nexvia.cloud` e configura l'inbound.
+2. Nel DNS Arsys: aggiungi il record MX indicato da Resend **sul sottodominio `ticket`**, non sul dominio radice (il MX di root serve le caselle esistenti).
+3. Nel pannello Arsys: inoltra `support@nexvia.cloud` → `support@ticket.nexvia.cloud`.
+4. Crea il webhook su Resend verso `https://<dominio>/api/inbound/resend`, evento `email.received`.
+5. Imposta `RESEND_API_KEY` e `RESEND_WEBHOOK_SECRET` nelle variabili d'ambiente (anche su Vercel).
+6. Applica la migrazione `supabase/migrations/004_inbound_email.sql` e crea il bucket con `npm run setup:storage`.
+
+Il webhook è una rotta pubblica: l'unica autenticazione è la firma Svix del payload. Senza `RESEND_WEBHOOK_SECRET` l'endpoint rifiuta tutto.
 
 ## Deployment
 

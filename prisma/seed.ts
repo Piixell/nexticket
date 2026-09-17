@@ -4,6 +4,35 @@ import bcrypt from 'bcryptjs';
 async function main() {
     console.log('Inizio seeding del database (Conversione da Supabase a Prisma)...');
 
+    await Promise.all([
+        prisma.developmentCategory.upsert({
+            where: { slug: 'bug' },
+            update: {},
+            create: { slug: 'bug', name: 'Bug', color: '#ef4444', sortOrder: 10 },
+        }),
+        prisma.developmentCategory.upsert({
+            where: { slug: 'feature' },
+            update: {},
+            create: { slug: 'feature', name: 'Nuova funzionalità', color: '#3b82f6', sortOrder: 20 },
+        }),
+        prisma.developmentCategory.upsert({
+            where: { slug: 'improvement' },
+            update: {},
+            create: { slug: 'improvement', name: 'Miglioria', color: '#10b981', sortOrder: 30 },
+        }),
+        prisma.developmentCategory.upsert({
+            where: { slug: 'technical-debt' },
+            update: {},
+            create: { slug: 'technical-debt', name: 'Debito tecnico', color: '#f59e0b', sortOrder: 40 },
+        }),
+        prisma.developmentCategory.upsert({
+            where: { slug: 'spike' },
+            update: {},
+            create: { slug: 'spike', name: 'Ricerca / Spike', color: '#8b5cf6', sortOrder: 50 },
+        }),
+    ]);
+    console.log('✅ Categorie di sviluppo disponibili');
+
     // 1. App Settings Default
     const existingSettings = await prisma.appSettings.findFirst();
     if (!existingSettings) {

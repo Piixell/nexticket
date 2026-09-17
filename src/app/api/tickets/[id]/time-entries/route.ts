@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { getTicketTimeEntries, createTicketTimeEntry, getTimeEntrySummaryByOperator } from '@/lib/dal/ticket-time-entries';
+import { canAccessTicket, isInternalRole } from '@/lib/authz';
 
 export async function GET(
     request: NextRequest,
@@ -13,6 +14,9 @@ export async function GET(
         }
 
         const { id } = await params;
+        if (!(await canAccessTicket(id, session.user))) {
+            return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        }
         const { searchParams } = new URL(request.url);
         const summary = searchParams.get('summary') === 'true';
 
@@ -43,11 +47,17 @@ export async function POST(
         }
 
         const { id } = await params;
+        if (!(await canAccessTicket(id, session.user))) {
+            return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        }
         const body = await request.json();
 
         const entry = await createTicketTimeEntry({
             ticketId: id,
-            userId: body.userId || session.user.id,
+            userId:
+                isInternalRole(session.user.role) && body.userId
+                    ? body.userId
+                    : session.user.id,
             startTime: body.startTime,
             endTime: body.endTime,
             hours: body.hours,

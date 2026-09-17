@@ -15,12 +15,16 @@ const transporter = nodemailer.createTransport({
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://nexticket.vercel.app';
 const SMTP_FROM = process.env.SMTP_FROM || 'NexTicket <noreply@nexvia.cloud>';
 const RATE_LIMIT_MINUTES = 5;
+/** Indirizzo di assistenza su cui vengono raccolte le risposte. */
+const INBOUND_ADDRESS = process.env.INBOUND_SUPPORT_ADDRESS || '';
 
 interface EmailTemplateData {
     title: string;
     message: string;
     link?: string;
     type: NotificationType;
+    /** Se valorizzato, viene messo in oggetto per agganciare le risposte al ticket. */
+    ticketCode?: string;
 }
 
 const notificationTypeLabels: Record<NotificationType, string> = {
@@ -198,11 +202,18 @@ export async function sendNotificationEmail(
     try {
         const html = getEmailTemplate(data);
 
+        // Il codice ticket in oggetto permette all'ingest di riconoscere le
+        // risposte e trasformarle in commenti invece che in nuovi ticket.
+        const subject = data.ticketCode
+            ? `[NexTicket] [${data.ticketCode}] ${data.title}`
+            : `[NexTicket] ${data.title}`;
+
         await transporter.sendMail({
             from: SMTP_FROM,
             to,
-            subject: `[NexTicket] ${data.title}`,
+            subject,
             html,
+            ...(INBOUND_ADDRESS ? { replyTo: INBOUND_ADDRESS } : {}),
         });
 
         console.log(`Email sent to ${to} for notification type: ${data.type}`);

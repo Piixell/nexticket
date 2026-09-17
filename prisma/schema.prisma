@@ -7,34 +7,34 @@ datasource db {
 }
 
 model Client {
-  id        String     @id @default(uuid())
-  name      String
-  vatNumber String?    @map("vat_number")
-  email     String?
-  phone     String?
-  address   String?
-  website   String?
-  notes     String?
-  isActive  Boolean    @default(true) @map("is_active")
-  createdAt DateTime   @default(now()) @map("created_at")
-  updatedAt DateTime   @updatedAt @map("updated_at")
-  deletedAt DateTime?  @map("deleted_at")
-  commesse         Commessa[]
-  clientProducts   ClientProduct[]
-  clientModules    ClientModule[]
-  profiles         Profile[]
-  tickets          Ticket[]
+  id             String          @id @default(uuid())
+  name           String
+  vatNumber      String?         @map("vat_number")
+  email          String?
+  phone          String?
+  address        String?
+  website        String?
+  notes          String?
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+  deletedAt      DateTime?       @map("deleted_at")
+  commesse       Commessa[]
+  clientProducts ClientProduct[]
+  clientModules  ClientModule[]
+  profiles       Profile[]
+  tickets        Ticket[]
 
   @@map("clients")
 }
 
 model Product {
-  id             String           @id @default(uuid())
+  id             String          @id @default(uuid())
   name           String
   description    String?
-  isActive       Boolean          @default(true) @map("is_active")
-  createdAt      DateTime         @default(now()) @map("created_at")
-  updatedAt      DateTime         @updatedAt @map("updated_at")
+  isActive       Boolean         @default(true) @map("is_active")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
   clientProducts ClientProduct[]
   tickets        Ticket[]
   modules        ProductModule[]
@@ -52,8 +52,9 @@ model ProductModule {
   updatedAt     DateTime       @updatedAt @map("updated_at")
   product       Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
   clientModules ClientModule[]
+  tickets       Ticket[]
 
-@@map("product_modules")
+  @@map("product_modules")
 }
 
 model ClientModule {
@@ -81,42 +82,42 @@ model ClientProduct {
 }
 
 model Profile {
-  id                       String               @id @default(uuid())
-  email                    String               @unique
-  passwordHash             String               @map("password_hash")
-  firstName                String               @map("first_name")
-  lastName                 String               @map("last_name")
-  role                     UserRole             @default(employee)
-  avatarUrl                String?              @map("avatar_url")
+  id                       String                   @id @default(uuid())
+  email                    String                   @unique
+  passwordHash             String                   @map("password_hash")
+  firstName                String                   @map("first_name")
+  lastName                 String                   @map("last_name")
+  role                     UserRole                 @default(employee)
+  avatarUrl                String?                  @map("avatar_url")
   phone                    String?
   mobile                   String?
   position                 String?
   department               String?
-  isActive                 Boolean              @default(true) @map("is_active")
-  teamId                   String?              @map("team_id")
-  clientId                 String?              @map("client_id")
-  createdAt                DateTime             @default(now()) @map("created_at")
-  updatedAt                DateTime             @updatedAt @map("updated_at")
-  deletedAt                DateTime?            @map("deleted_at")
-  privacyConsentAcceptedAt DateTime?            @map("privacy_consent_accepted_at")
-  privacyPolicyVersion     String?              @map("privacy_policy_version")
+  isActive                 Boolean                  @default(true) @map("is_active")
+  teamId                   String?                  @map("team_id")
+  clientId                 String?                  @map("client_id")
+  createdAt                DateTime                 @default(now()) @map("created_at")
+  updatedAt                DateTime                 @updatedAt @map("updated_at")
+  deletedAt                DateTime?                @map("deleted_at")
+  privacyConsentAcceptedAt DateTime?                @map("privacy_consent_accepted_at")
+  privacyPolicyVersion     String?                  @map("privacy_policy_version")
   activityLogs             ActivityLog[]
   commessaAssignments      CommessaAssignment[]
   kanbanCards              KanbanCard[]
-  approvedLeaves           LeaveRequest[]       @relation("LeaveApprover")
-  leaveRequests            LeaveRequest[]       @relation("LeaveRequestor")
+  approvedLeaves           LeaveRequest[]           @relation("LeaveApprover")
+  leaveRequests            LeaveRequest[]           @relation("LeaveRequestor")
   notifications            Notification[]
   notificationPreferences  NotificationPreference[]
-  client                   Client?              @relation(fields: [clientId], references: [id])
-  team                     Team?                @relation("TeamMembers", fields: [teamId], references: [id])
-  managedTeams             Team[]               @relation("TeamManager")
+  client                   Client?                  @relation(fields: [clientId], references: [id])
+  team                     Team?                    @relation("TeamMembers", fields: [teamId], references: [id])
+  managedTeams             Team[]                   @relation("TeamManager")
   ticketAttachments        TicketAttachment[]
   ticketComments           TicketComment[]
   ticketTimeEntries        TicketTimeEntry[]
-  assignedTickets          Ticket[]             @relation("TicketAssignee")
-  createdTickets           Ticket[]             @relation("TicketCreator")
-  approvedTimesheets       TimesheetEntry[]     @relation("TimesheetApprover")
-  timesheetEntries         TimesheetEntry[]     @relation("TimesheetUser")
+  assignedTickets          Ticket[]                 @relation("TicketAssignee")
+  createdTickets           Ticket[]                 @relation("TicketCreator")
+  approvedTimesheets       TimesheetEntry[]         @relation("TimesheetApprover")
+  timesheetEntries         TimesheetEntry[]         @relation("TimesheetUser")
 
   @@map("profiles")
 }
@@ -181,36 +182,63 @@ model CommessaAssignment {
 }
 
 model Ticket {
-  id               String             @id @default(uuid())
-  code             String             @unique
-  title            String
-  description      String?
-  status           TicketStatus       @default(open)
-  priority         TicketPriority     @default(medium)
-  estimatedHours   Decimal?           @map("estimated_hours") @db.Decimal(8, 2)
-  actualHours      Decimal            @default(0) @map("actual_hours") @db.Decimal(8, 2)
-  dueDate          DateTime?          @map("due_date") @db.Date
-  tags             String[]           @default([])
-  commessaId       String?            @map("commessa_id")
-  assigneeId       String?            @map("assignee_id")
-  creatorId        String             @map("creator_id")
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        DateTime           @updatedAt @map("updated_at")
-  deletedAt        DateTime?          @map("deleted_at")
-  clientId         String?            @map("client_id")
-  productId        String?            @map("product_id")
-  kanbanCards      KanbanCard[]
-  attachments      TicketAttachment[]
-  comments         TicketComment[]
-  timeEntries      TicketTimeEntry[]
-  assignee         Profile?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
-  client           Client?            @relation(fields: [clientId], references: [id])
-  product          Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
-  commessa         Commessa?          @relation(fields: [commessaId], references: [id], onDelete: Cascade)
-  creator          Profile            @relation("TicketCreator", fields: [creatorId], references: [id], onDelete: Cascade)
-  timesheetEntries TimesheetEntry[]
+  id                    String               @id @default(uuid())
+  code                  String               @unique
+  title                 String
+  description           String?
+  status                TicketStatus         @default(open)
+  priority              TicketPriority       @default(medium)
+  estimatedHours        Decimal?             @map("estimated_hours") @db.Decimal(8, 2)
+  actualHours           Decimal              @default(0) @map("actual_hours") @db.Decimal(8, 2)
+  dueDate               DateTime?            @map("due_date") @db.Date
+  tags                  String[]             @default([])
+  commessaId            String?              @map("commessa_id")
+  assigneeId            String?              @map("assignee_id")
+  creatorId             String               @map("creator_id")
+  createdAt             DateTime             @default(now()) @map("created_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
+  deletedAt             DateTime?            @map("deleted_at")
+  clientId              String?              @map("client_id")
+  productId             String?              @map("product_id")
+  source                TicketSource         @default(web)
+  senderEmail           String?              @map("sender_email")
+  senderName            String?              @map("sender_name")
+  type                  TicketType           @default(support)
+  developmentCategoryId String?              @map("development_category_id")
+  productModuleId       String?              @map("product_module_id")
+  inboundEmails         InboundEmail[]
+  kanbanCards           KanbanCard[]
+  attachments           TicketAttachment[]
+  comments              TicketComment[]
+  timeEntries           TicketTimeEntry[]
+  assignee              Profile?             @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  client                Client?              @relation(fields: [clientId], references: [id])
+  product               Product?             @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productModule         ProductModule?       @relation(fields: [productModuleId], references: [id], onDelete: SetNull)
+  developmentCategory   DevelopmentCategory? @relation(fields: [developmentCategoryId], references: [id], onDelete: SetNull)
+  commessa              Commessa?            @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  creator               Profile              @relation("TicketCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+  timesheetEntries      TimesheetEntry[]
 
+  @@index([type, status])
+  @@index([type, assigneeId])
+  @@index([productId, productModuleId])
+  @@index([developmentCategoryId])
   @@map("tickets")
+}
+
+model DevelopmentCategory {
+  id        String   @id @default(uuid())
+  slug      String   @unique
+  name      String
+  color     String
+  sortOrder Int      @default(0) @map("sort_order")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  tickets   Ticket[]
+
+  @@map("development_categories")
 }
 
 model TicketComment {
@@ -401,6 +429,27 @@ model TicketTimeEntry {
   @@map("ticket_time_entries")
 }
 
+model InboundEmail {
+  id              String             @id @default(uuid())
+  provider        String             @default("resend")
+  providerEventId String?            @unique @map("provider_event_id")
+  messageId       String             @unique @map("message_id")
+  fromEmail       String             @map("from_email")
+  fromName        String?            @map("from_name")
+  toEmail         String?            @map("to_email")
+  subject         String?
+  status          InboundEmailStatus @default(processing)
+  reason          String?
+  ticketId        String?            @map("ticket_id")
+  commentId       String?            @map("comment_id")
+  receivedAt      DateTime           @default(now()) @map("received_at")
+  processedAt     DateTime?          @map("processed_at")
+  ticket          Ticket?            @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId])
+  @@map("inbound_emails")
+}
+
 model AppSettings {
   id                     String   @id @default(uuid())
   companyName            String   @default("NexTicket Srl") @map("company_name")
@@ -451,6 +500,13 @@ enum TicketStatus {
   in_progress
   waiting
   closed
+  backlog
+  ready
+  review
+  testing
+  blocked
+  done
+  cancelled
 }
 
 enum TicketPriority {
@@ -482,4 +538,22 @@ enum NotificationType {
   budget_warning
   deadline_approaching
   comment_added
+}
+
+enum TicketSource {
+  web
+  email
+}
+
+enum TicketType {
+  support
+  development
+}
+
+enum InboundEmailStatus {
+  processing
+  ticket_created
+  comment_added
+  skipped
+  failed
 }

@@ -1,6 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { updateTicketTimeEntry, deleteTicketTimeEntry } from '@/lib/dal/ticket-time-entries';
+import { canAccessTicket } from '@/lib/authz';
+import { prisma } from '@/lib/prisma';
+
+async function entryBelongsToTicket(entryId: string, ticketId: string): Promise<boolean> {
+    const entry = await prisma.ticketTimeEntry.findFirst({
+        where: { id: entryId, ticketId },
+        select: { id: true },
+    });
+    return Boolean(entry);
+}
 
 export async function PATCH(
     request: NextRequest,
@@ -12,7 +22,13 @@ export async function PATCH(
             return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         }
 
-        const { entryId } = await params;
+        const { id, entryId } = await params;
+        if (
+            !(await canAccessTicket(id, session.user)) ||
+            !(await entryBelongsToTicket(entryId, id))
+        ) {
+            return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        }
         const body = await request.json();
 
         const entry = await updateTicketTimeEntry(entryId, {
@@ -44,7 +60,13 @@ export async function DELETE(
             return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         }
 
-        const { entryId } = await params;
+        const { id, entryId } = await params;
+        if (
+            !(await canAccessTicket(id, session.user)) ||
+            !(await entryBelongsToTicket(entryId, id))
+        ) {
+            return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        }
         await deleteTicketTimeEntry(entryId);
 
         return NextResponse.json({ success: true });

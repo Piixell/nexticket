@@ -1,13 +1,32 @@
 import { prisma } from '@/lib/prisma';
 import { createNotificationSafe } from '@/lib/dal/notifications';
-import type { TicketStatus, TicketPriority } from '@prisma/client';
+import type {
+    TicketStatus,
+    TicketPriority,
+    TicketSource,
+    TicketType,
+    Prisma,
+} from '@prisma/client';
+
+export type AppTicketStatus =
+    | 'open'
+    | 'in_progress'
+    | 'waiting'
+    | 'closed'
+    | 'backlog'
+    | 'ready'
+    | 'review'
+    | 'testing'
+    | 'blocked'
+    | 'done'
+    | 'cancelled';
 
 export interface AppTicket {
     id: string;
     code: string;
     title: string;
     description: string | null;
-    status: 'open' | 'in_progress' | 'waiting' | 'closed';
+    status: AppTicketStatus;
     priority: 'low' | 'medium' | 'high' | 'critical';
     estimatedHours: number | null;
     actualHours: number;
@@ -28,6 +47,18 @@ export interface AppTicket {
     clientName?: string;
     productId: string | null;
     productName?: string;
+    source: 'web' | 'email';
+    senderEmail: string | null;
+    senderName: string | null;
+    type: 'support' | 'development';
+    developmentCategoryId: string | null;
+    developmentCategoryName?: string;
+    developmentCategoryColor?: string;
+    productModuleId: string | null;
+    productModuleCode?: string;
+    productModuleDescription?: string;
+    commentCount: number;
+    attachmentCount: number;
 }
 
 export interface AppTicketComment {
@@ -45,11 +76,16 @@ const ticketInclude = {
     commessa: { select: { code: true, name: true } },
     client: { select: { id: true, name: true } },
     product: { select: { id: true, name: true } },
+    productModule: { select: { id: true, code: true, description: true } },
+    developmentCategory: { select: { id: true, name: true, color: true } },
     assignee: { select: { id: true, firstName: true, lastName: true } },
     creator: { select: { id: true, firstName: true, lastName: true } },
+    _count: { select: { comments: true, attachments: true } },
 } as const;
 
-function mapTicketRow(r: any): AppTicket {
+type TicketRow = Prisma.TicketGetPayload<{ include: typeof ticketInclude }>;
+
+function mapTicketRow(r: TicketRow): AppTicket {
     return {
         id: r.id,
         code: r.code,
@@ -76,11 +112,63 @@ function mapTicketRow(r: any): AppTicket {
         clientName: r.client?.name,
         productId: r.productId,
         productName: r.product?.name,
+        source: (r.source ?? 'web') as AppTicket['source'],
+        senderEmail: r.senderEmail ?? null,
+        senderName: r.senderName ?? null,
+        type: (r.type ?? 'support') as AppTicket['type'],
+        developmentCategoryId: r.developmentCategoryId ?? null,
+        developmentCategoryName: r.developmentCategory?.name,
+        developmentCategoryColor: r.developmentCategory?.color,
+        productModuleId: r.productModuleId ?? null,
+        productModuleCode: r.productModule?.code,
+        productModuleDescription: r.productModule?.description,
+        commentCount: r._count?.comments ?? 0,
+        attachmentCount: r._count?.attachments ?? 0,
     };
 }
 
-export async function getTickets(): Promise<AppTicket[]> {
+const SUPPORT_STATUSES = new Set<AppTicketStatus>([
+    'open',
+    'in_progress',
+    'waiting',
+    'closed',
+]);
+const DEVELOPMENT_STATUSES = new Set<AppTicketStatus>([
+    'backlog',
+    'ready',
+    'in_progress',
+    'review',
+    'testing',
+    'blocked',
+    'done',
+    'cancelled',
+]);
+
+function assertValidStatus(type: AppTicket['type'], status: AppTicketStatus): void {
+    const allowed = type === 'development' ? DEVELOPMENT_STATUSES : SUPPORT_STATUSES;
+    if (!allowed.has(status)) {
+        throw new Error('Stato non valido per questa tipologia di ticket');
+    }
+}
+
+function ticketLink(ticket: { id: string; type?: TicketType }): string {
+    return ticket.type === 'development'
+        ? `/sviluppo/${ticket.id}`
+        : `/tickets/${ticket.id}`;
+}
+
+export interface TicketFilters {
+    type?: AppTicket['type'];
+    clientId?: string;
+}
+
+export async function getTickets(filters: TicketFilters = {}): Promise<AppTicket[]> {
     const tickets = await prisma.ticket.findMany({
+        where: {
+            deletedAt: null,
+            ...(filters.type ? { type: filters.type as TicketType } : {}),
+            ...(filters.clientId ? { clientId: filters.clientId } : {}),
+        },
         orderBy: { updatedAt: 'desc' },
         include: ticketInclude,
     });
@@ -96,6 +184,8 @@ export async function getTicketsForClient(clientId: string): Promise<AppTicket[]
 
     const tickets = await prisma.ticket.findMany({
         where: {
+            type: 'support',
+            deletedAt: null,
             OR: [
                 { clientId },
                 commessaIds.length > 0 ? { commessaId: { in: commessaIds } } : {}
@@ -138,7 +228,7 @@ export async function createTicketComment(
     ticketId: string,
     authorId: string,
     content: string
-): Promise<void> {
+): Promise<string> {
     const comment = await prisma.ticketComment.create({
         data: { ticketId, authorId, content },
     });
@@ -151,7 +241,9 @@ export async function createTicketComment(
 
     if (ticket && author) {
         let authName = `${author.firstName || ''} ${author.lastName || ''}`.trim() || 'Un utente';
-        if (author.role === 'client') authName = `Il Cliente ${authName}`;
+        if (author.role === 'client' || author.role === 'client_admin') {
+            authName = `Il Cliente ${authName}`;
+        }
 
         const message = `${authName} ha risposto: ${content.substring(0, 100)}${content.length > 100 ? '...' : ''}`;
         const metadata = { ticket_id: ticket.id, ticket_code: ticket.code, comment_id: comment.id, author_id: authorId };
@@ -162,8 +254,8 @@ export async function createTicketComment(
                 type: 'comment_added',
                 title: `Nuovo commento su ${ticket.code}`,
                 message,
-                link: `/tickets/${ticket.id}`,
-                metadata,
+                link: ticketLink(ticket),
+                metadata: { ...metadata, ticket_type: ticket.type },
             });
         }
 
@@ -173,11 +265,13 @@ export async function createTicketComment(
                 type: 'comment_added',
                 title: `Nuovo commento su ${ticket.code}`,
                 message,
-                link: `/tickets/${ticket.id}`,
-                metadata,
+                link: ticketLink(ticket),
+                metadata: { ...metadata, ticket_type: ticket.type },
             });
         }
     }
+
+    return comment.id;
 }
 
 export async function updateTicketStatus(
@@ -187,6 +281,7 @@ export async function updateTicketStatus(
 ): Promise<void> {
     const old = await prisma.ticket.findUnique({ where: { id: ticketId } });
     if (!old || old.status === status) return;
+    assertValidStatus(old.type, status);
 
     await prisma.ticket.update({
         where: { id: ticketId },
@@ -198,7 +293,19 @@ export async function updateTicketStatus(
         const updater = await prisma.profile.findUnique({ where: { id: updaterId } });
         const updaterName = updater ? `${updater.firstName || ''} ${updater.lastName || ''}`.trim() || 'Qualcuno' : 'Qualcuno';
         
-        const lbl: Record<string, string> = { open: 'Aperto', in_progress: 'In Lavorazione', waiting: 'In Attesa', closed: 'Chiuso' };
+        const lbl: Record<string, string> = {
+            open: 'Aperto',
+            in_progress: 'In sviluppo',
+            waiting: 'In attesa',
+            closed: 'Chiuso',
+            backlog: 'Backlog',
+            ready: 'Pronto',
+            review: 'Revisione',
+            testing: 'Test',
+            blocked: 'Bloccato',
+            done: 'Completato',
+            cancelled: 'Annullato',
+        };
         const oldLbl = lbl[old.status] || old.status;
         const newLbl = lbl[status] || status;
         
@@ -207,12 +314,22 @@ export async function updateTicketStatus(
 
         if (old.assigneeId && old.assigneeId !== updaterId) {
             await createNotificationSafe({
-                userId: old.assigneeId, type: 'ticket_updated', title: `Stato aggiornato: ${old.code}`, message, link: `/tickets/${old.id}`, metadata
+                userId: old.assigneeId,
+                type: 'ticket_updated',
+                title: `Stato aggiornato: ${old.code}`,
+                message,
+                link: ticketLink(old),
+                metadata: { ...metadata, ticket_type: old.type },
             });
         }
         if (old.creatorId && old.creatorId !== updaterId && old.creatorId !== old.assigneeId) {
             await createNotificationSafe({
-                userId: old.creatorId, type: 'ticket_updated', title: `Stato aggiornato: ${old.code}`, message, link: `/tickets/${old.id}`, metadata
+                userId: old.creatorId,
+                type: 'ticket_updated',
+                title: `Stato aggiornato: ${old.code}`,
+                message,
+                link: ticketLink(old),
+                metadata: { ...metadata, ticket_type: old.type },
             });
         }
     }
@@ -233,44 +350,106 @@ export interface TicketInput {
     creatorId: string;
     clientId?: string | null;
     productId?: string | null;
+    source?: AppTicket['source'];
+    senderEmail?: string | null;
+    senderName?: string | null;
+    type?: AppTicket['type'];
+    developmentCategoryId?: string | null;
+    productModuleId?: string | null;
 }
 
-async function getNextTicketCode(): Promise<string> {
-    const last = await prisma.ticket.findFirst({
-        where: { code: { startsWith: 'TKT-' } },
-        orderBy: { code: 'desc' },
-        select: { code: true },
-    });
-    let seq = 1;
-    if (last) {
-        const parts = last.code.split('-');
-        seq = parseInt(parts[1] ?? '0', 10) + 1;
-    }
-    return `TKT-${String(seq).padStart(3, '0')}`;
+/**
+ * Progressivo numerico del codice ticket.
+ *
+ * L'ordinamento va fatto sul valore numerico, non sulla stringa: in ordine
+ * lessicografico 'TKT-999' risulta maggiore di 'TKT-1000' e il progressivo
+ * resterebbe bloccato oltre il 999esimo ticket.
+ */
+async function getNextTicketSeq(type: AppTicket['type']): Promise<number> {
+    const prefix = type === 'development' ? 'DEV-' : 'TKT-';
+    const rows = await prisma.$queryRaw<{ max_seq: bigint | number | null }[]>`
+        SELECT MAX(CAST(SUBSTRING(code FROM 5) AS INTEGER)) AS max_seq
+        FROM tickets
+        WHERE code LIKE ${`${prefix}%`}
+          AND SUBSTRING(code FROM 5) ~ '^[0-9]+$'
+    `;
+    const max = rows[0]?.max_seq;
+    return (max === null || max === undefined ? 0 : Number(max)) + 1;
 }
+
+function formatTicketCode(seq: number, type: AppTicket['type']): string {
+    const prefix = type === 'development' ? 'DEV' : 'TKT';
+    return `${prefix}-${String(seq).padStart(type === 'development' ? 4 : 3, '0')}`;
+}
+
+const CODE_MAX_ATTEMPTS = 5;
 
 export async function createTicket(input: TicketInput): Promise<AppTicket> {
-    const code = await getNextTicketCode();
-    const ticket = await prisma.ticket.create({
-        data: {
-            code,
-            title: input.title,
-            description: input.description ?? null,
-            status: (input.status ?? 'open') as TicketStatus,
-            priority: (input.priority ?? 'medium') as TicketPriority,
-            estimatedHours: input.estimatedHours ?? null,
-            actualHours: 0,
-            dueDate: input.dueDate ? new Date(input.dueDate) : null,
-            tags: input.tags ?? [],
-            commessaId: input.commessaId || null,
-            assigneeId: input.assigneeId || null,
-            creatorId: input.creatorId,
-            clientId: input.clientId || null,
-            productId: input.productId || null,
-        },
-        include: ticketInclude,
-    });
-    return mapTicketRow(ticket);
+    const type = input.type ?? 'support';
+    if (!input.title.trim()) throw new Error('Il titolo è obbligatorio');
+    if (type === 'development') {
+        if (!input.productId) throw new Error('Il prodotto è obbligatorio');
+        if (!input.developmentCategoryId) {
+            throw new Error('La categoria di sviluppo è obbligatoria');
+        }
+        if (input.productModuleId) {
+            const productModule = await prisma.productModule.findFirst({
+                where: { id: input.productModuleId, productId: input.productId },
+                select: { id: true },
+            });
+            if (!productModule) throw new Error('Il modulo non appartiene al prodotto selezionato');
+        }
+    }
+    const status = input.status ?? (type === 'development' ? 'backlog' : 'open');
+    assertValidStatus(type, status);
+
+    const data = {
+        title: input.title.trim(),
+        description: input.description ?? null,
+        status: status as TicketStatus,
+        priority: (input.priority ?? 'medium') as TicketPriority,
+        estimatedHours: input.estimatedHours ?? null,
+        actualHours: 0,
+        dueDate: input.dueDate ? new Date(input.dueDate) : null,
+        tags: input.tags ?? [],
+        commessaId: input.commessaId || null,
+        assigneeId: input.assigneeId || null,
+        creatorId: input.creatorId,
+        clientId: input.clientId || null,
+        productId: input.productId || null,
+        source: (input.source ?? 'web') as TicketSource,
+        senderEmail: input.senderEmail ?? null,
+        senderName: input.senderName ?? null,
+        type: type as TicketType,
+        developmentCategoryId: input.developmentCategoryId || null,
+        productModuleId: input.productModuleId || null,
+    };
+
+    // `code` ha un vincolo unique: due creazioni concorrenti (es. due email in
+    // arrivo insieme) calcolano lo stesso progressivo. Si ritenta rileggendo
+    // il massimo dal database a ogni tentativo.
+    for (let attempt = 0; attempt < CODE_MAX_ATTEMPTS; attempt++) {
+        const seq = await getNextTicketSeq(type);
+        try {
+            const ticket = await prisma.ticket.create({
+                data: { ...data, code: formatTicketCode(seq, type) },
+                include: ticketInclude,
+            });
+            return mapTicketRow(ticket);
+        } catch (error) {
+            const errCode = (error as { code?: string })?.code;
+            const target = (error as { meta?: { target?: unknown } })?.meta?.target;
+            const isCodeConflict =
+                errCode === 'P2002' &&
+                (Array.isArray(target)
+                    ? target.includes('code')
+                    : String(target ?? '').includes('code'));
+
+            if (!isCodeConflict) throw error;
+        }
+    }
+
+    throw new Error('Impossibile generare un codice ticket univoco dopo più tentativi');
 }
 
 export async function updateTicket(id: string, input: Partial<TicketInput>, updaterId?: string): Promise<AppTicket> {
@@ -280,7 +459,10 @@ export async function updateTicket(id: string, input: Partial<TicketInput>, upda
     const data: Record<string, unknown> = {};
     if (input.title !== undefined) data.title = input.title;
     if (input.description !== undefined) data.description = input.description;
-    if (input.status !== undefined) data.status = input.status as TicketStatus;
+    if (input.status !== undefined) {
+        assertValidStatus(old.type, input.status);
+        data.status = input.status as TicketStatus;
+    }
     if (input.priority !== undefined) data.priority = input.priority as TicketPriority;
     if (input.estimatedHours !== undefined) data.estimatedHours = input.estimatedHours;
     if (input.dueDate !== undefined) data.dueDate = input.dueDate ? new Date(input.dueDate) : null;
@@ -289,6 +471,22 @@ export async function updateTicket(id: string, input: Partial<TicketInput>, upda
     if (input.assigneeId !== undefined) data.assigneeId = input.assigneeId || null;
     if (input.clientId !== undefined) data.clientId = input.clientId || null;
     if (input.productId !== undefined) data.productId = input.productId || null;
+    if (input.developmentCategoryId !== undefined) {
+        data.developmentCategoryId = input.developmentCategoryId || null;
+    }
+    if (input.productModuleId !== undefined) {
+        if (input.productModuleId) {
+            const productId = input.productId ?? old.productId;
+            const productModule = await prisma.productModule.findFirst({
+                where: { id: input.productModuleId, productId: productId ?? undefined },
+                select: { id: true },
+            });
+            if (!productModule || !productId) {
+                throw new Error('Il modulo non appartiene al prodotto selezionato');
+            }
+        }
+        data.productModuleId = input.productModuleId || null;
+    }
 
     const ticket = await prisma.ticket.update({
         where: { id },
@@ -306,8 +504,13 @@ export async function updateTicket(id: string, input: Partial<TicketInput>, upda
                 type: 'ticket_updated',
                 title: `Ticket assegnato: ${old.code}`,
                 message: `${updaterName} ti ha assegnato il ticket ${old.code}`,
-                link: `/tickets/${old.id}`,
-                metadata: { ticket_id: old.id, ticket_code: old.code, assigned_by: updaterId }
+                link: ticketLink(old),
+                metadata: {
+                    ticket_id: old.id,
+                    ticket_code: old.code,
+                    ticket_type: old.type,
+                    assigned_by: updaterId,
+                }
             });
         }
     }

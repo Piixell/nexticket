@@ -59,6 +59,27 @@ npx prisma studio       # DB GUI
 - `components.json` declares `rsc: true` — server components by default.
 - Custom CSS utilities: `.glass`, `.animate-fade-in`, `.animate-slide-in`, `.shimmer`, `.animate-wiggle`, `.kanban-card-dragging`.
 
+## Ingestione email → ticket
+
+- Indirizzo pubblico: `support@nexvia.cloud` (casella Arsys) che **inoltra** a `support@ticket.nexvia.cloud`, il cui MX punta a Resend. Il MX di root resta su Arsys: non va toccato.
+- Webhook: `src/app/api/inbound/resend/route.ts`. **Rotta pubblica**, esclusa dal matcher del middleware. L'unica autenticazione è la firma Svix verificata in `src/lib/inbound/svix.ts`.
+- Pipeline in `src/lib/inbound/`:
+  - `types.ts` — `NormalizedInboundEmail`, il contratto provider-agnostico.
+  - `resend.ts` — adapter: il webhook porta solo metadati, corpo e allegati si scaricano da `/emails/receiving/{id}`.
+  - `process.ts` — logica: idempotenza, filtri anti-loop, risoluzione mittente, threading, creazione ticket/commento.
+  - `text.ts` — pulizia HTML, taglio delle citazioni, estrazione `TKT-###`.
+  - `bot.ts` — profilo di sistema (`isActive: false`) usato come `creatorId` per i mittenti non censiti.
+- **Idempotenza**: tabella `inbound_emails`, unique su `message_id`. Righe `failed` o `processing` stantie vengono riprocessate.
+- **Threading**: `[TKT-###]` in oggetto oppure `In-Reply-To`/`References` → commento invece di nuovo ticket. Le notifiche in uscita mettono il codice in oggetto proprio per questo.
+- Cambiare provider = scrivere un nuovo adapter che produce `NormalizedInboundEmail`. `process.ts` non va toccato.
+
+## Storage allegati
+
+- **Supabase Storage**, bucket privato `ticket-attachments` (`src/lib/storage.ts`). Creazione: `npm run setup:storage`.
+- Il download passa da signed URL a 1 ora esposte come `AppTicketAttachment.url`. Il campo `filePath` è la chiave di storage.
+- I file storici con `filePath` che inizia per `/uploads/` sono legacy su filesystem: `url` li restituisce invariati.
+- **Non scrivere allegati su `public/`**: il filesystem di Vercel è di sola lettura ed effimero.
+
 ## Supabase
 
 - Used **only for Realtime** (WebSocket notifications). The database is NOT Supabase — it's Prisma + PostgreSQL.

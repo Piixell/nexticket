@@ -55,6 +55,7 @@ import {
     File as FileIcon,
     Image as ImageIcon,
     Edit3,
+    Mail,
 } from 'lucide-react';
 import {
     getTicketById,
@@ -87,6 +88,13 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
     in_progress: { label: 'In Corso', color: 'text-amber-600', bgColor: 'bg-amber-500/10 border-amber-200', icon: PlayCircle, gradient: 'from-amber-500 to-amber-600' },
     waiting: { label: 'In Attesa', color: 'text-purple-600', bgColor: 'bg-purple-500/10 border-purple-200', icon: PauseCircle, gradient: 'from-purple-500 to-purple-600' },
     closed: { label: 'Chiuso', color: 'text-emerald-600', bgColor: 'bg-emerald-500/10 border-emerald-200', icon: CheckCircle2, gradient: 'from-emerald-500 to-emerald-600' },
+    backlog: { label: 'Backlog', color: 'text-slate-600', bgColor: 'bg-slate-500/10 border-slate-200', icon: PauseCircle, gradient: 'from-slate-500 to-slate-600' },
+    ready: { label: 'Pronto', color: 'text-blue-600', bgColor: 'bg-blue-500/10 border-blue-200', icon: AlertCircle, gradient: 'from-blue-500 to-blue-600' },
+    review: { label: 'Revisione', color: 'text-violet-600', bgColor: 'bg-violet-500/10 border-violet-200', icon: PauseCircle, gradient: 'from-violet-500 to-violet-600' },
+    testing: { label: 'Test', color: 'text-cyan-600', bgColor: 'bg-cyan-500/10 border-cyan-200', icon: PlayCircle, gradient: 'from-cyan-500 to-cyan-600' },
+    blocked: { label: 'Bloccato', color: 'text-red-600', bgColor: 'bg-red-500/10 border-red-200', icon: AlertCircle, gradient: 'from-red-500 to-red-600' },
+    done: { label: 'Completato', color: 'text-emerald-600', bgColor: 'bg-emerald-500/10 border-emerald-200', icon: CheckCircle2, gradient: 'from-emerald-500 to-emerald-600' },
+    cancelled: { label: 'Annullato', color: 'text-zinc-600', bgColor: 'bg-zinc-500/10 border-zinc-200', icon: PauseCircle, gradient: 'from-zinc-500 to-zinc-600' },
 };
 
 const priorityConfig: Record<string, { label: string; color: string; dot: string }> = {
@@ -145,10 +153,12 @@ export default function TicketDetailPage() {
 
     const isOperator = user?.role !== 'client' && user?.role !== 'client_admin';
     const canEdit = isOperator && (
-        user?.role === 'admin' || user?.role === 'manager' ||
+        ticket?.type === 'development' || user?.role === 'admin' || user?.role === 'manager' ||
         user?.id === ticket?.assigneeId || user?.id === ticket?.creatorId
     );
-    const canDelete = user?.role === 'admin';
+    const canDelete =
+        user?.role === 'admin' ||
+        (ticket?.type === 'development' && user?.role === 'manager');
 
     const loadData = useCallback(async () => {
         try {
@@ -271,7 +281,7 @@ export default function TicketDetailPage() {
         if (!ticket) return;
         try {
             await deleteTicket(ticket.id);
-            router.push('/tickets');
+            router.push(ticket.type === 'development' ? '/sviluppo' : '/tickets');
         } catch (err) {
             console.error('Error deleting ticket:', err);
         }
@@ -370,7 +380,7 @@ export default function TicketDetailPage() {
                                 variant="outline"
                                 size="icon"
                                 className="h-7 w-7 flex-shrink-0 mt-0.5"
-                                onClick={() => router.push('/tickets')}
+                                onClick={() => router.push(ticket.type === 'development' ? '/sviluppo' : '/tickets')}
                             >
                                 <ArrowLeft className="h-3 w-3" />
                             </Button>
@@ -418,10 +428,25 @@ export default function TicketDetailPage() {
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="open">Aperto</SelectItem>
-                                        <SelectItem value="in_progress">In Corso</SelectItem>
-                                        <SelectItem value="waiting">In Attesa</SelectItem>
-                                        <SelectItem value="closed">Chiuso</SelectItem>
+                                        {ticket.type === 'development' ? (
+                                            <>
+                                                <SelectItem value="backlog">Backlog</SelectItem>
+                                                <SelectItem value="ready">Pronto</SelectItem>
+                                                <SelectItem value="in_progress">In sviluppo</SelectItem>
+                                                <SelectItem value="review">Revisione</SelectItem>
+                                                <SelectItem value="testing">Test</SelectItem>
+                                                <SelectItem value="blocked">Bloccato</SelectItem>
+                                                <SelectItem value="done">Completato</SelectItem>
+                                                <SelectItem value="cancelled">Annullato</SelectItem>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <SelectItem value="open">Aperto</SelectItem>
+                                                <SelectItem value="in_progress">In Corso</SelectItem>
+                                                <SelectItem value="waiting">In Attesa</SelectItem>
+                                                <SelectItem value="closed">Chiuso</SelectItem>
+                                            </>
+                                        )}
                                     </SelectContent>
                                 </Select>
                                 {editMode && (
@@ -469,6 +494,21 @@ export default function TicketDetailPage() {
                                 <span>{ticket.productName || 'Nessun prodotto'}</span>
                             )}
                         </span>
+                        {ticket.type === 'development' && ticket.developmentCategoryName && (
+                            <>
+                                <span className="text-muted-foreground/30">|</span>
+                                <span className="flex items-center gap-1 text-xs">
+                                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: ticket.developmentCategoryColor }} />
+                                    {ticket.developmentCategoryName}
+                                </span>
+                            </>
+                        )}
+                        {ticket.type === 'development' && ticket.productModuleCode && (
+                            <>
+                                <span className="text-muted-foreground/30">|</span>
+                                <span className="font-mono text-xs">{ticket.productModuleCode}</span>
+                            </>
+                        )}
                         <span className="text-muted-foreground/30">|</span>
                         <span className="flex items-center gap-1">
                             <Clock className={cn('h-3 w-3', isOverHours ? 'text-amber-500' : 'text-primary')} />
@@ -493,6 +533,25 @@ export default function TicketDetailPage() {
                             {attachments.length} allegati
                         </span>
                     </div>
+
+                    {/* Ticket aperto da email: mittente non ancora censito */}
+                    {ticket.source === 'email' && ticket.senderEmail && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-xs">
+                            <Mail className="h-3 w-3 text-primary" />
+                            <span className="text-muted-foreground">Ticket ricevuto via email da</span>
+                            <a
+                                href={`mailto:${ticket.senderEmail}`}
+                                className="font-medium text-primary hover:underline"
+                            >
+                                {ticket.senderName ? `${ticket.senderName} <${ticket.senderEmail}>` : ticket.senderEmail}
+                            </a>
+                            {!ticket.clientId && (
+                                <Badge variant="outline" className="h-5 py-0 text-[11px]">
+                                    Cliente non associato
+                                </Badge>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {/* ── Main Layout ── */}
@@ -767,7 +826,7 @@ export default function TicketDetailPage() {
                                                             </div>
                                                             <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                                                                 <Button variant="ghost" size="icon" className="h-6 w-6" asChild>
-                                                                    <a href={att.filePath} download={att.fileName} target="_blank" rel="noreferrer">
+                                                                    <a href={att.url ?? att.filePath} download={att.fileName} target="_blank" rel="noreferrer">
                                                                         <Download className="h-3 w-3" />
                                                                     </a>
                                                                 </Button>
