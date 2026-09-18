@@ -395,8 +395,8 @@ export default function TicketDetailPage() {
 
                 {/* ── Compact Header ── */}
                 <div className="flex flex-col gap-2">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex items-start gap-2 min-w-0">
+                    <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-5">
+                        <div className="flex min-w-0 items-start gap-2">
                             <Button
                                 variant="outline"
                                 size="icon"
@@ -405,7 +405,7 @@ export default function TicketDetailPage() {
                             >
                                 <ArrowLeft className="h-3 w-3" />
                             </Button>
-                            <div className="min-w-0">
+                            <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
                                     <span className="text-sm font-mono text-muted-foreground">{ticket.code}</span>
                                     <Badge variant="secondary" className={`text-xs py-0.5 h-5 ${priority.color}`}>
@@ -428,7 +428,7 @@ export default function TicketDetailPage() {
                                 </div>
                                 {editMode ? (
                                     <Input
-                                        className="-ml-2 h-auto border-0 bg-transparent px-2 py-0.5 text-xl font-semibold shadow-none focus-visible:ring-0 md:text-2xl"
+                                        className="-ml-2 h-auto w-[calc(100%+0.5rem)] border-0 bg-transparent px-2 py-0.5 text-xl font-semibold shadow-none focus-visible:ring-0 md:text-2xl"
                                         value={editForm.title}
                                         onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
                                     />
@@ -443,7 +443,7 @@ export default function TicketDetailPage() {
                         </div>
 
                         {canEdit && (
-                            <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                            <div className="flex flex-wrap items-center gap-1.5 lg:justify-end">
                                 {editMode && (
                                     <>
                                         <Button variant="outline" className="h-8 text-xs px-2.5" onClick={cancelEdit}>
@@ -535,7 +535,10 @@ export default function TicketDetailPage() {
                 {/* ── Main Layout ── */}
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
                     {/* Corpo issue: descrizione, attività e allegati nello stesso flusso */}
-                    <div className="min-w-0 space-y-3 rounded-xl border bg-card px-4 py-2 sm:px-6">
+                    <div
+                        className="min-w-0 space-y-3 rounded-xl border bg-card px-4 py-2 sm:px-6 lg:h-[calc(100dvh-13rem)] lg:min-h-[32rem] lg:max-h-[calc(100dvh-6rem)] lg:resize-y lg:overflow-y-auto lg:[scrollbar-gutter:stable]"
+                        title="Scorri il contenuto o trascina il bordo inferiore per ridimensionarlo"
+                    >
                         <div className="space-y-3">
 
                             {/* Tab: Dettagli */}
@@ -564,66 +567,6 @@ export default function TicketDetailPage() {
                                         )}
                                     </CardContent>
                                 </Card>
-
-                                {isOperator && (
-                                    <Card className="border-0 shadow-none">
-                                        <CardHeader className="border-b px-0 py-3">
-                                            <CardTitle className="text-sm flex items-center gap-1.5">
-                                                <Tag className="h-3.5 w-3.5" />
-                                                Tags
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="px-0 pb-4 pt-4">
-                                            {editMode ? (
-                                                <div className="space-y-1.5">
-                                                    <div className="flex gap-1.5">
-                                                        <Input
-                                                            placeholder="Aggiungi un tag..."
-                                                            value={tagInput}
-                                                            onChange={e => setTagInput(e.target.value)}
-                                                            onKeyDown={e => {
-                                                                if (e.key === 'Enter') {
-                                                                    e.preventDefault();
-                                                                    addEditTag();
-                                                                }
-                                                            }}
-                                                            className="flex-1 h-7 text-xs"
-                                                        />
-                                                        <Button type="button" variant="outline" size="sm" onClick={addEditTag} className="h-7 w-7 p-0">
-                                                            <Plus className="h-3 w-3" />
-                                                        </Button>
-                                                    </div>
-                                                    <div className="flex flex-wrap gap-1">
-                                                        {editTags.map(tag => (
-                                                            <Badge key={tag} variant="secondary" className="text-xs gap-0.5 pr-0.5">
-                                                                {tag}
-                                                                <button
-                                                                    onClick={() => removeEditTag(tag)}
-                                                                    className="ml-0.5 rounded-full hover:bg-destructive/20 p-0.5"
-                                                                >
-                                                                    <X className="h-2 w-2" />
-                                                                </button>
-                                                            </Badge>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            ) : (
-                                                ticket.tags.length > 0 ? (
-                                                    <div className="flex flex-wrap gap-1">
-                                                        {ticket.tags.map(tag => (
-                                                            <Badge key={tag} variant="secondary" className="text-xs">
-                                                                <Tag className="h-2 w-2 mr-0.5" />
-                                                                {tag}
-                                                            </Badge>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-xs text-muted-foreground/50 italic">Nessun tag</p>
-                                                )
-                                            )}
-                                        </CardContent>
-                                    </Card>
-                                )}
                             </div>
 
                             {/* Tab: Commenti */}
@@ -1116,6 +1059,62 @@ export default function TicketDetailPage() {
                                                 ) : (
                                                     <p className="text-xs text-muted-foreground/50 italic">Nessuna commessa</p>
                                                 )
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+
+                                {isOperator && (
+                                    <>
+                                        <Separator />
+                                        <div className="space-y-1.5">
+                                            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tags</p>
+                                            {editMode ? (
+                                                <div className="space-y-1.5">
+                                                    <div className="flex gap-1.5">
+                                                        <Input
+                                                            placeholder="Aggiungi un tag..."
+                                                            value={tagInput}
+                                                            onChange={e => setTagInput(e.target.value)}
+                                                            onKeyDown={e => {
+                                                                if (e.key === 'Enter') {
+                                                                    e.preventDefault();
+                                                                    addEditTag();
+                                                                }
+                                                            }}
+                                                            className="h-7 flex-1 text-xs"
+                                                        />
+                                                        <Button type="button" variant="outline" size="sm" onClick={addEditTag} className="h-7 w-7 shrink-0 p-0">
+                                                            <Plus className="h-3 w-3" />
+                                                        </Button>
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {editTags.map(tag => (
+                                                            <Badge key={tag} variant="secondary" className="gap-0.5 pr-0.5 text-xs">
+                                                                {tag}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeEditTag(tag)}
+                                                                    className="ml-0.5 rounded-full p-0.5 hover:bg-destructive/20"
+                                                                    aria-label={`Rimuovi il tag ${tag}`}
+                                                                >
+                                                                    <X className="h-2 w-2" />
+                                                                </button>
+                                                            </Badge>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            ) : ticket.tags.length > 0 ? (
+                                                <div className="flex flex-wrap gap-1">
+                                                    {ticket.tags.map(tag => (
+                                                        <Badge key={tag} variant="secondary" className="text-xs">
+                                                            <Tag className="mr-0.5 h-2 w-2" />
+                                                            {tag}
+                                                        </Badge>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <p className="text-xs italic text-muted-foreground/50">Nessun tag</p>
                                             )}
                                         </div>
                                     </>
