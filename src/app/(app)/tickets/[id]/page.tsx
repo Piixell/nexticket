@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/topbar';
+import { MarkdownContent, MarkdownEditor } from '@/components/tickets/markdown-editor';
 import { useApp } from '@/lib/context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +14,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
     Dialog,
     DialogContent,
@@ -45,8 +45,6 @@ import {
     PlayCircle,
     Plus,
     X,
-    User,
-    Briefcase,
     FileText,
     Send,
     Paperclip,
@@ -54,7 +52,6 @@ import {
     Download,
     File as FileIcon,
     Image as ImageIcon,
-    Edit3,
     Mail,
 } from 'lucide-react';
 import {
@@ -78,6 +75,9 @@ import {
     getCommesse, type AppCommessa,
     getProfiles, type AppUser,
     getProducts, type AppProduct,
+    getProductModules, type AppProductModule,
+    getDevelopmentCategories, type AppDevelopmentCategory,
+    getClients, type AppClient,
 } from '@/lib/api';
 import { format, formatDistanceToNow } from 'date-fns';
 import { it } from 'date-fns/locale';
@@ -104,6 +104,16 @@ const priorityConfig: Record<string, { label: string; color: string; dot: string
     critical: { label: 'Critica', color: 'bg-red-100 text-red-700', dot: 'bg-red-500' },
 };
 
+interface TicketTimeSummary {
+    userId: string;
+    firstName?: string;
+    lastName?: string;
+    entryCount: number;
+    totalHours: number;
+    billableHours: number;
+    nonBillableHours: number;
+}
+
 export default function TicketDetailPage() {
     const params = useParams();
     const router = useRouter();
@@ -116,6 +126,9 @@ export default function TicketDetailPage() {
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
     const [allUsers, setAllUsers] = useState<AppUser[]>([]);
     const [products, setProducts] = useState<AppProduct[]>([]);
+    const [productModules, setProductModules] = useState<AppProductModule[]>([]);
+    const [developmentCategories, setDevelopmentCategories] = useState<AppDevelopmentCategory[]>([]);
+    const [clients, setClients] = useState<AppClient[]>([]);
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<TicketInput>>({});
@@ -133,7 +146,7 @@ export default function TicketDetailPage() {
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     const [timeEntries, setTimeEntries] = useState<AppTicketTimeEntry[]>([]);
-    const [timeSummary, setTimeSummary] = useState<any[]>([]);
+    const [timeSummary, setTimeSummary] = useState<TicketTimeSummary[]>([]);
     const [timeEntryDialogOpen, setTimeEntryDialogOpen] = useState(false);
     const [timeEntryForm, setTimeEntryForm] = useState({
         startTime: '',
@@ -163,7 +176,7 @@ export default function TicketDetailPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [ticketData, commentsData, commData, usersData, timeEntriesData, timeSummaryData, attachmentsData, productsData] = await Promise.all([
+            const [ticketData, commentsData, commData, usersData, timeEntriesData, timeSummaryData, attachmentsData, productsData, categoriesData, clientsData] = await Promise.all([
                 getTicketById(ticketId),
                 getTicketComments(ticketId),
                 getCommesse(),
@@ -172,6 +185,8 @@ export default function TicketDetailPage() {
                 getTicketTimeEntrySummary(ticketId),
                 getTicketAttachments(ticketId),
                 getProducts(),
+                getDevelopmentCategories(),
+                getClients(),
             ]);
             setTicket(ticketData);
             setComments(commentsData);
@@ -181,6 +196,8 @@ export default function TicketDetailPage() {
             setTimeSummary(timeSummaryData);
             setAttachments(attachmentsData);
             setProducts(productsData);
+            setDevelopmentCategories(categoriesData);
+            setClients(clientsData);
         } catch (err) {
             console.error('Error loading ticket:', err);
         } finally {
@@ -225,6 +242,15 @@ export default function TicketDetailPage() {
     useEffect(() => { loadData(); }, [loadData]);
 
     useEffect(() => {
+        const productId = editForm.productId ?? ticket?.productId;
+        if (!productId) {
+            setProductModules([]);
+            return;
+        }
+        getProductModules(productId).then(setProductModules).catch(() => setProductModules([]));
+    }, [editForm.productId, ticket?.productId]);
+
+    useEffect(() => {
         if (ticket && canEdit && !editMode) {
             startEdit();
         }
@@ -243,6 +269,9 @@ export default function TicketDetailPage() {
             commessaId: ticket.commessaId,
             assigneeId: ticket.assigneeId,
             productId: ticket.productId,
+            productModuleId: ticket.productModuleId,
+            developmentCategoryId: ticket.developmentCategoryId,
+            clientId: ticket.clientId,
         });
         setEditTags([...ticket.tags]);
         setEditMode(true);
@@ -273,6 +302,9 @@ export default function TicketDetailPage() {
             commessaId: ticket.commessaId,
             assigneeId: ticket.assigneeId,
             productId: ticket.productId,
+            productModuleId: ticket.productModuleId,
+            developmentCategoryId: ticket.developmentCategoryId,
+            clientId: ticket.clientId,
         });
         setEditTags([...ticket.tags]);
     };
@@ -284,17 +316,6 @@ export default function TicketDetailPage() {
             router.push(ticket.type === 'development' ? '/sviluppo' : '/tickets');
         } catch (err) {
             console.error('Error deleting ticket:', err);
-        }
-    };
-
-    const handleStatusChange = async (status: AppTicket['status']) => {
-        if (!ticket) return;
-        try {
-            const updated = await updateTicket(ticket.id, { status });
-            setTicket(updated);
-            setEditForm(p => ({ ...p, status }));
-        } catch (err) {
-            console.error('Error changing status:', err);
         }
     };
 
@@ -369,12 +390,12 @@ export default function TicketDetailPage() {
 
     return (
         <div>
-            <TopBar title="Dettaglio Ticket" />
-            <div className="p-3 animate-fade-in space-y-3">
+            <TopBar title={ticket.type === 'development' ? 'Issue di sviluppo' : 'Dettaglio ticket'} />
+            <div className="mx-auto max-w-[1440px] animate-fade-in space-y-5 px-4 py-4 lg:px-6">
 
                 {/* ── Compact Header ── */}
                 <div className="flex flex-col gap-2">
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                         <div className="flex items-start gap-2 min-w-0">
                             <Button
                                 variant="outline"
@@ -407,12 +428,12 @@ export default function TicketDetailPage() {
                                 </div>
                                 {editMode ? (
                                     <Input
-                                        className="text-base font-bold h-auto py-0.5 px-2 -ml-2"
+                                        className="-ml-2 h-auto border-0 bg-transparent px-2 py-0.5 text-xl font-semibold shadow-none focus-visible:ring-0 md:text-2xl"
                                         value={editForm.title}
                                         onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))}
                                     />
                                 ) : (
-                                    <h1 className="text-base font-bold leading-tight">{ticket.title}</h1>
+                                    <h1 className="text-xl font-semibold leading-tight md:text-2xl">{ticket.title}</h1>
                                 )}
                                 <p className="text-xs text-muted-foreground mt-0.5">
                                     Creato {formatDistanceToNow(new Date(ticket.createdAt), { addSuffix: true, locale: it })}
@@ -423,32 +444,6 @@ export default function TicketDetailPage() {
 
                         {canEdit && (
                             <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
-                                <Select value={ticket.status} onValueChange={(v) => handleStatusChange(v as AppTicket['status'])}>
-                                    <SelectTrigger className="h-8 w-[120px] text-xs">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {ticket.type === 'development' ? (
-                                            <>
-                                                <SelectItem value="backlog">Backlog</SelectItem>
-                                                <SelectItem value="ready">Pronto</SelectItem>
-                                                <SelectItem value="in_progress">In sviluppo</SelectItem>
-                                                <SelectItem value="review">Revisione</SelectItem>
-                                                <SelectItem value="testing">Test</SelectItem>
-                                                <SelectItem value="blocked">Bloccato</SelectItem>
-                                                <SelectItem value="done">Completato</SelectItem>
-                                                <SelectItem value="cancelled">Annullato</SelectItem>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <SelectItem value="open">Aperto</SelectItem>
-                                                <SelectItem value="in_progress">In Corso</SelectItem>
-                                                <SelectItem value="waiting">In Attesa</SelectItem>
-                                                <SelectItem value="closed">Chiuso</SelectItem>
-                                            </>
-                                        )}
-                                    </SelectContent>
-                                </Select>
                                 {editMode && (
                                     <>
                                         <Button variant="outline" className="h-8 text-xs px-2.5" onClick={cancelEdit}>
@@ -471,28 +466,11 @@ export default function TicketDetailPage() {
                     </div>
 
                     {/* Quick meta row */}
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground ml-9">
+                    <div className="ml-9 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                         {/* Prodotto */}
                         <span className="flex items-center gap-1 text-xs font-medium text-foreground">
                             <FileIcon className="h-3 w-3 text-muted-foreground" />
-                            {editMode ? (
-                                <Select
-                                    value={editForm.productId || 'none'}
-                                    onValueChange={v => setEditForm(p => ({ ...p, productId: v === 'none' ? null : v }))}
-                                >
-                                    <SelectTrigger className="h-7 text-xs w-fit min-w-[140px]">
-                                        <SelectValue placeholder="Seleziona prodotto" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">Nessun prodotto</SelectItem>
-                                        {products.map(p => (
-                                            <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            ) : (
-                                <span>{ticket.productName || 'Nessun prodotto'}</span>
-                            )}
+                            <span>{ticket.productName || 'Nessun prodotto'}</span>
                         </span>
                         {ticket.type === 'development' && ticket.developmentCategoryName && (
                             <>
@@ -555,58 +533,31 @@ export default function TicketDetailPage() {
                 </div>
 
                 {/* ── Main Layout ── */}
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                    {/* Left: Tabs Content */}
-                    <div className="lg:col-span-2">
-                        <Tabs defaultValue="details" className="w-full">
-                            <TabsList className="w-full grid" style={{ gridTemplateColumns: isOperator ? 'repeat(4, 1fr)' : 'repeat(3, 1fr)' }}>
-                                <TabsTrigger value="details" className="text-xs gap-1">
-                                    <FileText className="h-3 w-3" />
-                                    Dettagli
-                                </TabsTrigger>
-                                <TabsTrigger value="comments" className="text-xs gap-1">
-                                    <MessageSquare className="h-3 w-3" />
-                                    Commenti
-                                    {comments.length > 0 && (
-                                        <span className="ml-0.5 text-xs bg-primary/10 text-primary px-1 rounded-full">{comments.length}</span>
-                                    )}
-                                </TabsTrigger>
-                                <TabsTrigger value="attachments" className="text-xs gap-1">
-                                    <Paperclip className="h-3 w-3" />
-                                    Allegati
-                                    {attachments.length > 0 && (
-                                        <span className="ml-0.5 text-xs bg-primary/10 text-primary px-1 rounded-full">{attachments.length}</span>
-                                    )}
-                                </TabsTrigger>
-                                {isOperator && (
-                                    <TabsTrigger value="time" className="text-xs gap-1">
-                                        <Clock className="h-3 w-3" />
-                                        Ore
-                                    </TabsTrigger>
-                                )}
-                            </TabsList>
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                    {/* Corpo issue: descrizione, attività e allegati nello stesso flusso */}
+                    <div className="min-w-0 space-y-3 rounded-xl border bg-card px-4 py-2 sm:px-6">
+                        <div className="space-y-3">
 
                             {/* Tab: Dettagli */}
-                            <TabsContent value="details" className="mt-2 space-y-2">
-                                <Card>
-                                    <CardHeader className="py-2 px-3">
+                            <div className="space-y-3">
+                                <Card className="border-0 shadow-none">
+                                    <CardHeader className="border-b px-0 py-3">
                                         <CardTitle className="text-sm flex items-center gap-1.5">
                                             <FileText className="h-3.5 w-3.5" />
                                             Descrizione
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="pt-0 px-4 pb-3">
+                                    <CardContent className="px-0 pb-4 pt-4">
                                         {editMode ? (
-                                            <Textarea
+                                            <MarkdownEditor
                                                 value={editForm.description || ''}
-                                                onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
-                                                rows={4}
-                                                placeholder="Descrizione del ticket..."
-                                                className="text-xs"
+                                                onChange={description => setEditForm(p => ({ ...p, description }))}
+                                                placeholder="Descrivi il problema, il comportamento atteso e i criteri di accettazione…"
+                                                minHeight="min-h-64"
                                             />
                                         ) : (
                                             ticket.description ? (
-                                                <p className="text-xs leading-relaxed whitespace-pre-wrap">{ticket.description}</p>
+                                                <MarkdownContent content={ticket.description} />
                                             ) : (
                                                 <p className="text-xs text-muted-foreground/50 italic">Nessuna descrizione</p>
                                             )
@@ -615,14 +566,14 @@ export default function TicketDetailPage() {
                                 </Card>
 
                                 {isOperator && (
-                                    <Card>
-                                        <CardHeader className="py-2 px-3">
+                                    <Card className="border-0 shadow-none">
+                                        <CardHeader className="border-b px-0 py-3">
                                             <CardTitle className="text-sm flex items-center gap-1.5">
                                                 <Tag className="h-3.5 w-3.5" />
                                                 Tags
                                             </CardTitle>
                                         </CardHeader>
-                                        <CardContent className="pt-0 px-4 pb-3">
+                                        <CardContent className="px-0 pb-4 pt-4">
                                             {editMode ? (
                                                 <div className="space-y-1.5">
                                                     <div className="flex gap-1.5">
@@ -673,18 +624,18 @@ export default function TicketDetailPage() {
                                         </CardContent>
                                     </Card>
                                 )}
-                            </TabsContent>
+                            </div>
 
                             {/* Tab: Commenti */}
-                            <TabsContent value="comments" className="mt-2">
-                                <Card>
-                                    <CardHeader className="py-2 px-3">
+                            <div>
+                                <Card className="border-0 shadow-none">
+                                    <CardHeader className="border-b px-0 py-3">
                                         <CardTitle className="text-sm flex items-center gap-1.5">
                                             <MessageSquare className="h-3.5 w-3.5" />
-                                            Commenti
+                                            Attività e commenti
                                         </CardTitle>
                                     </CardHeader>
-                                    <CardContent className="pt-0 px-4 pb-3 space-y-2.5">
+                                    <CardContent className="space-y-3 px-0 pb-4 pt-4">
                                         {comments.length === 0 && (
                                             <p className="text-xs text-muted-foreground/50 italic text-center py-3">
                                                 Nessun commento ancora. Sii il primo a commentare!
@@ -705,8 +656,8 @@ export default function TicketDetailPage() {
                                                             {format(new Date(comment.createdAt), 'dd MMM yyyy, HH:mm', { locale: it })}
                                                         </span>
                                                     </div>
-                                                    <div className="bg-secondary/50 rounded-lg p-2">
-                                                        <p className="text-xs leading-relaxed whitespace-pre-wrap">{comment.content}</p>
+                                                    <div className="rounded-lg border bg-secondary/25 p-3">
+                                                        <MarkdownContent content={comment.content} className="text-xs leading-5" />
                                                     </div>
                                                 </div>
                                             </div>
@@ -722,16 +673,13 @@ export default function TicketDetailPage() {
                                                         </AvatarFallback>
                                                     </Avatar>
                                                     <div className="flex-1 space-y-1">
-                                                        <Textarea
-                                                            placeholder="Scrivi un commento..."
-                                                            className="min-h-[60px] text-xs"
+                                                        <MarkdownEditor
+                                                            placeholder="Scrivi un commento in Markdown…"
                                                             value={newComment}
-                                                            onChange={(e) => setNewComment(e.target.value)}
-                                                            onKeyDown={e => {
-                                                                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                                                                    handleSubmitComment();
-                                                                }
-                                                            }}
+                                                            onChange={setNewComment}
+                                                            compact
+                                                            minHeight="min-h-24"
+                                                            onModEnter={handleSubmitComment}
                                                         />
                                                         <div className="flex items-center justify-between">
                                                             <p className="text-xs text-muted-foreground">Ctrl+Invio per inviare</p>
@@ -755,12 +703,12 @@ export default function TicketDetailPage() {
                                         )}
                                     </CardContent>
                                 </Card>
-                            </TabsContent>
+                            </div>
 
                             {/* Tab: Allegati */}
-                            <TabsContent value="attachments" className="mt-2">
-                                <Card>
-                                    <CardHeader className="py-2 px-3">
+                            <div>
+                                <Card className="border-0 shadow-none">
+                                    <CardHeader className="border-b px-0 py-3">
                                         <div className="flex items-center justify-between">
                                             <CardTitle className="text-sm flex items-center gap-1.5">
                                                 <Paperclip className="h-3.5 w-3.5" />
@@ -782,7 +730,7 @@ export default function TicketDetailPage() {
                                             </Button>
                                         </div>
                                     </CardHeader>
-                                    <CardContent className="pt-0 px-4 pb-3 space-y-2">
+                                    <CardContent className="space-y-2 px-0 pb-4 pt-4">
                                         <div
                                             className={cn(
                                                 'border-2 border-dashed rounded-lg p-2.5 text-center transition-all duration-200 cursor-pointer',
@@ -850,17 +798,17 @@ export default function TicketDetailPage() {
                                         )}
                                     </CardContent>
                                 </Card>
-                            </TabsContent>
+                            </div>
 
                             {/* Tab: Time Tracking */}
                             {isOperator && (
-                                <TabsContent value="time" className="mt-2">
-                                    <Card>
-                                        <CardHeader className="py-2 px-3">
+                                <div>
+                                    <Card className="border-0 shadow-none">
+                                        <CardHeader className="border-b px-0 py-3">
                                             <div className="flex items-center justify-between">
                                                 <CardTitle className="text-sm flex items-center gap-1.5">
                                                     <Clock className="h-3.5 w-3.5" />
-                                                    Time Tracking
+                                                    Tempo registrato
                                                 </CardTitle>
                                                 <Button size="sm" variant="outline" className="h-6 gap-1 text-xs px-2" onClick={() => {
                                                     const now = new Date();
@@ -881,11 +829,11 @@ export default function TicketDetailPage() {
                                                 </Button>
                                             </div>
                                         </CardHeader>
-                                        <CardContent className="pt-0 px-4 pb-3 space-y-3">
+                                        <CardContent className="space-y-3 px-0 pb-4 pt-4">
                                             {timeSummary.length > 0 && (
                                                 <div className="space-y-1.5">
                                                     <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Riepilogo per Operatore</p>
-                                                    {timeSummary.map((summary: any) => (
+                                                    {timeSummary.map((summary) => (
                                                         <div key={summary.userId} className="flex items-center justify-between p-1.5 rounded-md bg-secondary/30">
                                                             <div className="flex items-center gap-1.5">
                                                                 <Avatar className="h-5 w-5">
@@ -964,19 +912,90 @@ export default function TicketDetailPage() {
                                             )}
                                         </CardContent>
                                     </Card>
-                                </TabsContent>
+                                </div>
                             )}
-                        </Tabs>
+                        </div>
                     </div>
 
                     {/* Right: Sidebar Info */}
-                    <div className="space-y-2.5">
+                    <aside className="h-fit space-y-1 rounded-xl border bg-secondary/20 p-4 lg:sticky lg:top-4">
+                        <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Proprietà</p>
                         {/* Card 1: Riferimenti */}
-                        <Card>
-                            <CardHeader className="py-2 px-4">
+                        <Card className="border-0 bg-transparent shadow-none">
+                            <CardHeader className="px-0 py-2">
                                 <CardTitle className="text-xs">Riferimenti</CardTitle>
                             </CardHeader>
-                            <CardContent className="pt-0 px-4 pb-3 space-y-2">
+                            <CardContent className="space-y-2 px-0 pb-3 pt-0">
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs">Prodotto</Label>
+                                    {editMode ? (
+                                        <Select
+                                            value={editForm.productId || 'none'}
+                                            onValueChange={value => setEditForm(previous => ({
+                                                ...previous,
+                                                productId: value === 'none' ? null : value,
+                                                productModuleId: null,
+                                            }))}
+                                        >
+                                            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Nessun prodotto" /></SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="none">Nessun prodotto</SelectItem>
+                                                {products.filter(product => product.isActive).map(product => (
+                                                    <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    ) : (
+                                        <p className="text-xs font-medium">{ticket.productName || 'Nessun prodotto'}</p>
+                                    )}
+                                </div>
+
+                                {ticket.type === 'development' && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs">Categoria</Label>
+                                            {editMode ? (
+                                                <Select
+                                                    value={editForm.developmentCategoryId || 'none'}
+                                                    onValueChange={value => setEditForm(previous => ({ ...previous, developmentCategoryId: value === 'none' ? null : value }))}
+                                                >
+                                                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Categoria" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="none">Nessuna</SelectItem>
+                                                        {developmentCategories.filter(category => category.isActive).map(category => (
+                                                            <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            ) : (
+                                                <p className="text-xs font-medium">{ticket.developmentCategoryName || 'Nessuna'}</p>
+                                            )}
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            <Label className="text-xs">Modulo</Label>
+                                            {editMode ? (
+                                                <Select
+                                                    value={editForm.productModuleId || 'none'}
+                                                    onValueChange={value => setEditForm(previous => ({ ...previous, productModuleId: value === 'none' ? null : value }))}
+                                                    disabled={!editForm.productId}
+                                                >
+                                                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Modulo" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="none">Nessuno</SelectItem>
+                                                        {productModules.map(productModule => (
+                                                            <SelectItem key={productModule.id} value={productModule.id}>{productModule.code}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            ) : (
+                                                <p className="font-mono text-xs font-medium">{ticket.productModuleCode || 'Nessuno'}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <Separator />
+
                                 {/* Persone */}
                                 <div className="flex items-center gap-4">
                                     <div className="flex-1">
@@ -1020,14 +1039,29 @@ export default function TicketDetailPage() {
                                     </div>
                                 </div>
 
-                                {isOperator && ticket.clientName && (
+                                {isOperator && (
                                     <>
                                         <Separator />
                                         <div>
                                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Cliente</p>
-                                            <div className="p-1.5 rounded-md bg-primary/5 border border-primary/10">
-                                                <p className="text-xs font-semibold text-primary">{ticket.clientName}</p>
-                                            </div>
+                                            {editMode ? (
+                                                <Select
+                                                    value={editForm.clientId || 'none'}
+                                                    onValueChange={value => setEditForm(previous => ({ ...previous, clientId: value === 'none' ? null : value }))}
+                                                >
+                                                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Interno" /></SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="none">Interno</SelectItem>
+                                                        {clients.filter(client => client.isActive).map(client => (
+                                                            <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            ) : (
+                                                <div className="rounded-md border border-primary/10 bg-primary/5 p-1.5">
+                                                    <p className="text-xs font-semibold text-primary">{ticket.clientName || 'Interno'}</p>
+                                                </div>
+                                            )}
                                         </div>
                                     </>
                                 )}
@@ -1090,13 +1124,43 @@ export default function TicketDetailPage() {
                         </Card>
 
                         {/* Card 2: Metriche */}
-                        <Card>
-                            <CardHeader className="py-2 px-4">
+                        <Card className="border-0 bg-transparent shadow-none">
+                            <CardHeader className="px-0 py-2">
                                 <CardTitle className="text-xs">Metriche</CardTitle>
                             </CardHeader>
-                            <CardContent className="pt-0 px-4 pb-3 space-y-2">
+                            <CardContent className="space-y-2 px-0 pb-3 pt-0">
                                 {editMode ? (
                                     <div className="space-y-1.5">
+                                        <div className="space-y-0.5">
+                                            <Label className="text-xs">Stato</Label>
+                                            <Select
+                                                value={editForm.status || ticket.status}
+                                                onValueChange={value => setEditForm(previous => ({ ...previous, status: value as AppTicket['status'] }))}
+                                            >
+                                                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    {ticket.type === 'development' ? (
+                                                        <>
+                                                            <SelectItem value="backlog">Backlog</SelectItem>
+                                                            <SelectItem value="ready">Pronto</SelectItem>
+                                                            <SelectItem value="in_progress">In sviluppo</SelectItem>
+                                                            <SelectItem value="review">Revisione</SelectItem>
+                                                            <SelectItem value="testing">Test</SelectItem>
+                                                            <SelectItem value="blocked">Bloccato</SelectItem>
+                                                            <SelectItem value="done">Completato</SelectItem>
+                                                            <SelectItem value="cancelled">Annullato</SelectItem>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <SelectItem value="open">Aperto</SelectItem>
+                                                            <SelectItem value="in_progress">In corso</SelectItem>
+                                                            <SelectItem value="waiting">In attesa</SelectItem>
+                                                            <SelectItem value="closed">Chiuso</SelectItem>
+                                                        </>
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
                                         <div className="space-y-0.5">
                                             <Label className="text-xs">Priorità</Label>
                                             <Select
@@ -1206,7 +1270,7 @@ export default function TicketDetailPage() {
                                 )}
                             </CardContent>
                         </Card>
-                    </div>
+                    </aside>
                 </div>
             </div>
 

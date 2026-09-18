@@ -8,10 +8,7 @@ import {
     Droppable,
     type DropResult,
 } from '@hello-pangea/dnd';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import {
-    AlignLeft,
     AlertTriangle,
     ArrowRight,
     Blocks,
@@ -39,6 +36,7 @@ import {
 import { toast } from 'sonner';
 
 import TopBar from '@/components/layout/topbar';
+import { MarkdownEditor } from '@/components/tickets/markdown-editor';
 import { useApp } from '@/lib/context';
 import { cn } from '@/lib/utils';
 import {
@@ -90,7 +88,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
 
 type DevelopmentStatus = Extract<
     AppTicket['status'],
@@ -243,38 +240,6 @@ function WorkflowRail({ tickets }: { tickets: AppTicket[] }) {
     );
 }
 
-function MarkdownPreview({ content }: { content: string }) {
-    if (!content.trim()) {
-        return (
-            <div className="grid min-h-72 place-items-center px-6 text-center text-sm text-muted-foreground">
-                L&apos;anteprima Markdown apparirà qui mentre scrivi.
-            </div>
-        );
-    }
-
-    return (
-        <div className="min-h-72 space-y-3 p-4 text-sm leading-6 text-foreground
-            [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4
-            [&_blockquote]:border-l-2 [&_blockquote]:border-primary/40 [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground
-            [&_code]:rounded [&_code]:bg-secondary [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]
-            [&_h1]:mb-3 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:text-xl [&_h2]:font-semibold
-            [&_h3]:mb-2 [&_h3]:mt-4 [&_h3]:text-base [&_h3]:font-semibold
-            [&_hr]:my-5 [&_hr]:border-border [&_li]:ml-5 [&_ol]:list-decimal [&_p]:my-3
-            [&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:bg-secondary [&_pre]:p-3 [&_pre_code]:bg-transparent [&_pre_code]:p-0
-            [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-2
-            [&_th]:border [&_th]:border-border [&_th]:bg-secondary [&_th]:p-2 [&_th]:text-left [&_ul]:list-disc">
-            <ReactMarkdown
-                remarkPlugins={[remarkGfm]}
-                components={{
-                    a: ({ ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
-                }}
-            >
-                {content}
-            </ReactMarkdown>
-        </div>
-    );
-}
-
 function NewDevelopmentDialog({
     open,
     onOpenChange,
@@ -300,7 +265,6 @@ function NewDevelopmentDialog({
     const [modules, setModules] = useState<AppProductModule[]>([]);
     const [tagInput, setTagInput] = useState('');
     const [files, setFiles] = useState<File[]>([]);
-    const [descriptionMode, setDescriptionMode] = useState<'markdown' | 'plain'>('markdown');
     const [form, setForm] = useState<TicketInput>(() => ({
         title: '',
         description: '',
@@ -340,7 +304,6 @@ function NewDevelopmentDialog({
         });
         setFiles([]);
         setTagInput('');
-        setDescriptionMode('markdown');
     };
 
     const addTag = () => {
@@ -372,119 +335,84 @@ function NewDevelopmentDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[92vh] sm:max-w-5xl overflow-y-auto p-0">
-                <DialogHeader className="border-b px-6 py-5">
-                    <DialogTitle className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-4 w-4" /></span>
-                        Nuova issue di sviluppo
+            <DialogContent className="flex max-h-[94vh] flex-col overflow-hidden p-0 sm:max-w-6xl">
+                <DialogHeader className="border-b px-6 py-4">
+                    <DialogTitle className="flex items-center gap-2.5 text-base">
+                        <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Code2 className="h-4 w-4" /></span>
+                        Nuova issue
                     </DialogTitle>
-                    <DialogDescription>Descrivi il lavoro e assegna subito il contesto tecnico necessario.</DialogDescription>
+                    <DialogDescription className="pl-10">Raccogli descrizione, responsabilità e contesto tecnico in un unico spazio.</DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={submit}>
-                    <div className="grid lg:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.8fr)]">
-                        <div className="space-y-5 px-6 py-5 lg:border-r">
-                            <div className="space-y-2">
-                                <Label htmlFor="dev-title">Titolo *</Label>
-                                <Input id="dev-title" value={form.title} onChange={(e) => update('title', e.target.value)} placeholder="Es. Gestire il rinnovo automatico delle sessioni" autoFocus />
+                <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+                    <div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_300px]">
+                        <main className="space-y-6 px-6 py-5 lg:px-8">
+                            <div>
+                                <Label htmlFor="dev-title" className="sr-only">Titolo *</Label>
+                                <Input
+                                    id="dev-title"
+                                    value={form.title}
+                                    onChange={(e) => update('title', e.target.value)}
+                                    placeholder="Titolo dell'issue"
+                                    className="h-auto border-0 bg-transparent px-0 py-1 text-xl font-semibold shadow-none focus-visible:ring-0 md:text-2xl"
+                                    autoFocus
+                                />
+                                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Issue di sviluppo</p>
                             </div>
-                            <div className="space-y-2">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <Label htmlFor="dev-description">Descrizione</Label>
-                                    <div className="flex rounded-lg border bg-secondary/30 p-1" aria-label="Modalità descrizione">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant={descriptionMode === 'markdown' ? 'secondary' : 'ghost'}
-                                            className="h-7 gap-1.5 px-2.5"
-                                            aria-pressed={descriptionMode === 'markdown'}
-                                            onClick={() => setDescriptionMode('markdown')}
-                                        >
-                                            <Code2 className="h-3.5 w-3.5" />
-                                            Markdown
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant={descriptionMode === 'plain' ? 'secondary' : 'ghost'}
-                                            className="h-7 gap-1.5 px-2.5"
-                                            aria-pressed={descriptionMode === 'plain'}
-                                            onClick={() => setDescriptionMode('plain')}
-                                        >
-                                            <AlignLeft className="h-3.5 w-3.5" />
-                                            Testo
-                                        </Button>
-                                    </div>
-                                </div>
 
-                                {descriptionMode === 'markdown' ? (
-                                    <div className="grid overflow-hidden rounded-xl border bg-background md:grid-cols-2">
-                                        <div>
-                                            <div className="border-b bg-secondary/30 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                                Sorgente Markdown
-                                            </div>
-                                            <Textarea
-                                                id="dev-description"
-                                                value={form.description ?? ''}
-                                                onChange={(e) => update('description', e.target.value)}
-                                                rows={14}
-                                                className="min-h-72 resize-y rounded-none border-0 font-mono text-sm shadow-none focus-visible:ring-0"
-                                                placeholder={'# Contesto\n\n## Comportamento atteso\n\n- Criterio di accettazione'}
-                                            />
-                                        </div>
-                                        <div className="border-t bg-secondary/10 md:border-l md:border-t-0">
-                                            <div className="border-b bg-secondary/30 px-3 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                                                Anteprima
-                                            </div>
-                                            <div className="max-h-[23rem] overflow-y-auto">
-                                                <MarkdownPreview content={form.description ?? ''} />
-                                            </div>
-                                        </div>
-                                    </div>
-                                ) : (
-                                    <Textarea
-                                        id="dev-description"
-                                        value={form.description ?? ''}
-                                        onChange={(e) => update('description', e.target.value)}
-                                        rows={12}
-                                        placeholder={'Contesto\n\nComportamento atteso\n\nCriteri di accettazione'}
-                                    />
-                                )}
-                            </div>
                             <div className="space-y-2">
-                                <Label>Tag</Label>
-                                <div className="flex gap-2">
-                                    <Input value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} placeholder="api, sicurezza, frontend…" />
-                                    <Button type="button" variant="outline" onClick={addTag}><Tag className="h-4 w-4" /></Button>
+                                <div className="flex items-center justify-between gap-3">
+                                    <Label>Descrizione</Label>
+                                    <span className="text-[11px] text-muted-foreground">Markdown interpretato durante la scrittura</span>
                                 </div>
-                                {!!form.tags?.length && <div className="flex flex-wrap gap-1.5">{form.tags.map((tag) => <Badge key={tag} variant="secondary" className="gap-1">{tag}<button type="button" onClick={() => update('tags', form.tags?.filter((value) => value !== tag))}><X className="h-3 w-3" /></button></Badge>)}</div>}
+                                <MarkdownEditor
+                                    value={form.description ?? ''}
+                                    onChange={(value) => update('description', value)}
+                                    placeholder="Descrivi contesto, comportamento atteso e criteri di accettazione…"
+                                    minHeight="min-h-64"
+                                />
                             </div>
-                            <div className="space-y-2">
-                                <Label htmlFor="dev-files">Allegati</Label>
-                                <label htmlFor="dev-files" className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground transition-colors hover:border-primary/50 hover:bg-secondary/30">
-                                    <Upload className="h-4 w-4" />
-                                    {files.length ? `${files.length} file selezionati` : 'Seleziona file o schermate'}
-                                </label>
-                                <input id="dev-files" type="file" multiple className="hidden" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
-                            </div>
-                        </div>
 
-                        <aside className="space-y-4 bg-secondary/20 px-6 py-5">
-                            <div className="space-y-2"><Label>Categoria *</Label><Select value={form.developmentCategoryId ?? ''} onValueChange={(value) => update('developmentCategoryId', value)}><SelectTrigger><SelectValue placeholder="Seleziona categoria" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-2"><Label>Prodotto *</Label><Select value={form.productId ?? ''} onValueChange={(value) => { update('productId', value); update('productModuleId', null); }}><SelectTrigger><SelectValue placeholder="Seleziona prodotto" /></SelectTrigger><SelectContent>{products.filter((p) => p.isActive).map((product) => <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-2"><Label>Modulo</Label><Select value={form.productModuleId ?? 'none'} onValueChange={(value) => update('productModuleId', value === 'none' ? null : value)} disabled={!form.productId}><SelectTrigger><SelectValue placeholder="Nessun modulo" /></SelectTrigger><SelectContent><SelectItem value="none">Nessun modulo</SelectItem>{modules.map((module) => <SelectItem key={module.id} value={module.id}>{module.code} — {module.description}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="grid gap-5 border-t pt-5 md:grid-cols-2">
+                                <div className="space-y-2">
+                                    <Label>Tag</Label>
+                                    <div className="flex gap-2">
+                                        <Input className="h-8 text-xs" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }} placeholder="api, sicurezza, frontend…" />
+                                        <Button type="button" size="sm" variant="outline" className="h-8 w-8 p-0" onClick={addTag}><Tag className="h-3.5 w-3.5" /></Button>
+                                    </div>
+                                    {!!form.tags?.length && <div className="flex flex-wrap gap-1.5">{form.tags.map((tag) => <Badge key={tag} variant="secondary" className="gap-1 text-[11px]">{tag}<button type="button" onClick={() => update('tags', form.tags?.filter((value) => value !== tag))}><X className="h-3 w-3" /></button></Badge>)}</div>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="dev-files">Allegati</Label>
+                                    <label htmlFor="dev-files" className="flex min-h-20 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-4 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:bg-secondary/30">
+                                        <Upload className="h-4 w-4" />
+                                        {files.length ? `${files.length} file selezionati` : 'Seleziona file o schermate'}
+                                    </label>
+                                    <input id="dev-files" type="file" multiple className="hidden" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+                                </div>
+                            </div>
+                        </main>
+
+                        <aside className="space-y-3 border-t bg-secondary/20 px-5 py-5 lg:border-l lg:border-t-0">
+                            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Proprietà</p>
+                            <div className="space-y-1.5"><Label className="text-xs">Prodotto *</Label><Select value={form.productId ?? ''} onValueChange={(value) => { update('productId', value); update('productModuleId', null); }}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleziona prodotto" /></SelectTrigger><SelectContent>{products.filter((p) => p.isActive).map((product) => <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Categoria *</Label><Select value={form.developmentCategoryId ?? ''} onValueChange={(value) => update('developmentCategoryId', value)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleziona categoria" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Modulo</Label><Select value={form.productModuleId ?? 'none'} onValueChange={(value) => update('productModuleId', value === 'none' ? null : value)} disabled={!form.productId}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Nessun modulo" /></SelectTrigger><SelectContent><SelectItem value="none">Nessun modulo</SelectItem>{modules.map((module) => <SelectItem key={module.id} value={module.id}>{module.code} — {module.description}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="space-y-1.5"><Label className="text-xs">Stato</Label><Select value={form.status} onValueChange={(value) => update('status', value as AppTicket['status'])}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{WORKFLOW.map((stage) => <SelectItem key={stage.key} value={stage.key}>{stage.label}</SelectItem>)}</SelectContent></Select></div>
+                                <div className="space-y-1.5"><Label className="text-xs">Priorità</Label><Select value={form.priority} onValueChange={(value) => update('priority', value as AppTicket['priority'])}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(PRIORITIES).map(([key, value]) => <SelectItem key={key} value={key}>{value.label}</SelectItem>)}</SelectContent></Select></div>
+                            </div>
+                            <div className="space-y-1.5"><Label className="text-xs">Assegnatario</Label><Select value={form.assigneeId ?? 'none'} onValueChange={(value) => update('assigneeId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Non assegnato</SelectItem>{users.filter((u) => ['admin', 'manager', 'employee'].includes(u.role)).map((person) => <SelectItem key={person.id} value={person.id}>{person.firstName} {person.lastName}</SelectItem>)}</SelectContent></Select></div>
                             <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-2"><Label>Priorità</Label><Select value={form.priority} onValueChange={(value) => update('priority', value as AppTicket['priority'])}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(PRIORITIES).map(([key, value]) => <SelectItem key={key} value={key}>{value.label}</SelectItem>)}</SelectContent></Select></div>
-                                <div className="space-y-2"><Label>Ore stimate</Label><Input type="number" min="0" step="0.5" value={form.estimatedHours ?? ''} onChange={(e) => update('estimatedHours', e.target.value ? Number(e.target.value) : null)} /></div>
+                                <div className="space-y-1.5"><Label className="text-xs">Ore stimate</Label><Input className="h-8 text-xs" type="number" min="0" step="0.5" value={form.estimatedHours ?? ''} onChange={(e) => update('estimatedHours', e.target.value ? Number(e.target.value) : null)} /></div>
+                                <div className="space-y-1.5"><Label className="text-xs">Scadenza</Label><Input className="h-8 text-xs" type="date" value={form.dueDate ?? ''} onChange={(e) => update('dueDate', e.target.value || null)} /></div>
                             </div>
-                            <div className="space-y-2"><Label>Assegnatario</Label><Select value={form.assigneeId ?? 'none'} onValueChange={(value) => update('assigneeId', value === 'none' ? null : value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Non assegnato</SelectItem>{users.filter((u) => ['admin', 'manager', 'employee'].includes(u.role)).map((person) => <SelectItem key={person.id} value={person.id}>{person.firstName} {person.lastName}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-2"><Label>Commessa</Label><Select value={form.commessaId ?? 'none'} onValueChange={(value) => update('commessaId', value === 'none' ? null : value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nessuna commessa</SelectItem>{commesse.filter((c) => c.status === 'active').map((commessa) => <SelectItem key={commessa.id} value={commessa.id}>{commessa.code} — {commessa.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-2"><Label>Cliente</Label><Select value={form.clientId ?? 'none'} onValueChange={(value) => update('clientId', value === 'none' ? null : value)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Interno</SelectItem>{clients.filter((c) => c.isActive).map((client) => <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-2"><Label>Scadenza</Label><Input type="date" value={form.dueDate ?? ''} onChange={(e) => update('dueDate', e.target.value || null)} /></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Cliente</Label><Select value={form.clientId ?? 'none'} onValueChange={(value) => update('clientId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Interno</SelectItem>{clients.filter((c) => c.isActive).map((client) => <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Commessa</Label><Select value={form.commessaId ?? 'none'} onValueChange={(value) => update('commessaId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nessuna commessa</SelectItem>{commesse.filter((c) => c.status === 'active').map((commessa) => <SelectItem key={commessa.id} value={commessa.id}>{commessa.code} — {commessa.name}</SelectItem>)}</SelectContent></Select></div>
                         </aside>
                     </div>
 
-                    <DialogFooter className="border-t px-6 py-4">
+                    <DialogFooter className="border-t bg-background px-6 py-3">
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
                         <Button type="submit" disabled={saving || !form.title.trim() || !form.productId || !form.developmentCategoryId} className="gap-2">
                             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
