@@ -89,7 +89,7 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
     waiting: { label: 'In Attesa', color: 'text-purple-600', bgColor: 'bg-purple-500/10 border-purple-200', icon: PauseCircle, gradient: 'from-purple-500 to-purple-600' },
     closed: { label: 'Chiuso', color: 'text-emerald-600', bgColor: 'bg-emerald-500/10 border-emerald-200', icon: CheckCircle2, gradient: 'from-emerald-500 to-emerald-600' },
     backlog: { label: 'Backlog', color: 'text-slate-600', bgColor: 'bg-slate-500/10 border-slate-200', icon: PauseCircle, gradient: 'from-slate-500 to-slate-600' },
-    ready: { label: 'Pronto', color: 'text-blue-600', bgColor: 'bg-blue-500/10 border-blue-200', icon: AlertCircle, gradient: 'from-blue-500 to-blue-600' },
+    ready: { label: 'Preso in carico', color: 'text-blue-600', bgColor: 'bg-blue-500/10 border-blue-200', icon: AlertCircle, gradient: 'from-blue-500 to-blue-600' },
     review: { label: 'Revisione', color: 'text-violet-600', bgColor: 'bg-violet-500/10 border-violet-200', icon: PauseCircle, gradient: 'from-violet-500 to-violet-600' },
     testing: { label: 'Test', color: 'text-cyan-600', bgColor: 'bg-cyan-500/10 border-cyan-200', icon: PlayCircle, gradient: 'from-cyan-500 to-cyan-600' },
     blocked: { label: 'Bloccato', color: 'text-red-600', bgColor: 'bg-red-500/10 border-red-200', icon: AlertCircle, gradient: 'from-red-500 to-red-600' },
@@ -926,7 +926,7 @@ export default function TicketDetailPage() {
                                                     <SelectContent>
                                                         <SelectItem value="none">Nessuno</SelectItem>
                                                         {productModules.map(productModule => (
-                                                            <SelectItem key={productModule.id} value={productModule.id}>{productModule.code}</SelectItem>
+                                                            <SelectItem key={productModule.id} value={productModule.id}>{productModule.description}</SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
@@ -1141,7 +1141,7 @@ export default function TicketDetailPage() {
                                                     {ticket.type === 'development' ? (
                                                         <>
                                                             <SelectItem value="backlog">Backlog</SelectItem>
-                                                            <SelectItem value="ready">Pronto</SelectItem>
+                                                            <SelectItem value="ready">Preso in carico</SelectItem>
                                                             <SelectItem value="in_progress">In sviluppo</SelectItem>
                                                             <SelectItem value="review">Revisione</SelectItem>
                                                             <SelectItem value="testing">Test</SelectItem>

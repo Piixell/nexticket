@@ -299,7 +299,7 @@ export async function updateTicketStatus(
             waiting: 'In attesa',
             closed: 'Chiuso',
             backlog: 'Backlog',
-            ready: 'Pronto',
+            ready: 'Preso in carico',
             review: 'Revisione',
             testing: 'Test',
             blocked: 'Bloccato',
