@@ -894,7 +894,7 @@ export default function TicketDetailPage() {
                                 </div>
 
                                 {ticket.type === 'development' && (
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-3">
                                         <div className="space-y-1.5">
                                             <Label className="text-xs">Categoria</Label>
                                             {editMode ? (
@@ -922,11 +922,11 @@ export default function TicketDetailPage() {
                                                     onValueChange={value => setEditForm(previous => ({ ...previous, productModuleId: value === 'none' ? null : value }))}
                                                     disabled={!editForm.productId}
                                                 >
-                                                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Modulo" /></SelectTrigger>
-                                                    <SelectContent>
+                                                    <SelectTrigger className="h-8 w-full min-w-0 text-xs"><SelectValue placeholder="Modulo" /></SelectTrigger>
+                                                    <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)]">
                                                         <SelectItem value="none">Nessuno</SelectItem>
                                                         {productModules.map(productModule => (
-                                                            <SelectItem key={productModule.id} value={productModule.id}>{productModule.description}</SelectItem>
+                                                            <SelectItem key={productModule.id} value={productModule.id} className="whitespace-normal break-words">{productModule.description}</SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
