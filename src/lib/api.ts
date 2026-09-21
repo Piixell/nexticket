@@ -209,6 +209,18 @@ export const deleteTicketAttachment = (ticketId: string, attachmentId: string) =
 
 // ── Ticket Time Entries ──────────────────────────────────────────────────────
 import type { AppTicketTimeEntry } from './dal/ticket-time-entries';
+import { getActivitySaveTarget } from './activity-entries';
+
+export type ActivityInput = {
+    userId: string;
+    startTime: string;
+    endTime?: string;
+    hours: number;
+    description?: string | null;
+    activityType?: string;
+    billable?: boolean;
+    commessaId?: string | null;
+};
 
 export const getTicketTimeEntries = (ticketId: string) =>
     get<AppTicketTimeEntry[]>(`/tickets/${ticketId}/time-entries`);
@@ -240,6 +252,13 @@ export const updateTicketTimeEntry = (ticketId: string, entryId: string, data: {
 }) => patch<AppTicketTimeEntry>(`/tickets/${ticketId}/time-entries/${entryId}`, data);
 export const deleteTicketTimeEntry = (ticketId: string, entryId: string) =>
     del<void>(`/tickets/${ticketId}/time-entries/${entryId}`);
+export const saveActivity = (entry: AppTicketTimeEntry | null, data: ActivityInput) => {
+    const target = getActivitySaveTarget(entry);
+    return apiFetch<AppTicketTimeEntry>(target.path, {
+        method: target.method,
+        body: JSON.stringify(data),
+    });
+};
 
 // ── Timesheet ─────────────────────────────────────────────────────────────────
 import type { AppTimesheetEntry } from './dal/timesheet';

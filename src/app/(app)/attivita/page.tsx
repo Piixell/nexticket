@@ -40,6 +40,7 @@ import {
 import {
     getAllTicketTimeEntries,
     getCommesse,
+    saveActivity,
     type AppTicketTimeEntry,
     type AppCommessa,
 } from '@/lib/api';
@@ -184,15 +185,7 @@ export default function AttivitaPage() {
                 commessaId: formData.commessaId || null,
             };
 
-            // TODO: Create API endpoint for standalone activities
-            // For now, we'll use the existing time-entries endpoint
-            const response = await fetch('/api/activities', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            });
-
-            if (!response.ok) throw new Error('Failed to save');
+            await saveActivity(editEntry, payload);
 
             setDialogOpen(false);
             resetForm();
@@ -274,7 +267,11 @@ export default function AttivitaPage() {
                             <DialogHeader>
                                 <DialogTitle>{editEntry ? 'Modifica Attività' : 'Nuova Attività'}</DialogTitle>
                                 <DialogDescription>
-                                    Registra un'attività lavorativa non legata a un ticket specifico.
+                                    {editEntry?.ticketId
+                                        ? `Modifica la sessione collegata a ${editEntry.ticketCode ?? 'questo ticket'}.`
+                                        : editEntry
+                                            ? 'Modifica i dati dell’attività lavorativa.'
+                                            : 'Registra un’attività lavorativa non legata a un ticket specifico.'}
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
@@ -292,6 +289,7 @@ export default function AttivitaPage() {
                                         <Select
                                             value={formData.commessaId || 'none'}
                                             onValueChange={v => setFormData(prev => ({ ...prev, commessaId: v === 'none' ? '' : v }))}
+                                            disabled={Boolean(editEntry?.ticketId)}
                                         >
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Seleziona commessa" />
@@ -501,7 +499,7 @@ export default function AttivitaPage() {
                                                     {format(parseISO(entry.startTime), 'HH:mm')} - {entry.endTime ? format(parseISO(entry.endTime), 'HH:mm') : '—'}
                                                 </p>
                                             </div>
-                                            {!entry.ticketId && <div className="flex gap-1">
+                                            <div className="flex gap-1">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
@@ -510,15 +508,17 @@ export default function AttivitaPage() {
                                                 >
                                                     <Edit className="h-4 w-4" />
                                                 </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-8 w-8 text-destructive hover:text-destructive"
-                                                    onClick={() => handleDelete(entry.id)}
-                                                >
-                                                    <Trash2 className="h-4 w-4" />
-                                                </Button>
-                                            </div>}
+                                                {!entry.ticketId && (
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-8 w-8 text-destructive hover:text-destructive"
+                                                        onClick={() => handleDelete(entry.id)}
+                                                    >
+                                                        <Trash2 className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 ))}

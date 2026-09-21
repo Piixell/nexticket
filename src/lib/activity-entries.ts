@@ -22,3 +22,21 @@ export function getActivityTotals(entries: AppTicketTimeEntry[]) {
             .reduce((sum, entry) => sum + entry.hours, 0),
     };
 }
+
+export function getActivitySaveTarget(entry: AppTicketTimeEntry | null): {
+    method: 'POST' | 'PATCH';
+    path: string;
+} {
+    if (!entry) {
+        return { method: 'POST', path: '/activities' };
+    }
+
+    if (entry.ticketId) {
+        return {
+            method: 'PATCH',
+            path: `/tickets/${entry.ticketId}/time-entries/${entry.id}`,
+        };
+    }
+
+    return { method: 'PATCH', path: `/activities/${entry.id}` };
+}

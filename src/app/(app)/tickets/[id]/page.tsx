@@ -810,11 +810,14 @@ export default function TicketDetailPage() {
                                                                 <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.billable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                                                                 <div className="flex-1 min-w-0">
                                                                     <p className="text-sm font-medium truncate">{entry.userFirstName} {entry.userLastName}</p>
-                                                                    <p className="text-xs text-muted-foreground">{format(parseISO(entry.startTime), 'dd MMM yyyy', { locale: it })}</p>
                                                                     <p className="text-xs text-muted-foreground truncate">{entry.description || entry.activityType}</p>
                                                                 </div>
                                                             </div>
-                                                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                            <div className="flex items-center gap-2 flex-shrink-0">
+                                                                <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                                                                    <Calendar className="h-3 w-3" />
+                                                                    {format(parseISO(entry.startTime), 'dd/MM/yyyy')}
+                                                                </span>
                                                                 <span className="text-sm font-medium">{entry.hours}h</span>
                                                                 <Button
                                                                     variant="ghost"

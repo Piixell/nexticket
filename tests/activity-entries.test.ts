@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { filterActivities, getActivityTotals } from '../src/lib/activity-entries';
+import { filterActivities, getActivitySaveTarget, getActivityTotals } from '../src/lib/activity-entries';
 
 const entries = [
     {
@@ -27,5 +27,26 @@ test('calcola i totali includendo attività collegate e autonome', () => {
     assert.deepEqual(getActivityTotals(entries), {
         totalHours: 3.5,
         billableHours: 2,
+    });
+});
+
+test('modifica un’attività autonoma con PATCH senza crearne una nuova', () => {
+    assert.deepEqual(getActivitySaveTarget(entries[1]), {
+        method: 'PATCH',
+        path: '/activities/standalone',
+    });
+});
+
+test('modifica la stessa sessione quando l’attività è collegata a un ticket', () => {
+    assert.deepEqual(getActivitySaveTarget(entries[0]), {
+        method: 'PATCH',
+        path: '/tickets/ticket-1/time-entries/linked',
+    });
+});
+
+test('crea una nuova attività soltanto quando non esiste una voce in modifica', () => {
+    assert.deepEqual(getActivitySaveTarget(null), {
+        method: 'POST',
+        path: '/activities',
     });
 });
