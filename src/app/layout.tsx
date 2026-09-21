@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NexTicket - Enterprise Project Management",
+  title: "Nexvia",
   description: "Piattaforma enterprise per la gestione di commesse, ticketing, timesheet e risorse.",
 };
 

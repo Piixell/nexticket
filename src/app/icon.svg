@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 210" role="img" aria-labelledby="title desc" shape-rendering="geometricPrecision">
+  <title id="title">Nexvia</title>
+  <desc id="desc">Pittogramma Nexvia</desc>
+  <path fill="#03233A" fill-rule="evenodd" d="M28 22 22 28 18 36v11l6 11 5 4 8 3 12-1 44 42-40 40-8-2-11 1-6 3-6 6-4 9v10l3 7 8 8 7 3h10l9-4 8-10 2-14 42-41h2l43 42 1 11 3 6 6 6 9 4h9l8-3 7-7 4-9v-8l-3-8-6-7-12-5-14 2-14-12L64 49V35l-3-6-6-6-5-3-9-2z"/>
+  <path fill="#F3CB1C" fill-rule="evenodd" d="m190 23-9-4h-11l-8 4-5 5-5 10v11l-37 37 15 15 37-36 16-1 6-3 6-6 4-8V37l-4-9z"/>
+</svg>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -20,7 +21,6 @@ import {
     ChevronLeft,
     ChevronRight,
     LogOut,
-    Zap,
     Package,
     Code2,
 } from 'lucide-react';
@@ -34,6 +34,7 @@ import {
     TooltipProvider,
 } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
+import nexviaLogo from '@/app/nexvia_logo_trasparente.svg';
 
 const navItems = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'manager'] },
@@ -78,17 +79,17 @@ export default function AppSidebar() {
                 )}
             >
                 {/* Logo */}
-                <div className="flex items-center h-16 px-4 border-b border-sidebar-border">
-                    <Link href={userRole === 'admin' || userRole === 'manager' ? '/dashboard' : '/tickets'} className="flex items-center gap-3 min-w-0">
-                        <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center">
-                            <Zap className="h-5 w-5 text-sidebar-primary-foreground" />
-                        </div>
-                        {sidebarOpen && (
-                            <div className="animate-fade-in">
-                                <h1 className="text-lg font-bold tracking-tight text-sidebar-foreground">
-                                    Nex<span className="text-sidebar-primary">Ticket</span>
-                                </h1>
-                            </div>
+                <div className={cn('flex items-center h-16 border-b border-sidebar-border', sidebarOpen ? 'px-4' : 'justify-center px-3')}>
+                    <Link href={userRole === 'admin' || userRole === 'manager' ? '/dashboard' : '/tickets'} className="flex items-center min-w-0">
+                        {sidebarOpen ? (
+                            <Image
+                                src={nexviaLogo}
+                                alt="Nexvia"
+                                priority
+                                className="h-auto w-[136px] animate-fade-in"
+                            />
+                        ) : (
+                            <Image src="/icon.svg" alt="Nexvia" width={36} height={36} priority />
                         )}
                     </Link>
                 </div>
