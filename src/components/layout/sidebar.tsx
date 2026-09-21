@@ -34,7 +34,7 @@ import {
     TooltipProvider,
 } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
-import nexviaLogo from '@/app/nexvia_logo_trasparente.svg';
+import nexviaLogo from '@/app/nexvia_logo_sidebar.svg';
 
 const navItems = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'manager'] },
