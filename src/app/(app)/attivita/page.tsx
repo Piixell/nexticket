@@ -46,6 +46,7 @@ import {
 import { format, startOfMonth, endOfMonth, parseISO, isWithinInterval } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { filterActivities, getActivityTotals } from '@/lib/activity-entries';
 
 const ACTIVITY_TYPES = [
     { value: 'development', label: 'Sviluppo' },
@@ -218,22 +219,8 @@ export default function AttivitaPage() {
         }
     };
 
-    // Filter entries - only show entries without ticket (standalone activities)
-    const standaloneActivities = timeEntries
-        .filter(e => e.ticketId === null)
-        .filter(e => {
-            if (!searchQuery) return true;
-            const query = searchQuery.toLowerCase();
-            return (
-                e.description?.toLowerCase().includes(query) ||
-                e.activityType?.toLowerCase().includes(query) ||
-                `${e.userFirstName} ${e.userLastName}`.toLowerCase().includes(query)
-            );
-        });
-
-    // Calculate totals
-    const totalHours = standaloneActivities.reduce((sum, e) => sum + e.hours, 0);
-    const billableHours = standaloneActivities.filter(e => e.billable).reduce((sum, e) => sum + e.hours, 0);
+    const activities = filterActivities(timeEntries, searchQuery);
+    const { totalHours, billableHours } = getActivityTotals(activities);
 
     if (loading) {
         return (
@@ -445,7 +432,7 @@ export default function AttivitaPage() {
                                 </div>
                                 <div>
                                     <p className="text-xs text-muted-foreground">Attività Registrate</p>
-                                    <p className="text-2xl font-bold">{standaloneActivities.length}</p>
+                                    <p className="text-2xl font-bold">{activities.length}</p>
                                 </div>
                             </div>
                         </CardContent>
@@ -457,11 +444,11 @@ export default function AttivitaPage() {
                     <CardHeader>
                         <CardTitle className="text-base">Attività Registrate</CardTitle>
                         <CardDescription>
-                            Elenco delle attività lavorative non legate a ticket specifici
+                            Elenco delle attività autonome e delle sessioni collegate ai ticket
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        {standaloneActivities.length === 0 ? (
+                        {activities.length === 0 ? (
                             <div className="text-center py-8">
                                 <Clock className="h-12 w-12 mx-auto text-muted-foreground/30 mb-3" />
                                 <p className="text-sm text-muted-foreground">
@@ -473,7 +460,7 @@ export default function AttivitaPage() {
                             </div>
                         ) : (
                             <div className="space-y-3">
-                                {standaloneActivities.map((entry) => (
+                                {activities.map((entry) => (
                                     <div
                                         key={entry.id}
                                         className="flex items-center justify-between p-4 rounded-lg bg-secondary/30 hover:bg-secondary/50 transition-colors"
@@ -487,6 +474,13 @@ export default function AttivitaPage() {
                                                     <Badge variant="secondary" className="text-[10px] bg-emerald-100 text-emerald-700">
                                                         Fatturabile
                                                     </Badge>
+                                                )}
+                                                {entry.ticketId ? (
+                                                    <Badge variant="secondary" className="text-[10px]">
+                                                        {entry.ticketCode ?? 'Ticket'}{entry.ticketTitle ? ` · ${entry.ticketTitle}` : ''}
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge variant="secondary" className="text-[10px]">Autonoma</Badge>
                                                 )}
                                                 <span className="text-[10px] text-muted-foreground">
                                                     {format(parseISO(entry.startTime), 'dd MMM yyyy', { locale: it })}
@@ -507,7 +501,7 @@ export default function AttivitaPage() {
                                                     {format(parseISO(entry.startTime), 'HH:mm')} - {entry.endTime ? format(parseISO(entry.endTime), 'HH:mm') : '—'}
                                                 </p>
                                             </div>
-                                            <div className="flex gap-1">
+                                            {!entry.ticketId && <div className="flex gap-1">
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
@@ -524,7 +518,7 @@ export default function AttivitaPage() {
                                                 >
                                                     <Trash2 className="h-4 w-4" />
                                                 </Button>
-                                            </div>
+                                            </div>}
                                         </div>
                                     </div>
                                 ))}

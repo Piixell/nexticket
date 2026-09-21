@@ -393,6 +393,9 @@ export async function getAllTicketTimeEntries(filters?: {
         userFirstName: r.user?.firstName,
         userLastName: r.user?.lastName,
         userEmail: r.user?.email,
+        commessaId: r.ticket?.commessaId ?? undefined,
+        ticketCode: r.ticket?.code,
+        ticketTitle: r.ticket?.title,
     }));
 }
 

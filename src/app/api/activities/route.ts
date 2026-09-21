@@ -18,10 +18,7 @@ export async function GET(request: NextRequest) {
             endDate,
         });
 
-        // Filter to only return standalone activities (no ticket)
-        const standaloneActivities = entries.filter(e => e.ticketId === null);
-
-        return NextResponse.json(standaloneActivities);
+        return NextResponse.json(entries);
     } catch (error) {
         console.error('Error fetching activities:', error);
         return NextResponse.json(

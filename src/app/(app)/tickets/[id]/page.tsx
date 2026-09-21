@@ -79,7 +79,7 @@ import {
     getDevelopmentCategories, type AppDevelopmentCategory,
     getClients, type AppClient,
 } from '@/lib/api';
-import { format, formatDistanceToNow } from 'date-fns';
+import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 
@@ -810,6 +810,7 @@ export default function TicketDetailPage() {
                                                                 <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.billable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                                                                 <div className="flex-1 min-w-0">
                                                                     <p className="text-sm font-medium truncate">{entry.userFirstName} {entry.userLastName}</p>
+                                                                    <p className="text-xs text-muted-foreground">{format(parseISO(entry.startTime), 'dd MMM yyyy', { locale: it })}</p>
                                                                     <p className="text-xs text-muted-foreground truncate">{entry.description || entry.activityType}</p>
                                                                 </div>
                                                             </div>
