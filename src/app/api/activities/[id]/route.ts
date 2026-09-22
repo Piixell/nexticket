@@ -1,60 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
+
 import { auth } from '@/lib/auth';
-import { updateStandaloneActivity, deleteStandaloneActivity } from '@/lib/dal/ticket-time-entries';
+import type { ActivityInput } from '@/lib/activities/domain';
+import {
+    ActivityForbiddenError,
+    ActivityNotFoundError,
+    deleteActivity,
+    updateActivity,
+} from '@/lib/dal/activities';
+
+function activityError(error: unknown) {
+    if (error instanceof ActivityNotFoundError) {
+        return NextResponse.json({ error: error.message }, { status: 404 });
+    }
+    if (error instanceof ActivityForbiddenError) {
+        return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    return NextResponse.json(
+        { error: error instanceof Error ? error.message : 'Errore nella gestione dell’attività' },
+        { status: 400 }
+    );
+}
 
 export async function PATCH(
     request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const session = await auth();
+    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+
     try {
-        const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-        }
-
         const { id } = await params;
-        const body = await request.json();
-        const { startTime, endTime, hours, description, activityType, billable, commessaId } = body;
-
-        const entry = await updateStandaloneActivity(id, {
-            startTime: startTime || undefined,
-            endTime: endTime || undefined,
-            hours: hours ? parseFloat(hours) : undefined,
-            description: description || undefined,
-            activityType: activityType || undefined,
-            billable: billable !== undefined ? billable : undefined,
-            commessaId: commessaId || undefined,
-        });
-
-        return NextResponse.json(entry);
+        const body = await request.json() as ActivityInput;
+        return NextResponse.json(await updateActivity(session.user, id, body));
     } catch (error) {
-        console.error('Error updating activity:', error);
-        return NextResponse.json(
-            { error: 'Failed to update activity' },
-            { status: 500 }
-        );
+        console.error('Errore nella modifica attività:', error);
+        return activityError(error);
     }
 }
 
 export async function DELETE(
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
 ) {
+    const session = await auth();
+    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+
     try {
-        const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-        }
-
         const { id } = await params;
-        await deleteStandaloneActivity(id);
-
-        return NextResponse.json({ success: true });
+        await deleteActivity(session.user, id);
+        return new NextResponse(null, { status: 204 });
     } catch (error) {
-        console.error('Error deleting activity:', error);
-        return NextResponse.json(
-            { error: 'Failed to delete activity' },
-            { status: 500 }
-        );
+        console.error('Errore nella cancellazione attività:', error);
+        return activityError(error);
     }
 }

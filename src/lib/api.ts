@@ -55,12 +55,12 @@ async function apiFetch<T>(
         console.error(`[apiFetch] ${res.status} ${url}`, body);
         throw new Error(body.error ?? `HTTP ${res.status}`);
     }
+    if (res.status === 204) return undefined as T;
     return res.json() as Promise<T>;
 }
 
 const get = <T>(path: string) => apiFetch<T>(path);
 const post = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'POST', body: JSON.stringify(body) });
-const put = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'PUT', body: JSON.stringify(body) });
 const del = <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' });
 const patch = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 
@@ -72,6 +72,13 @@ export type { AppClientContact, ClientContactInput } from './dal/client-contacts
 export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
 export type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
 export type { AppTicketTimeEntry } from './dal/ticket-time-entries';
+export type {
+    AppActivity,
+    ActivityFilters,
+    ActivityMutationResult,
+    AppActivityReportRequest,
+} from './dal/activities';
+export type { ActivityInput, ActivityStatus } from './activities/domain';
 export type { AppTimesheetEntry } from './dal/timesheet';
 export type { AppLeaveRequest } from './dal/leave-requests';
 export type { AppNotification } from './dal/notifications';
@@ -162,8 +169,8 @@ export const getAssignmentsByCommessa = (commessaId: string) => get<AppAssignmen
 export const getAllAssignments = () => get<AppAssignment[]>('/assignments');
 export const createAssignment = (data: AssignmentInput) => post<AppAssignment>('/assignments', data);
 export const deleteAssignment = (id: string) => del<void>(`/assignments/${id}`);
-export const getTicketsByCommessa = (commessaId: string) => get<any[]>(`/commesse/${commessaId}/tickets`);
-export const getTimesheetByCommessa = (commessaId: string) => get<any[]>(`/commesse/${commessaId}/timesheet`);
+export const getTicketsByCommessa = (commessaId: string) => get<AppTicket[]>(`/commesse/${commessaId}/tickets`);
+export const getTimesheetByCommessa = (commessaId: string) => get<AppTimesheetEntry[]>(`/commesse/${commessaId}/timesheet`);
 
 // ── Tickets ───────────────────────────────────────────────────────────────────
 import type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
@@ -226,7 +233,7 @@ export const deleteTicketAttachment = (ticketId: string, attachmentId: string) =
 import type { AppTicketTimeEntry } from './dal/ticket-time-entries';
 import { getActivitySaveTarget } from './activity-entries';
 
-export type ActivityInput = {
+export type LegacyActivityInput = {
     userId: string;
     startTime: string;
     endTime?: string;
@@ -247,7 +254,15 @@ export const getAllTicketTimeEntries = (filters?: { startDate?: string; endDate?
     return get<AppTicketTimeEntry[]>(`/time-entries${params.size ? `?${params}` : ''}`);
 };
 export const getTicketTimeEntrySummary = (ticketId: string) =>
-    get<any[]>(`/tickets/${ticketId}/time-entries?summary=true`);
+    get<Array<{
+        userId: string;
+        firstName?: string;
+        lastName?: string;
+        entryCount: number;
+        totalHours: number;
+        billableHours: number;
+        nonBillableHours: number;
+    }>>(`/tickets/${ticketId}/time-entries?summary=true`);
 export const createTicketTimeEntry = (ticketId: string, data: {
     userId?: string;
     startTime: string;
@@ -267,13 +282,37 @@ export const updateTicketTimeEntry = (ticketId: string, entryId: string, data: {
 }) => patch<AppTicketTimeEntry>(`/tickets/${ticketId}/time-entries/${entryId}`, data);
 export const deleteTicketTimeEntry = (ticketId: string, entryId: string) =>
     del<void>(`/tickets/${ticketId}/time-entries/${entryId}`);
-export const saveActivity = (entry: AppTicketTimeEntry | null, data: ActivityInput) => {
+export const saveActivity = (entry: AppTicketTimeEntry | null, data: LegacyActivityInput) => {
     const target = getActivitySaveTarget(entry);
     return apiFetch<AppTicketTimeEntry>(target.path, {
         method: target.method,
         body: JSON.stringify(data),
     });
 };
+
+// ── Attività canoniche ──────────────────────────────────────────────────────
+import type {
+    AppActivity,
+    ActivityFilters,
+    ActivityMutationResult,
+    AppActivityReportRequest,
+} from './dal/activities';
+import type { ActivityInput } from './activities/domain';
+
+export const getActivities = (filters: ActivityFilters = {}) => {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => {
+        if (value) params.set(key, String(value));
+    });
+    return get<AppActivity[]>(`/activities${params.size ? `?${params}` : ''}`);
+};
+export const createActivity = (data: ActivityInput) =>
+    post<ActivityMutationResult>('/activities', data);
+export const updateActivity = (id: string, data: ActivityInput) =>
+    patch<ActivityMutationResult>(`/activities/${id}`, data);
+export const deleteActivity = (id: string) => del<void>(`/activities/${id}`);
+export const createActivityReportRequest = (activityId: string) =>
+    post<AppActivityReportRequest>(`/activities/${activityId}/report-requests`, {});
 
 // ── Timesheet ─────────────────────────────────────────────────────────────────
 import type { AppTimesheetEntry } from './dal/timesheet';

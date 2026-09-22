@@ -1,67 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
+
 import { auth } from '@/lib/auth';
-import { createStandaloneActivity, getAllTicketTimeEntries } from '@/lib/dal/ticket-time-entries';
+import type { ActivityInput, ActivityStatus } from '@/lib/activities/domain';
+import { createActivity, listActivities, type ActivityFilters } from '@/lib/dal/activities';
+
+const statuses: ActivityStatus[] = ['open', 'planned', 'in_progress', 'closed'];
 
 export async function GET(request: NextRequest) {
+    const session = await auth();
+    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+
     try {
-        const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+        const params = request.nextUrl.searchParams;
+        const statusValue = params.get('status');
+        if (statusValue && !statuses.includes(statusValue as ActivityStatus)) {
+            return NextResponse.json({ error: 'Stato attività non valido' }, { status: 400 });
         }
-
-        const { searchParams } = new URL(request.url);
-        const startDate = searchParams.get('startDate') || undefined;
-        const endDate = searchParams.get('endDate') || undefined;
-
-        const entries = await getAllTicketTimeEntries({
-            startDate,
-            endDate,
-        });
-
-        return NextResponse.json(entries);
+        const filters: ActivityFilters = {
+            startDate: params.get('startDate') || undefined,
+            endDate: params.get('endDate') || undefined,
+            clientId: params.get('clientId') || undefined,
+            commessaId: params.get('commessaId') || undefined,
+            ticketId: params.get('ticketId') || undefined,
+            status: statusValue as ActivityStatus | undefined,
+            operatorId: params.get('operatorId') || undefined,
+        };
+        return NextResponse.json(await listActivities(session.user, filters));
     } catch (error) {
-        console.error('Error fetching activities:', error);
+        console.error('Errore nel caricamento attività:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch activities' },
-            { status: 500 }
+            { error: error instanceof Error ? error.message : 'Errore nel caricamento delle attività' },
+            { status: 400 }
         );
     }
 }
 
 export async function POST(request: NextRequest) {
+    const session = await auth();
+    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+
     try {
-        const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-        }
-
-        const body = await request.json();
-        const { userId, commessaId, startTime, endTime, hours, description, activityType, billable } = body;
-
-        if (!userId || !startTime || !hours) {
-            return NextResponse.json(
-                { error: 'Missing required fields: userId, startTime, hours' },
-                { status: 400 }
-            );
-        }
-
-        const entry = await createStandaloneActivity({
-            userId,
-            commessaId: commessaId || undefined,
-            startTime,
-            endTime: endTime || undefined,
-            hours: parseFloat(hours),
-            description: description || undefined,
-            activityType: activityType || 'other',
-            billable: billable !== undefined ? billable : true,
-        });
-
-        return NextResponse.json(entry);
+        const body = await request.json() as ActivityInput;
+        return NextResponse.json(await createActivity(session.user, body), { status: 201 });
     } catch (error) {
-        console.error('Error creating activity:', error);
+        console.error('Errore nella creazione attività:', error);
         return NextResponse.json(
-            { error: 'Failed to create activity' },
-            { status: 500 }
+            { error: error instanceof Error ? error.message : 'Errore nella creazione dell’attività' },
+            { status: 400 }
         );
     }
 }
