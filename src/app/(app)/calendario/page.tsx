@@ -1,17 +1,49 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    addMonths,
+    eachDayOfInterval,
+    endOfMonth,
+    format,
+    getDay,
+    isSameDay,
+    isSameMonth,
+    isWeekend,
+    startOfMonth,
+    subMonths,
+} from 'date-fns';
+import { it } from 'date-fns/locale';
+import { formatInTimeZone } from 'date-fns-tz';
+import {
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    ClipboardList,
+    Clock3,
+    Heart,
+    Home,
+    Loader2,
+    Pencil,
+    Plane,
+    Plus,
+    UserRound,
+} from 'lucide-react';
+import { toast } from 'sonner';
+
+import { ActivityFormDialog } from '@/components/activities/activity-form-dialog';
 import TopBar from '@/components/layout/topbar';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from '@/components/ui/dialog';
 import {
     Select,
@@ -20,286 +52,233 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-    Plus,
-    ChevronLeft,
-    ChevronRight,
-    CalendarDays,
-    Home,
-    Plane,
-    ClipboardList,
-    Heart,
-    CheckCircle2,
-    XCircle,
-    Clock,
-    Loader2,
-} from 'lucide-react';
-import { getLeaveRequests, type AppLeaveRequest } from '@/lib/api';
+import { ACTIVITY_TIME_ZONE } from '@/lib/activities/domain';
+import { buildCalendarEvents, type CalendarEvent } from '@/lib/calendar-events';
 import { useApp } from '@/lib/context';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths, getDay, isWeekend } from 'date-fns';
-import { it } from 'date-fns/locale';
+import {
+    getActivities,
+    getLeaveRequests,
+    getProfiles,
+    type ActivityStatus,
+    type AppActivity,
+    type AppLeaveRequest,
+    type AppUser,
+} from '@/lib/api';
 import { cn } from '@/lib/utils';
 
-const leaveTypeConfig: Record<string, { label: string; icon: React.ReactNode; color: string; bgColor: string }> = {
-    ferie: { label: 'Ferie', icon: <Plane className="h-3 w-3" />, color: 'text-blue-600', bgColor: 'bg-blue-500/15' },
-    permesso: { label: 'Permesso', icon: <ClipboardList className="h-3 w-3" />, color: 'text-amber-600', bgColor: 'bg-amber-500/15' },
-    smart_working: { label: 'Smart Working', icon: <Home className="h-3 w-3" />, color: 'text-emerald-600', bgColor: 'bg-emerald-500/15' },
-    malattia: { label: 'Malattia', icon: <Heart className="h-3 w-3" />, color: 'text-red-600', bgColor: 'bg-red-500/15' },
+const statusStyle: Record<ActivityStatus, { label: string; event: string; dot: string }> = {
+    open: { label: 'Aperto', event: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-900 dark:bg-sky-950/60 dark:text-sky-200', dot: 'bg-sky-500' },
+    planned: { label: 'Pianificato', event: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950/60 dark:text-violet-200', dot: 'bg-violet-500' },
+    in_progress: { label: 'In corso', event: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200', dot: 'bg-amber-500' },
+    closed: { label: 'Chiuso', event: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200', dot: 'bg-emerald-500' },
 };
 
-const statusBadge: Record<string, { label: string; color: string }> = {
-    pending: { label: 'In Attesa', color: 'bg-amber-500/10 text-amber-600 border-amber-200' },
-    approved: { label: 'Approvata', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200' },
-    rejected: { label: 'Rifiutata', color: 'bg-red-500/10 text-red-600 border-red-200' },
+const leaveStyle: Record<string, { label: string; className: string; icon: React.ElementType }> = {
+    ferie: { label: 'Ferie', className: 'bg-blue-500/12 text-blue-700 dark:text-blue-300', icon: Plane },
+    permesso: { label: 'Permesso', className: 'bg-orange-500/12 text-orange-700 dark:text-orange-300', icon: ClipboardList },
+    smart_working: { label: 'Smart working', className: 'bg-teal-500/12 text-teal-700 dark:text-teal-300', icon: Home },
+    malattia: { label: 'Malattia', className: 'bg-rose-500/12 text-rose-700 dark:text-rose-300', icon: Heart },
 };
 
-function CalendarDay({ day, currentMonth, leaves }: { day: Date; currentMonth: Date; leaves: AppLeaveRequest[] }) {
-    const isToday = isSameDay(day, new Date());
-    const isCurrentMonth = isSameMonth(day, currentMonth);
-    const isWknd = isWeekend(day);
+function calendarInterval(month: Date) {
+    const first = startOfMonth(month);
+    const last = endOfMonth(month);
+    const start = new Date(first);
+    const mondayOffset = getDay(first) === 0 ? 6 : getDay(first) - 1;
+    start.setDate(start.getDate() - mondayOffset);
+    const end = new Date(last);
+    const sundayOffset = getDay(last) === 0 ? 0 : 7 - getDay(last);
+    end.setDate(end.getDate() + sundayOffset);
+    return { start, end };
+}
 
-    const dayLeaves = leaves.filter(l => {
-        const start = new Date(l.startDate);
-        const end = new Date(l.endDate);
-        return day >= start && day <= end && l.status === 'approved';
-    });
-
+function ActivityEventChip({ event, onClick }: { event: Extract<CalendarEvent, { kind: 'activity' }>; onClick: () => void }) {
+    const style = statusStyle[event.status];
     return (
-        <div className={cn(
-            'min-h-[90px] p-1 border-b border-r border-border/50 transition-colors',
-            !isCurrentMonth && 'opacity-30',
-            isWknd && 'bg-secondary/20',
-            isToday && 'bg-primary/5'
-        )}>
-            <div className={cn(
-                'text-xs font-medium px-1 py-0.5 mb-0.5',
-                isToday && 'bg-primary text-primary-foreground rounded-md w-6 h-6 flex items-center justify-center',
-                !isToday && 'text-muted-foreground'
-            )}>
-                {format(day, 'd')}
-            </div>
-            <div className="space-y-0.5">
-                {dayLeaves.slice(0, 2).map(leave => {
-                    const config = leaveTypeConfig[leave.type] || leaveTypeConfig.ferie;
-                    return (
-                        <div key={leave.id} className={cn('text-[9px] px-1 py-0.5 rounded truncate flex items-center gap-1', config.bgColor, config.color)}>
-                            {config.icon}
-                            <span className="truncate">{leave.requestorFirstName}</span>
-                        </div>
-                    );
-                })}
-                {dayLeaves.length > 2 && (
-                    <div className="text-[9px] text-muted-foreground px-1">+{dayLeaves.length - 2} altri</div>
-                )}
-            </div>
-        </div>
+        <button type="button" onClick={onClick} className={cn('w-full rounded-md border px-1.5 py-1 text-left text-[10px] transition-transform hover:-translate-y-px hover:shadow-sm', style.event)}>
+            <span className="flex items-center gap-1 font-semibold">
+                <span className={cn('h-1.5 w-1.5 rounded-full', style.dot)} />
+                {formatInTimeZone(event.start, ACTIVITY_TIME_ZONE, 'HH:mm')}
+                <span className="truncate">{event.title}</span>
+            </span>
+            {event.subtitle && <span className="mt-0.5 block truncate opacity-70">{event.subtitle}</span>}
+        </button>
     );
 }
 
 export default function CalendarioPage() {
     const { user } = useApp();
-    const [currentMonth, setCurrentMonth] = useState(new Date());
-    const [newLeaveOpen, setNewLeaveOpen] = useState(false);
-    const [loading, setLoading] = useState(true);
+    const canReadAll = user?.role === 'admin' || user?.role === 'manager';
+    const [month, setMonth] = useState(() => startOfMonth(new Date()));
+    const [activities, setActivities] = useState<AppActivity[]>([]);
     const [leaves, setLeaves] = useState<AppLeaveRequest[]>([]);
+    const [operators, setOperators] = useState<AppUser[]>([]);
+    const [operatorId, setOperatorId] = useState('all');
+    const [loading, setLoading] = useState(true);
+    const [formOpen, setFormOpen] = useState(false);
+    const [initialDate, setInitialDate] = useState<string>();
+    const [editing, setEditing] = useState<AppActivity | null>(null);
+    const [selected, setSelected] = useState<AppActivity | null>(null);
+    const interval = useMemo(() => calendarInterval(month), [month]);
 
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const data = await getLeaveRequests();
-            setLeaves(data);
-        } catch (err) {
-            console.error('Error loading leaves:', err);
+            const [activityRows, leaveRows] = await Promise.all([
+                getActivities({
+                    startDate: format(interval.start, 'yyyy-MM-dd'),
+                    endDate: format(interval.end, 'yyyy-MM-dd'),
+                    operatorId: canReadAll && operatorId !== 'all' ? operatorId : undefined,
+                }),
+                getLeaveRequests(),
+            ]);
+            setActivities(activityRows);
+            setLeaves(leaveRows);
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Errore nel caricamento del calendario');
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [canReadAll, interval.end, interval.start, operatorId]);
 
-    useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => { void loadData(); }, [loadData]);
+    useEffect(() => {
+        if (!canReadAll) return;
+        void getProfiles()
+            .then(setOperators)
+            .catch(error => toast.error(error instanceof Error ? error.message : 'Errore nel caricamento operatori'));
+    }, [canReadAll]);
 
-    const monthStart = startOfMonth(currentMonth);
-    const monthEnd = endOfMonth(currentMonth);
-    const startDayOfWeek = getDay(monthStart);
-    const calendarStart = new Date(monthStart);
-    calendarStart.setDate(calendarStart.getDate() - (startDayOfWeek === 0 ? 6 : startDayOfWeek - 1));
-    const calendarEnd = new Date(monthEnd);
-    const endDayOfWeek = getDay(monthEnd);
-    if (endDayOfWeek !== 0) calendarEnd.setDate(calendarEnd.getDate() + (7 - endDayOfWeek));
-    const calendarDays = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
+    const events = useMemo(() => buildCalendarEvents(activities, leaves), [activities, leaves]);
+    const days = useMemo(() => eachDayOfInterval(interval), [interval]);
+    const pendingLeaves = leaves.filter(item => item.status === 'pending');
 
-    const pendingRequests = leaves.filter(l => l.status === 'pending');
-    const weekDayNames = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    const createOnDay = (day: Date) => {
+        setEditing(null);
+        setInitialDate(format(day, 'yyyy-MM-dd'));
+        setFormOpen(true);
+    };
 
-    if (loading) {
-        return (
-            <div>
-                <TopBar title="Calendario Presenze" />
-                <div className="flex items-center justify-center h-[60vh]">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-            </div>
-        );
-    }
+    const openActivity = (activityId: string) => {
+        const activity = activities.find(item => item.id === activityId) || null;
+        setSelected(activity);
+    };
 
     return (
         <div>
-            <TopBar title="Calendario Presenze" />
-            <div className="p-6 space-y-6 animate-fade-in">
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                    <Card className="lg:col-span-3">
-                        <CardHeader className="pb-3">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
-                                        <ChevronLeft className="h-4 w-4" />
-                                    </Button>
-                                    <h3 className="text-base font-semibold w-48 text-center capitalize">
-                                        {format(currentMonth, 'MMMM yyyy', { locale: it })}
-                                    </h3>
-                                    <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
-                                        <ChevronRight className="h-4 w-4" />
-                                    </Button>
-                                    <Button variant="ghost" size="sm" className="text-xs ml-2" onClick={() => setCurrentMonth(new Date())}>Oggi</Button>
+            <TopBar title="Calendario" />
+            <main className="space-y-4 p-3 animate-fade-in sm:p-4">
+                <section className="flex flex-col justify-between gap-3 rounded-xl border bg-card p-4 shadow-sm lg:flex-row lg:items-center">
+                    <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">Agenda condivisa</p>
+                        <h1 className="mt-1 text-xl font-semibold tracking-tight">Attività e presenze, nello stesso calendario</h1>
+                        <p className="mt-1 text-sm text-muted-foreground">Gli interventi seguono l’orario; le assenze rimangono eventi giornalieri distinti.</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                        {canReadAll && (
+                            <Select value={operatorId} onValueChange={setOperatorId}>
+                                <SelectTrigger className="w-48"><UserRound className="mr-2 h-4 w-4" /><SelectValue placeholder="Tutti gli operatori" /></SelectTrigger>
+                                <SelectContent><SelectItem value="all">Tutti gli operatori</SelectItem>{operators.filter(item => item.isActive).map(item => <SelectItem key={item.id} value={item.id}>{item.firstName} {item.lastName}</SelectItem>)}</SelectContent>
+                            </Select>
+                        )}
+                        <Button onClick={() => createOnDay(new Date())} className="gap-2"><Plus className="h-4 w-4" />Nuova attività</Button>
+                    </div>
+                </section>
+
+                <div className="grid gap-4 xl:grid-cols-[1fr_17rem]">
+                    <Card className="overflow-hidden">
+                        <CardHeader className="border-b bg-muted/20 p-3">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-1">
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMonth(value => subMonths(value, 1))} aria-label="Mese precedente"><ChevronLeft className="h-4 w-4" /></Button>
+                                    <h2 className="min-w-40 text-center text-base font-semibold capitalize">{format(month, 'MMMM yyyy', { locale: it })}</h2>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setMonth(value => addMonths(value, 1))} aria-label="Mese successivo"><ChevronRight className="h-4 w-4" /></Button>
+                                    <Button variant="outline" size="sm" className="ml-2 h-8 text-xs" onClick={() => setMonth(startOfMonth(new Date()))}>Oggi</Button>
                                 </div>
-                                <Dialog open={newLeaveOpen} onOpenChange={setNewLeaveOpen}>
-                                    <DialogTrigger asChild>
-                                        <Button size="sm" className="gap-2 text-xs">
-                                            <Plus className="h-3.5 w-3.5" />Nuova Richiesta
-                                        </Button>
-                                    </DialogTrigger>
-                                    <DialogContent>
-                                        <DialogHeader><DialogTitle>Nuova Richiesta</DialogTitle></DialogHeader>
-                                        <div className="space-y-4 mt-4">
-                                            <div className="space-y-2">
-                                                <Label className="text-xs">Tipo</Label>
-                                                <Select>
-                                                    <SelectTrigger><SelectValue placeholder="Seleziona tipo" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="ferie">🏖️ Ferie</SelectItem>
-                                                        <SelectItem value="permesso">📋 Permesso</SelectItem>
-                                                        <SelectItem value="smart_working">🏠 Smart Working</SelectItem>
-                                                        <SelectItem value="malattia">🏥 Malattia</SelectItem>
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div className="space-y-2"><Label className="text-xs">Data Inizio</Label><Input type="date" /></div>
-                                                <div className="space-y-2"><Label className="text-xs">Data Fine</Label><Input type="date" /></div>
-                                            </div>
-                                            <div className="space-y-2"><Label className="text-xs">Note</Label><Textarea placeholder="Motivo della richiesta..." /></div>
-                                            <Button className="w-full" onClick={() => setNewLeaveOpen(false)}>Invia Richiesta</Button>
-                                        </div>
-                                    </DialogContent>
-                                </Dialog>
+                                <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+                                    {Object.entries(statusStyle).map(([key, value]) => <span key={key} className="flex items-center gap-1"><span className={cn('h-2 w-2 rounded-full', value.dot)} />{value.label}</span>)}
+                                    <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-slate-400" />Assenza</span>
+                                </div>
                             </div>
                         </CardHeader>
-                        <CardContent className="p-3">
-                            <div className="flex gap-4 mb-3 flex-wrap">
-                                {Object.entries(leaveTypeConfig).map(([key, config]) => (
-                                    <div key={key} className="flex items-center gap-1.5">
-                                        <div className={cn('w-3 h-3 rounded-sm', config.bgColor)} />
-                                        <span className="text-[10px] text-muted-foreground">{config.label}</span>
+                        <CardContent className="overflow-x-auto p-0">
+                            <div className="min-w-[760px]">
+                                <div className="grid grid-cols-7 border-b bg-slate-950 text-white">
+                                    {['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'].map(day => <div key={day} className="border-r border-white/10 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.15em] last:border-r-0">{day}</div>)}
+                                </div>
+                                {loading ? (
+                                    <div className="flex min-h-[32rem] items-center justify-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div>
+                                ) : (
+                                    <div className="grid grid-cols-7">
+                                        {days.map(day => {
+                                            const dayEvents = events.filter(event => isSameDay(event.start, day) || (event.kind === 'leave' && day >= event.start && day <= event.end));
+                                            const today = isSameDay(day, new Date());
+                                            return (
+                                                <div key={day.toISOString()} onDoubleClick={() => createOnDay(day)} className={cn('group min-h-32 border-b border-r p-1.5 last:border-r-0', !isSameMonth(day, month) && 'bg-muted/30 text-muted-foreground', isWeekend(day) && 'bg-secondary/20')}>
+                                                    <div className="mb-1 flex items-center justify-between">
+                                                        <button type="button" onClick={() => createOnDay(day)} className={cn('flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium hover:bg-primary/10', today && 'bg-primary text-primary-foreground hover:bg-primary')}>{format(day, 'd')}</button>
+                                                        <Plus className="h-3 w-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        {dayEvents.slice(0, 4).map(event => event.kind === 'activity' ? (
+                                                            <ActivityEventChip key={event.id} event={event} onClick={() => openActivity(event.activityId)} />
+                                                        ) : (() => {
+                                                            const config = leaveStyle[event.leaveType] || leaveStyle.ferie;
+                                                            const Icon = config.icon;
+                                                            return <div key={event.id} className={cn('flex items-center gap-1 rounded px-1.5 py-1 text-[10px]', config.className)}><Icon className="h-3 w-3 shrink-0" /><span className="truncate">{event.title}</span></div>;
+                                                        })())}
+                                                        {dayEvents.length > 4 && <p className="px-1 text-[10px] text-muted-foreground">+{dayEvents.length - 4} altri</p>}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
-                                ))}
-                            </div>
-                            <div className="grid grid-cols-7 border-l border-t border-border/50 rounded-lg overflow-hidden">
-                                {weekDayNames.map(name => (
-                                    <div key={name} className="p-2 text-center text-xs font-semibold text-muted-foreground bg-secondary/30 border-b border-r border-border/50">{name}</div>
-                                ))}
-                                {calendarDays.map(day => (
-                                    <CalendarDay key={day.toISOString()} day={day} currentMonth={currentMonth} leaves={leaves} />
-                                ))}
+                                )}
                             </div>
                         </CardContent>
                     </Card>
 
-                    <div className="space-y-6">
+                    <aside className="space-y-3">
                         <Card>
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-sm flex items-center gap-2">
-                                    <Clock className="h-4 w-4" />
-                                    Richieste Pendenti
-                                    <Badge variant="outline" className="ml-auto text-[10px]">{pendingRequests.length}</Badge>
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-3">
-                                {pendingRequests.map(leave => {
-                                    const config = leaveTypeConfig[leave.type] || leaveTypeConfig.ferie;
-                                    return (
-                                        <div key={leave.id} className="p-3 rounded-lg bg-secondary/30 space-y-2">
-                                            <div className="flex items-center gap-2">
-                                                <Avatar className="h-6 w-6">
-                                                    <AvatarFallback className="text-[8px]">{leave.requestorFirstName?.[0]}{leave.requestorLastName?.[0]}</AvatarFallback>
-                                                </Avatar>
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-xs font-medium truncate">{leave.requestorFirstName} {leave.requestorLastName}</p>
-                                                </div>
-                                            </div>
-                                            <div className={cn('flex items-center gap-1.5 text-xs', config.color)}>
-                                                {config.icon}<span>{config.label}</span>
-                                            </div>
-                                            <p className="text-[11px] text-muted-foreground">
-                                                {format(new Date(leave.startDate), 'dd MMM', { locale: it })}
-                                                {leave.startDate !== leave.endDate && ` - ${format(new Date(leave.endDate), 'dd MMM', { locale: it })}`}
-                                            </p>
-                                            {leave.notes && <p className="text-[10px] text-muted-foreground italic">&ldquo;{leave.notes}&rdquo;</p>}
-                                            {(user?.role === 'admin' || user?.role === 'manager') && (
-                                                <div className="flex gap-2">
-                                                    <Button size="sm" className="h-7 flex-1 text-xs gap-1 bg-emerald-600 hover:bg-emerald-700">
-                                                        <CheckCircle2 className="h-3 w-3" />Approva
-                                                    </Button>
-                                                    <Button size="sm" variant="outline" className="h-7 flex-1 text-xs gap-1 text-red-500 hover:bg-red-50">
-                                                        <XCircle className="h-3 w-3" />Rifiuta
-                                                    </Button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
+                            <CardHeader className="p-3 pb-2"><CardTitle className="flex items-center gap-2 text-sm"><Clock3 className="h-4 w-4" />Richieste pendenti<Badge variant="outline" className="ml-auto">{pendingLeaves.length}</Badge></CardTitle></CardHeader>
+                            <CardContent className="space-y-2 p-3 pt-0">
+                                {pendingLeaves.length === 0 ? <p className="py-5 text-center text-xs text-muted-foreground">Nessuna richiesta in attesa</p> : pendingLeaves.slice(0, 6).map(leave => {
+                                    const config = leaveStyle[leave.type] || leaveStyle.ferie;
+                                    const Icon = config.icon;
+                                    return <div key={leave.id} className="rounded-lg border p-2.5"><div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="text-[9px]">{leave.requestorFirstName?.[0]}{leave.requestorLastName?.[0]}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-xs font-medium">{leave.requestorFirstName} {leave.requestorLastName}</p><p className={cn('mt-0.5 flex items-center gap-1 text-[10px]', config.className.split(' ').find(value => value.startsWith('text-')))}><Icon className="h-3 w-3" />{config.label}</p></div></div><p className="mt-2 text-[10px] text-muted-foreground">{format(new Date(`${leave.startDate}T12:00:00`), 'dd MMM', { locale: it })}{leave.endDate !== leave.startDate ? ` – ${format(new Date(`${leave.endDate}T12:00:00`), 'dd MMM', { locale: it })}` : ''}</p></div>;
                                 })}
-                                {pendingRequests.length === 0 && (
-                                    <div className="text-center py-4">
-                                        <CheckCircle2 className="h-8 w-8 mx-auto text-emerald-500 mb-2" />
-                                        <p className="text-xs text-muted-foreground">Nessuna richiesta pendente</p>
-                                    </div>
-                                )}
                             </CardContent>
                         </Card>
-
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-sm flex items-center gap-2">
-                                    <CalendarDays className="h-4 w-4" />
-                                    Prossime Assenze
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {leaves
-                                    .filter(l => l.status === 'approved' && new Date(l.startDate) >= new Date())
-                                    .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-                                    .slice(0, 4)
-                                    .map(leave => {
-                                        const config = leaveTypeConfig[leave.type] || leaveTypeConfig.ferie;
-                                        return (
-                                            <div key={leave.id} className="flex items-center gap-2 py-1.5">
-                                                <div className={cn('w-1.5 h-8 rounded-full', config.bgColor)} />
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-xs font-medium truncate">{leave.requestorFirstName} {leave.requestorLastName}</p>
-                                                    <p className="text-[10px] text-muted-foreground">
-                                                        {config.label} · {format(new Date(leave.startDate), 'dd/MM', { locale: it })}
-                                                        {leave.startDate !== leave.endDate && ` - ${format(new Date(leave.endDate), 'dd/MM', { locale: it })}`}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                            </CardContent>
-                        </Card>
-                    </div>
+                        <Card><CardContent className="p-3 text-xs text-muted-foreground"><CalendarDays className="mb-2 h-5 w-5 text-primary" /><p><strong className="text-foreground">Suggerimento:</strong> fai doppio clic su un giorno per pianificare rapidamente un’attività.</p></CardContent></Card>
+                    </aside>
                 </div>
-            </div>
+            </main>
+
+            <ActivityFormDialog open={formOpen} onOpenChange={setFormOpen} activity={editing} initialDate={initialDate} onSaved={loadData} />
+
+            <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(null); }}>
+                <DialogContent className="sm:max-w-lg">
+                    {selected && (
+                        <>
+                            <DialogHeader>
+                                <DialogTitle>{selected.title}</DialogTitle>
+                                <DialogDescription>{selected.clientName} · {selected.commessaCode} {selected.commessaName}</DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-3 text-sm sm:grid-cols-2">
+                                <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Quando</p><p className="mt-1 font-medium">{formatInTimeZone(selected.startAt, ACTIVITY_TIME_ZONE, 'dd/MM/yyyy HH:mm')}–{formatInTimeZone(selected.endAt, ACTIVITY_TIME_ZONE, 'HH:mm')}</p></div>
+                                <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Operatore</p><p className="mt-1 font-medium">{selected.creatorFirstName} {selected.creatorLastName}</p></div>
+                                {selected.ticketCode && <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Ticket</p><p className="mt-1 font-medium">{selected.ticketCode} · {selected.ticketTitle}</p></div>}
+                                <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Stato</p><p className="mt-1 font-medium">{statusStyle[selected.status].label}</p></div>
+                            </div>
+                            {selected.description && <div className="rounded-lg bg-muted/40 p-3 text-sm">{selected.description}</div>}
+                            <DialogFooter>
+                                <Button variant="outline" onClick={() => setSelected(null)}>Chiudi</Button>
+                                {selected.creatorId === user?.id && <Button className="gap-2" onClick={() => { setEditing(selected); setInitialDate(undefined); setSelected(null); setFormOpen(true); }}><Pencil className="h-4 w-4" />Modifica attività</Button>}
+                            </DialogFooter>
+                        </>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
