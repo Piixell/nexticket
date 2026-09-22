@@ -24,6 +24,7 @@ model Client {
   clientModules  ClientModule[]
   profiles       Profile[]
   tickets        Ticket[]
+  contacts       ClientContact[]
 
   @@map("clients")
 }
@@ -118,6 +119,8 @@ model Profile {
   createdTickets           Ticket[]                 @relation("TicketCreator")
   approvedTimesheets       TimesheetEntry[]         @relation("TimesheetApprover")
   timesheetEntries         TimesheetEntry[]         @relation("TimesheetUser")
+  activities               Activity[]               @relation("ActivityCreator")
+  requestedActivityReports ActivityReportRequest[]  @relation("ActivityReportRequester")
 
   @@map("profiles")
 }
@@ -152,6 +155,9 @@ model Commessa {
   endDate          DateTime             @map("end_date") @db.Date
   status           CommessaStatus       @default(active)
   progress         Decimal              @default(0) @db.Decimal(5, 2)
+  allowsTravel     Boolean              @default(false) @map("allows_travel")
+  billable         Boolean              @default(true)
+  needsReview      Boolean              @default(false) @map("needs_review")
   teamId           String?              @map("team_id")
   createdAt        DateTime             @default(now()) @map("created_at")
   updatedAt        DateTime             @updatedAt @map("updated_at")
@@ -161,6 +167,7 @@ model Commessa {
   kanbanBoard      KanbanBoard?
   tickets          Ticket[]
   timesheetEntries TimesheetEntry[]
+  activities       Activity[]
 
   @@map("commesse")
 }
@@ -219,6 +226,7 @@ model Ticket {
   commessa              Commessa?            @relation(fields: [commessaId], references: [id], onDelete: Cascade)
   creator               Profile              @relation("TicketCreator", fields: [creatorId], references: [id], onDelete: Cascade)
   timesheetEntries      TimesheetEntry[]
+  activities            Activity[]
 
   @@index([type, status])
   @@index([type, assigneeId])
@@ -429,6 +437,76 @@ model TicketTimeEntry {
   @@map("ticket_time_entries")
 }
 
+model Activity {
+  id                String                  @id @default(uuid())
+  creatorId         String                  @map("creator_id")
+  commessaId        String?                 @map("commessa_id")
+  ticketId          String?                 @map("ticket_id")
+  contactId         String?                 @map("contact_id")
+  title             String
+  description       String?
+  startAt           DateTime                @map("start_at")
+  endAt             DateTime                @map("end_at")
+  durationMinutes   Int                     @map("duration_minutes")
+  travel            Boolean                 @default(false)
+  status            ActivityStatus          @default(open)
+  needsReview       Boolean                 @default(false) @map("needs_review")
+  legacyTimeEntryId String?                 @unique @map("legacy_time_entry_id")
+  createdAt         DateTime                @default(now()) @map("created_at")
+  updatedAt         DateTime                @updatedAt @map("updated_at")
+  creator           Profile                 @relation("ActivityCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  commessa          Commessa?               @relation(fields: [commessaId], references: [id], onDelete: Restrict)
+  ticket            Ticket?                 @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+  contact           ClientContact?          @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  reportRequests    ActivityReportRequest[]
+
+  @@index([creatorId, startAt])
+  @@index([commessaId, startAt])
+  @@index([ticketId])
+  @@index([status, startAt])
+  @@index([contactId])
+  @@map("activities")
+}
+
+model ClientContact {
+  id             String                  @id @default(uuid())
+  clientId       String                  @map("client_id")
+  name           String
+  role           String?
+  phone          String?
+  email          String?
+  isActive       Boolean                 @default(true) @map("is_active")
+  createdAt      DateTime                @default(now()) @map("created_at")
+  updatedAt      DateTime                @updatedAt @map("updated_at")
+  client         Client                  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  activities     Activity[]
+  reportRequests ActivityReportRequest[]
+
+  @@index([clientId, isActive])
+  @@map("client_contacts")
+}
+
+model ActivityReportRequest {
+  id                     String               @id @default(uuid())
+  activityId             String               @map("activity_id")
+  contactId              String?              @map("contact_id")
+  requestedById          String               @map("requested_by_id")
+  recipientNameSnapshot  String?              @map("recipient_name_snapshot")
+  recipientEmailSnapshot String               @map("recipient_email_snapshot")
+  status                 ActivityReportStatus @default(to_prepare)
+  sentAt                 DateTime?            @map("sent_at")
+  providerMessageId      String?              @map("provider_message_id")
+  errorMessage           String?              @map("error_message")
+  createdAt              DateTime             @default(now()) @map("created_at")
+  updatedAt              DateTime             @updatedAt @map("updated_at")
+  activity               Activity             @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  contact                ClientContact?       @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  requestedBy            Profile              @relation("ActivityReportRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+
+  @@index([activityId, status])
+  @@map("activity_report_requests")
+}
+
 model InboundEmail {
   id              String             @id @default(uuid())
   provider        String             @default("resend")
@@ -492,6 +570,21 @@ enum CommessaStatus {
   active
   completed
   on_hold
+  cancelled
+}
+
+enum ActivityStatus {
+  open
+  planned
+  in_progress
+  closed
+}
+
+enum ActivityReportStatus {
+  to_prepare
+  ready
+  sent
+  failed
   cancelled
 }
 
