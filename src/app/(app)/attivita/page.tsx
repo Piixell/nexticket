@@ -218,7 +218,7 @@ export default function ActivitiesPage() {
                 ) : (
                     <section className="space-y-3">
                         {grouped.map(([date, rows]) => (
-                            <Card key={date} className="overflow-hidden">
+                            <Card key={date} className="overflow-hidden py-0">
                                 <div className="grid md:grid-cols-[9rem_1fr]">
                                     <div className="border-b bg-slate-100 px-4 py-3 text-slate-900 dark:bg-slate-800 dark:text-slate-100 md:border-b-0 md:border-r">
                                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Giornata</p>
