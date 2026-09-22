@@ -114,7 +114,7 @@ export interface TimesheetEntry {
   approved: boolean;
   userId: string;
   user?: User;
-  commessaId: string;
+  commessaId: string | null;
   commessa?: Commessa;
   ticketId?: string;
   ticket?: Ticket;

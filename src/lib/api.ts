@@ -267,15 +267,15 @@ export const getTimesheetEntries = (filters?: { userId?: string; startDate?: str
 export const getTimesheetEntryById = (id: string) => get<AppTimesheetEntry>(`/timesheet/${id}`);
 export const createTimesheetEntry = (data: {
     userId: string;
-    commessaId: string;
-    ticketId?: string;
+    commessaId?: string | null;
+    ticketId?: string | null;
     date: string;
     hours: number;
-    description?: string;
+    description?: string | null;
     billable?: boolean;
 }) => post<AppTimesheetEntry>('/timesheet', data);
 export const updateTimesheetEntry = (id: string, data: {
-    commessaId?: string;
+    commessaId?: string | null;
     ticketId?: string | null;
     date?: string;
     hours?: number;

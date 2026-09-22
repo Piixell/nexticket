@@ -38,7 +38,6 @@ import {
     Edit3,
     Trash2,
     CheckSquare,
-    AlertCircle,
 } from 'lucide-react';
 import {
     getTimesheetEntries,
@@ -59,6 +58,10 @@ import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval, 
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
+import {
+    buildTimesheetEntryPayload,
+    groupTimesheetEntriesByCommessa,
+} from '@/components/timesheet/timesheet-form-model';
 
 export default function TimesheetPage() {
     const { user } = useApp();
@@ -134,31 +137,7 @@ export default function TimesheetPage() {
     }, [entries, weekStart, weekEnd]);
 
     const commessaGroups = useMemo(() => {
-        const groups: Record<string, { commessaId: string; name: string; days: Record<string, AppTimesheetEntry[]>; total: number; approvedTotal: number }> = {};
-
-        weekEntries.forEach(entry => {
-            if (!groups[entry.commessaId]) {
-                const c = commesse.find(c => c.id === entry.commessaId);
-                groups[entry.commessaId] = {
-                    commessaId: entry.commessaId,
-                    name: entry.commessaName || c?.name || 'Sconosciuta',
-                    days: {},
-                    total: 0,
-                    approvedTotal: 0,
-                };
-            }
-            const dayKey = entry.date;
-            if (!groups[entry.commessaId].days[dayKey]) {
-                groups[entry.commessaId].days[dayKey] = [];
-            }
-            groups[entry.commessaId].days[dayKey].push(entry);
-            groups[entry.commessaId].total += entry.hours;
-            if (entry.approved) {
-                groups[entry.commessaId].approvedTotal += entry.hours;
-            }
-        });
-
-        return Object.values(groups);
+        return groupTimesheetEntriesByCommessa(weekEntries, commesse);
     }, [weekEntries, commesse]);
 
     const dailyTotals: Record<string, number> = {};
@@ -185,13 +164,11 @@ export default function TimesheetPage() {
     }, [tickets, selectedCommessaId]);
 
     // Open dialog for adding new entry
-    const openAddDialog = (date: string, commessaId?: string) => {
+    const openAddDialog = (date: string, commessaId?: string | null) => {
         setEditingEntry(null);
         setSelectedDate(date);
         setDateValid(true);
-        // Find Presenza commessa and set as default
-        const presenzaCommessa = commesse.find(c => c.name.toLowerCase().includes('presenza'));
-        const selectedCommessa = commesse.find(item => item.id === (commessaId || presenzaCommessa?.id));
+        const selectedCommessa = commesse.find(item => item.id === commessaId);
         setSelectedCommessaId(selectedCommessa?.id || '');
         setCommessaSelection({
             text: selectedCommessa ? `${selectedCommessa.code} · ${selectedCommessa.name}` : '',
@@ -209,7 +186,7 @@ export default function TimesheetPage() {
         setEditingEntry(entry);
         setSelectedDate(entry.date);
         setDateValid(true);
-        setSelectedCommessaId(entry.commessaId);
+        setSelectedCommessaId(entry.commessaId || '');
         const selectedCommessa = commesse.find(item => item.id === entry.commessaId);
         setCommessaSelection({
             text: selectedCommessa ? `${selectedCommessa.code} · ${selectedCommessa.name}` : '',
@@ -224,28 +201,34 @@ export default function TimesheetPage() {
 
     // Save entry (create or update)
     const handleSave = async () => {
-        if (!selectedDate || !selectedCommessaId || !hours || Number(hours) <= 0 || !user) return;
+        if (
+            !selectedDate
+            || !hours
+            || Number(hours) <= 0
+            || !user
+            || Boolean(commessaSelection.text && !selectedCommessaId)
+        ) return;
 
         try {
             assertSmartFieldsValid({ Data: dateValid });
             setSaving(true);
-            const entryData = {
+            const entryData = buildTimesheetEntryPayload({
                 userId: user.id,
                 commessaId: selectedCommessaId,
-                ticketId: selectedTicketId === 'none' ? undefined : selectedTicketId,
+                ticketId: selectedTicketId,
                 date: selectedDate,
                 hours: Number(hours),
-                description: description || undefined,
+                description,
                 billable: editingEntry ? billable : false, // Always false for new entries
-            };
+            });
 
             if (editingEntry) {
                 await updateTimesheetEntry(editingEntry.id, {
                     commessaId: entryData.commessaId,
-                    ticketId: entryData.ticketId || null,
+                    ticketId: entryData.ticketId,
                     date: entryData.date,
                     hours: entryData.hours,
-                    description: entryData.description || null,
+                    description: entryData.description,
                     billable: entryData.billable,
                 });
             } else {
@@ -449,7 +432,7 @@ export default function TimesheetPage() {
                                         </td>
                                     </tr>
                                 ) : commessaGroups.map(group => (
-                                    <tr key={group.commessaId} className="border-b border-border/50 hover:bg-secondary/20 transition-colors">
+                                    <tr key={group.commessaId ?? 'unassigned'} className="border-b border-border/50 hover:bg-secondary/20 transition-colors">
                                         <td className="p-3">
                                             <p className="text-sm font-medium truncate">{group.name}</p>
                                             {group.approvedTotal > 0 && group.approvedTotal < group.total && (
@@ -459,10 +442,7 @@ export default function TimesheetPage() {
                                         {weekDays.map(day => {
                                             const dayStr = format(day, 'yyyy-MM-dd');
                                             const dayEntries = group.days[dayStr] || [];
-                                            const dayTotal = dayEntries.reduce((sum, e) => sum + e.hours, 0);
                                             const isToday = isSameDay(day, new Date());
-                                            const hasApproved = dayEntries.some(e => e.approved);
-                                            const hasPending = dayEntries.some(e => !e.approved);
 
                                             return (
                                                 <td
@@ -589,7 +569,7 @@ export default function TimesheetPage() {
                                             )} />
                                             <div>
                                                 <p className="text-sm font-medium">
-                                                    {entry.commessaName}
+                                                    {entry.commessaName || 'Senza commessa'}
                                                     {entry.ticketCode && <span className="text-muted-foreground ml-2">#{entry.ticketCode}</span>}
                                                 </p>
                                                 <p className="text-xs text-muted-foreground">
@@ -680,7 +660,7 @@ export default function TimesheetPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-xs">Commessa *</Label>
+                            <Label className="text-xs">Commessa (opzionale)</Label>
                             <EntityAutocomplete
                                 id="timesheet-commessa"
                                 inputClassName="h-9"
@@ -692,9 +672,7 @@ export default function TimesheetPage() {
                                     description: commessa.name,
                                     searchText: `${commessa.code} ${commessa.name} ${commessa.clientName}`,
                                 }))}
-                                placeholder="Scrivi o seleziona la commessa"
-                                required
-                                disabled={!editingEntry}
+                                placeholder="Nessuna commessa"
                                 invalid={Boolean(commessaSelection.text && !commessaSelection.selectedId)}
                                 onChange={selection => {
                                     setCommessaSelection(selection);
@@ -738,7 +716,7 @@ export default function TimesheetPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <Label className="text-xs">Descrizione</Label>
+                            <Label className="text-xs">Descrizione (opzionale)</Label>
                             <Textarea
                                 value={description}
                                 onChange={e => setDescription(e.target.value)}
@@ -754,7 +732,12 @@ export default function TimesheetPage() {
                         </Button>
                         <Button
                             onClick={handleSave}
-                            disabled={!selectedCommessaId || !hours || Number(hours) <= 0 || saving}
+                            disabled={
+                                !hours
+                                || Number(hours) <= 0
+                                || Boolean(commessaSelection.text && !selectedCommessaId)
+                                || saving
+                            }
                             className="gap-2"
                         >
                             {saving ? (

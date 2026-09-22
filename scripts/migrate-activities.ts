@@ -95,6 +95,7 @@ export async function migrateActivities({ apply }: { apply: boolean }): Promise<
 
     const historicalBillableByCommessa = new Map<string, Set<boolean>>();
     timesheets.forEach(entry => {
+        if (!entry.commessaId) return;
         const values = historicalBillableByCommessa.get(entry.commessaId) || new Set<boolean>();
         values.add(entry.billable);
         historicalBillableByCommessa.set(entry.commessaId, values);
@@ -164,7 +165,8 @@ export async function migrateActivities({ apply }: { apply: boolean }): Promise<
                     date: entry.date,
                     hours: Number(entry.hours),
                 }))
-                .map(entry => entry.commessaId);
+                .map(entry => entry.commessaId)
+                .filter((commessaId): commessaId is string => commessaId !== null);
             const resolution = chooseLegacyCommessa({
                 ticketCommessaId: legacy.ticket?.commessaId ?? null,
                 timesheetCommessaIds: timesheetCandidates,

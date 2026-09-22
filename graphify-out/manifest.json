@@ -4,8 +4,8 @@
     "hash": "dfa1f5f6a7037bf39dc510f30b180002"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\next-env.d.ts": {
-    "mtime": 1790081169.7757282,
-    "hash": "b698cdd97fe8e3bd16dcd74899ad7cef"
+    "mtime": 1790089453.29005,
+    "hash": "29f60a376e12bf72b67d4994fcc84214"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\next.config.ts": {
     "mtime": 1789655706.6780849,
@@ -43,9 +43,13 @@
     "mtime": 1790080048.349719,
     "hash": "7cde5d97ac81edfc2717d9be133b3644"
   },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260922190000_make_timesheet_commessa_optional\\migration.sql": {
+    "mtime": 1790088668.726489,
+    "hash": "6042ebceb314290d5629c2bd7fcb2db2"
+  },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\scripts\\migrate-activities.ts": {
-    "mtime": 1790075930.4345326,
-    "hash": "3d8549302c6328991239ec96a536d6a9"
+    "mtime": 1790088773.537016,
+    "hash": "90f11e9e21d27f38edad120f3aa76229"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\scripts\\setup-storage.ts": {
     "mtime": 1788881828.5196016,
@@ -72,8 +76,8 @@
     "hash": "3bb36507af6f316386abd67107140cdc"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\calendario\\page.tsx": {
-    "mtime": 1790080056.3293693,
-    "hash": "c9cf1936b2a6fc2cdaa01b37886a419f"
+    "mtime": 1790089294.8167522,
+    "hash": "d4809cb41a541d468195581ab6cb5396"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\clienti\\page.tsx": {
     "mtime": 1778762735.4875762,
@@ -144,8 +148,8 @@
     "hash": "4ef113dfff034908ba7e9041a88c7307"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\timesheet\\page.tsx": {
-    "mtime": 1790086816.3585658,
-    "hash": "c6ee6ef563ba41b47c989a519641533a"
+    "mtime": 1790088812.128572,
+    "hash": "280baee4d1bfdc24bb07505bde34a14c"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\utenti\\page.tsx": {
     "mtime": 1790086991.73605,
@@ -236,12 +240,12 @@
     "hash": "2e752d3152459cce8216a258b01677f0"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\leave-requests\\route.ts": {
-    "mtime": 1774888283.6644998,
-    "hash": "bf7bbb43fa5ac63bc9225996aede8d47"
+    "mtime": 1790089102.3563998,
+    "hash": "9b4502a52e8ffdf23c7e1d2284fd4a1d"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\leave-requests\\[id]\\route.ts": {
-    "mtime": 1774888283.663488,
-    "hash": "435a1457f6bd677f3bcd2fe05039614f"
+    "mtime": 1790089103.7380502,
+    "hash": "c8d245e87e04cdf1ae30afc79631ed34"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notification-preferences\\route.ts": {
     "mtime": 1777376795.3957357,
@@ -395,6 +399,10 @@
     "mtime": 1790075930.4567027,
     "hash": "cd27e002416969ec8c3c48bb5250ddc4"
   },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\calendar\\leave-request-dialog.tsx": {
+    "mtime": 1790089293.6719656,
+    "hash": "e31bf25c0512eaed01bc8413fa6bcc91"
+  },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\layout\\sidebar.tsx": {
     "mtime": 1790015804.438457,
     "hash": "c0f77687a077f52d1cca691649e6b926"
@@ -406,6 +414,10 @@
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\tickets\\markdown-editor.tsx": {
     "mtime": 1789750699.7380273,
     "hash": "ec22e22d11ca31abdef66135e615e53d"
+  },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\timesheet\\timesheet-form-model.ts": {
+    "mtime": 1790088665.7320187,
+    "hash": "935a47fb1e53f391e55c614a91d5574f"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\avatar.tsx": {
     "mtime": 1774888283.6936662,
@@ -492,8 +504,8 @@
     "hash": "cbb09a6a9e8a6f87d3bbe20567e22c6e"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\smart-date-input.tsx": {
-    "mtime": 1790085529.0754726,
-    "hash": "e899b672ae38fa22b6818f0026cb561b"
+    "mtime": 1790089007.9691732,
+    "hash": "1b579feb3c4bd1c3c10544e984a43c87"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\smart-quarter-time-input.tsx": {
     "mtime": 1790085530.4779944,
@@ -540,8 +552,8 @@
     "hash": "7ae45672f6884cea9696385fa4a6d27a"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\api.ts": {
-    "mtime": 1790075930.461702,
-    "hash": "6343821218a64c6deba9b40a8acec94a"
+    "mtime": 1790089223.8624728,
+    "hash": "55686c1ca8654b50eb006a7f88e3bf21"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\auth.ts": {
     "mtime": 1777897707.5400312,
@@ -576,8 +588,8 @@
     "hash": "b8c84bfcd3746a544ddff2edaddbc00c"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\types.ts": {
-    "mtime": 1774888283.7485769,
-    "hash": "76ec14b9d5b03f907d844f34df27aced"
+    "mtime": 1790088699.786129,
+    "hash": "3843646974bdb8471d3f11af6e24f634"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\utils.ts": {
     "mtime": 1774888283.7495763,
@@ -636,12 +648,12 @@
     "hash": "89a2d645fa5a058caea2c8c22a0528ea"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\index.ts": {
-    "mtime": 1790075930.4647062,
-    "hash": "12c5c61f2ee8d62fb7fdaa93994cb661"
+    "mtime": 1790089100.99246,
+    "hash": "94b48f186723aab8870fc898a7ec5411"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\leave-requests.ts": {
-    "mtime": 1774888283.7295828,
-    "hash": "35426c61a040f4c8dfdff46d3855a6d6"
+    "mtime": 1790089332.5097115,
+    "hash": "0e7b53616be64198aec51e3f2ec6c546"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\notification-preferences.ts": {
     "mtime": 1777375770.308004,
@@ -676,16 +688,16 @@
     "hash": "6c09ee775f0c65be025c201db238c0f5"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\timesheet.ts": {
-    "mtime": 1774888283.7375686,
-    "hash": "561d86792a3b6fd6bd85645a828f4743"
+    "mtime": 1790088702.3195615,
+    "hash": "13104f71f36edfbb58e6e059413dd7f5"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\forms\\entity-autocomplete.ts": {
     "mtime": 1790085354.9164076,
     "hash": "f3cdc5efc1f181209341e9598b4d031f"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\forms\\smart-date-time.ts": {
-    "mtime": 1790086126.2181346,
-    "hash": "0b215fe72df0de9e9d071920816cd856"
+    "mtime": 1790088947.3802316,
+    "hash": "e7ab28dec4bc19b46a709b8307c05d94"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\bot.ts": {
     "mtime": 1788881491.7800813,
@@ -710,6 +722,10 @@
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\types.ts": {
     "mtime": 1788881410.5037024,
     "hash": "1f81b07e89a8e5d27a6c1c629190996a"
+  },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\leave-requests\\domain.ts": {
+    "mtime": 1790088886.1279926,
+    "hash": "3210e70c28bfe91767d2213919666c1b"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\supabase\\client.ts": {
     "mtime": 1776348187.9788399,
@@ -791,9 +807,17 @@
     "mtime": 1790085273.5553043,
     "hash": "22f3fba5029ab3222ab563a6b3fc2570"
   },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\leave-requests-domain.test.ts": {
+    "mtime": 1790088829.9455817,
+    "hash": "ac5f3be2c2d1250022c617fe10a3999d"
+  },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\smart-date-time.test.ts": {
-    "mtime": 1790086108.157475,
-    "hash": "c7331ae8883a8b484655a8201665c2e9"
+    "mtime": 1790088919.713264,
+    "hash": "ba8ff418b629b1d3c597cc72b79fb4b4"
+  },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\timesheet-form-model.test.ts": {
+    "mtime": 1790088446.881849,
+    "hash": "3277bb799465488f5a4f1e4f9d58500b"
   },
   "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\AGENTS.md": {
     "mtime": 1790087684.8614905,

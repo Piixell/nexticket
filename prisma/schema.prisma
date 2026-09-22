@@ -282,7 +282,7 @@ model TicketAttachment {
 model TimesheetEntry {
   id          String    @id @default(uuid())
   userId      String    @map("user_id")
-  commessaId  String    @map("commessa_id")
+  commessaId  String?   @map("commessa_id")
   ticketId    String?   @map("ticket_id")
   date        DateTime  @db.Date
   hours       Decimal   @db.Decimal(4, 2)
@@ -294,7 +294,7 @@ model TimesheetEntry {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
   approver    Profile?  @relation("TimesheetApprover", fields: [approvedBy], references: [id])
-  commessa    Commessa  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  commessa    Commessa? @relation(fields: [commessaId], references: [id], onDelete: Cascade)
   ticket      Ticket?   @relation(fields: [ticketId], references: [id])
   user        Profile   @relation("TimesheetUser", fields: [userId], references: [id], onDelete: Cascade)
 

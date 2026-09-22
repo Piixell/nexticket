@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 export interface AppTimesheetEntry {
     id: string;
     userId: string;
-    commessaId: string;
+    commessaId: string | null;
     ticketId: string | null;
     date: string;
     hours: number;
@@ -112,22 +112,22 @@ export async function getTimesheetEntryById(id: string): Promise<AppTimesheetEnt
 
 export async function createTimesheetEntry(entry: {
     userId: string;
-    commessaId: string;
-    ticketId?: string;
+    commessaId?: string | null;
+    ticketId?: string | null;
     date: string;
     hours: number;
-    description?: string;
+    description?: string | null;
     billable?: boolean;
 }): Promise<AppTimesheetEntry> {
     const r = await prisma.timesheetEntry.create({
         data: {
             userId: entry.userId,
-            commessaId: entry.commessaId,
-            ticketId: entry.ticketId ?? null,
+            commessaId: entry.commessaId ?? null,
+            ticketId: entry.commessaId ? entry.ticketId ?? null : null,
             date: new Date(entry.date),
             hours: entry.hours,
             description: entry.description ?? null,
-            billable: entry.billable ?? true,
+            billable: entry.commessaId ? entry.billable ?? true : false,
         },
         include: {
             commessa: { select: { code: true, name: true } },
@@ -162,7 +162,7 @@ export async function createTimesheetEntry(entry: {
 export async function updateTimesheetEntry(
     id: string,
     data: {
-        commessaId?: string;
+        commessaId?: string | null;
         ticketId?: string | null;
         date?: string;
         hours?: number;
@@ -174,11 +174,13 @@ export async function updateTimesheetEntry(
         where: { id },
         data: {
             ...(data.commessaId !== undefined ? { commessaId: data.commessaId } : {}),
-            ...(data.ticketId !== undefined ? { ticketId: data.ticketId } : {}),
+            ...(data.commessaId === null
+                ? { ticketId: null, billable: false }
+                : data.ticketId !== undefined ? { ticketId: data.ticketId } : {}),
             ...(data.date !== undefined ? { date: new Date(data.date) } : {}),
             ...(data.hours !== undefined ? { hours: data.hours } : {}),
             ...(data.description !== undefined ? { description: data.description } : {}),
-            ...(data.billable !== undefined ? { billable: data.billable } : {}),
+            ...(data.commessaId !== null && data.billable !== undefined ? { billable: data.billable } : {}),
         },
         include: {
             commessa: { select: { code: true, name: true } },
