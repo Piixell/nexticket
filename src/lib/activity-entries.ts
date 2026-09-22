@@ -1,42 +1,29 @@
-import type { AppTicketTimeEntry } from './dal/ticket-time-entries';
+import type { AppActivity } from './dal/activities';
 
-export function filterActivities(entries: AppTicketTimeEntry[], searchQuery: string) {
+export function filterActivities(entries: AppActivity[], searchQuery: string) {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return entries;
 
-    return entries.filter((entry) => [
+    return entries.filter(entry => [
+        entry.title,
         entry.description,
-        entry.activityType,
-        entry.userFirstName,
-        entry.userLastName,
+        entry.clientName,
+        entry.commessaCode,
+        entry.commessaName,
+        entry.creatorFirstName,
+        entry.creatorLastName,
         entry.ticketCode,
         entry.ticketTitle,
-    ].some((value) => value?.toLowerCase().includes(query)));
+    ].some(value => value?.toLowerCase().includes(query)));
 }
 
-export function getActivityTotals(entries: AppTicketTimeEntry[]) {
+export function getActivityTotals(entries: AppActivity[]) {
+    const totalMinutes = entries.reduce((sum, entry) => sum + entry.durationMinutes, 0);
+    const billableMinutes = entries
+        .filter(entry => entry.commessaBillable)
+        .reduce((sum, entry) => sum + entry.durationMinutes, 0);
     return {
-        totalHours: entries.reduce((sum, entry) => sum + entry.hours, 0),
-        billableHours: entries
-            .filter((entry) => entry.billable)
-            .reduce((sum, entry) => sum + entry.hours, 0),
+        totalHours: totalMinutes / 60,
+        billableHours: billableMinutes / 60,
     };
-}
-
-export function getActivitySaveTarget(entry: AppTicketTimeEntry | null): {
-    method: 'POST' | 'PATCH';
-    path: string;
-} {
-    if (!entry) {
-        return { method: 'POST', path: '/activities' };
-    }
-
-    if (entry.ticketId) {
-        return {
-            method: 'PATCH',
-            path: `/tickets/${entry.ticketId}/time-entries/${entry.id}`,
-        };
-    }
-
-    return { method: 'PATCH', path: `/activities/${entry.id}` };
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import TopBar from '@/components/layout/topbar';
+import { ActivityFormDialog } from '@/components/activities/activity-form-dialog';
 import { MarkdownContent, MarkdownEditor } from '@/components/tickets/markdown-editor';
 import { useApp } from '@/lib/context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,7 +11,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
@@ -53,6 +53,7 @@ import {
     File as FileIcon,
     Image as ImageIcon,
     Mail,
+    Pencil,
 } from 'lucide-react';
 import {
     getTicketById,
@@ -60,17 +61,15 @@ import {
     updateTicket,
     deleteTicket,
     createTicketComment,
-    getTicketTimeEntries,
-    getTicketTimeEntrySummary,
-    createTicketTimeEntry,
-    deleteTicketTimeEntry,
+    getActivities,
+    deleteActivity,
     getTicketAttachments,
     uploadTicketAttachment,
     deleteTicketAttachment,
     type AppTicket,
     type AppTicketComment,
     type TicketInput,
-    type AppTicketTimeEntry,
+    type AppActivity,
     type AppTicketAttachment,
     getCommesse, type AppCommessa,
     getProfiles, type AppUser,
@@ -145,24 +144,9 @@ export default function TicketDetailPage() {
     const [dragOver, setDragOver] = useState(false);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-    const [timeEntries, setTimeEntries] = useState<AppTicketTimeEntry[]>([]);
-    const [timeSummary, setTimeSummary] = useState<TicketTimeSummary[]>([]);
+    const [timeEntries, setTimeEntries] = useState<AppActivity[]>([]);
     const [timeEntryDialogOpen, setTimeEntryDialogOpen] = useState(false);
-    const [timeEntryForm, setTimeEntryForm] = useState({
-        startTime: '',
-        endTime: '',
-        hours: 0,
-        description: '',
-        activityType: 'development',
-        billable: true,
-    });
-    const [submittingTimeEntry, setSubmittingTimeEntry] = useState(false);
-    const [customHours, setCustomHours] = useState('');
-
-    const hoursOptions = [
-        0.25, 0.50, 0.75, 1, 1.25, 1.50, 1.75, 2, 2.25, 2.50, 2.75, 3, 3.25, 3.50, 3.75, 4,
-        4.25, 4.50, 4.75, 5, 5.25, 5.50, 5.75, 6, 6.25, 6.50, 6.75, 7, 7.25, 7.50, 7.75, 8
-    ];
+    const [editingActivity, setEditingActivity] = useState<AppActivity | null>(null);
 
     const isOperator = user?.role !== 'client' && user?.role !== 'client_admin';
     const canEdit = isOperator && (
@@ -173,16 +157,37 @@ export default function TicketDetailPage() {
         user?.role === 'admin' ||
         (ticket?.type === 'development' && user?.role === 'manager');
 
+    const timeSummary = useMemo<TicketTimeSummary[]>(() => {
+        const grouped = new Map<string, TicketTimeSummary>();
+        timeEntries.forEach(entry => {
+            const current = grouped.get(entry.creatorId) || {
+                userId: entry.creatorId,
+                firstName: entry.creatorFirstName,
+                lastName: entry.creatorLastName,
+                entryCount: 0,
+                totalHours: 0,
+                billableHours: 0,
+                nonBillableHours: 0,
+            };
+            const hours = entry.durationMinutes / 60;
+            current.entryCount += 1;
+            current.totalHours += hours;
+            if (entry.commessaBillable) current.billableHours += hours;
+            else current.nonBillableHours += hours;
+            grouped.set(entry.creatorId, current);
+        });
+        return [...grouped.values()];
+    }, [timeEntries]);
+
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [ticketData, commentsData, commData, usersData, timeEntriesData, timeSummaryData, attachmentsData, productsData, categoriesData, clientsData] = await Promise.all([
+            const [ticketData, commentsData, commData, usersData, timeEntriesData, attachmentsData, productsData, categoriesData, clientsData] = await Promise.all([
                 getTicketById(ticketId),
                 getTicketComments(ticketId),
                 getCommesse(),
                 getProfiles(),
-                getTicketTimeEntries(ticketId),
-                getTicketTimeEntrySummary(ticketId),
+                getActivities({ ticketId }),
                 getTicketAttachments(ticketId),
                 getProducts(),
                 getDevelopmentCategories(),
@@ -193,7 +198,6 @@ export default function TicketDetailPage() {
             setCommesse(commData);
             setAllUsers(usersData);
             setTimeEntries(timeEntriesData);
-            setTimeSummary(timeSummaryData);
             setAttachments(attachmentsData);
             setProducts(productsData);
             setDevelopmentCategories(categoriesData);
@@ -754,17 +758,7 @@ export default function TicketDetailPage() {
                                                     Tempo registrato
                                                 </CardTitle>
                                                 <Button size="sm" variant="outline" className="h-6 gap-1 text-xs px-2" onClick={() => {
-                                                    const now = new Date();
-                                                    const today = now.toISOString().slice(0, 16);
-                                                    setTimeEntryForm({
-                                                        startTime: today,
-                                                        endTime: today,
-                                                        hours: 0,
-                                                        description: '',
-                                                        activityType: 'development',
-                                                        billable: true,
-                                                    });
-                                                    setCustomHours('');
+                                                    setEditingActivity(null);
                                                     setTimeEntryDialogOpen(true);
                                                 }}>
                                                     <Plus className="h-3 w-3" />
@@ -786,14 +780,14 @@ export default function TicketDetailPage() {
                                                                 </Avatar>
                                                                 <div>
                                                                     <p className="text-xs font-medium">{summary.firstName} {summary.lastName}</p>
-                                                                    <p className="text-xs text-muted-foreground">{summary.entryCount} sessioni</p>
+                                                                    <p className="text-xs text-muted-foreground">{summary.entryCount} attività</p>
                                                                 </div>
                                                             </div>
                                                             <div className="text-right">
                                                                 <p className="text-xs font-bold">{summary.totalHours}h</p>
                                                                 <div className="flex gap-1.5 text-xs">
-                                                                    <span className="text-emerald-600">{summary.billableHours}h fatt.</span>
-                                                                    <span className="text-muted-foreground">{summary.nonBillableHours}h non fatt.</span>
+                                                                    <span className="text-emerald-600">{summary.billableHours.toLocaleString('it-IT', { maximumFractionDigits: 2 })}h fatt.</span>
+                                                                    <span className="text-muted-foreground">{summary.nonBillableHours.toLocaleString('it-IT', { maximumFractionDigits: 2 })}h non fatt.</span>
                                                                 </div>
                                                             </div>
                                                         </div>
@@ -803,50 +797,51 @@ export default function TicketDetailPage() {
 
                                             {timeEntries.length > 0 && (
                                                 <div className="space-y-1">
-                                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Sessioni Recenti</p>
+                                                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Attività recenti</p>
                                                     {timeEntries.slice(0, 5).map((entry) => (
                                                         <div key={entry.id} className="flex items-center justify-between p-1.5 rounded-md hover:bg-secondary/30 transition-colors group">
                                                             <div className="flex items-center gap-1.5 min-w-0">
-                                                                <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.billable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
+                                                                <div className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${entry.commessaBillable ? 'bg-emerald-500' : 'bg-gray-400'}`} />
                                                                 <div className="flex-1 min-w-0">
-                                                                    <p className="text-sm font-medium truncate">{entry.userFirstName} {entry.userLastName}</p>
-                                                                    <p className="text-xs text-muted-foreground truncate">{entry.description || entry.activityType}</p>
+                                                                    <p className="text-sm font-medium truncate">{entry.title}</p>
+                                                                    <p className="text-xs text-muted-foreground truncate">{entry.creatorFirstName} {entry.creatorLastName} · {statusConfig[entry.status]?.label || entry.status}</p>
                                                                 </div>
                                                             </div>
                                                             <div className="flex items-center gap-2 flex-shrink-0">
                                                                 <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
                                                                     <Calendar className="h-3 w-3" />
-                                                                    {format(parseISO(entry.startTime), 'dd/MM/yyyy')}
+                                                                    {format(parseISO(entry.startAt), 'dd/MM/yyyy')}
                                                                 </span>
-                                                                <span className="text-sm font-medium">{entry.hours}h</span>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                                    onClick={async () => {
-                                                                        try {
-                                                                            await deleteTicketTimeEntry(ticketId, entry.id);
-                                                                            const [entriesData, summaryData] = await Promise.all([
-                                                                                getTicketTimeEntries(ticketId),
-                                                                                getTicketTimeEntrySummary(ticketId),
-                                                                            ]);
-                                                                            setTimeEntries(entriesData);
-                                                                            setTimeSummary(summaryData);
-                                                                            const updatedTicket = await getTicketById(ticketId);
-                                                                            setTicket(updatedTicket);
-                                                                        } catch (err) {
-                                                                            console.error('Error deleting time entry:', err);
-                                                                        }
-                                                                    }}
-                                                                >
-                                                                    <X className="h-2.5 w-2.5 text-muted-foreground hover:text-destructive" />
-                                                                </Button>
+                                                                <span className="text-sm font-medium">{(entry.durationMinutes / 60).toLocaleString('it-IT', { maximumFractionDigits: 2 })}h</span>
+                                                                {entry.creatorId === user?.id && (
+                                                                    <>
+                                                                        <Button variant="ghost" size="icon" className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity" onClick={() => { setEditingActivity(entry); setTimeEntryDialogOpen(true); }}>
+                                                                            <Pencil className="h-2.5 w-2.5" />
+                                                                        </Button>
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                                            onClick={async () => {
+                                                                                try {
+                                                                                    await deleteActivity(entry.id);
+                                                                                    setTimeEntries(await getActivities({ ticketId }));
+                                                                                    setTicket(await getTicketById(ticketId));
+                                                                                } catch (err) {
+                                                                                    console.error('Error deleting activity:', err);
+                                                                                }
+                                                                            }}
+                                                                        >
+                                                                            <X className="h-2.5 w-2.5 text-muted-foreground hover:text-destructive" />
+                                                                        </Button>
+                                                                    </>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     ))}
                                                     {timeEntries.length > 5 && (
                                                         <p className="text-xs text-muted-foreground text-center pt-1">
-                                                            +{timeEntries.length - 5} altre sessioni
+                                                            +{timeEntries.length - 5} altre attività
                                                         </p>
                                                     )}
                                                 </div>
@@ -854,7 +849,7 @@ export default function TicketDetailPage() {
 
                                             {timeEntries.length === 0 && (
                                                 <p className="text-xs text-muted-foreground/50 italic text-center py-3">
-                                                    Nessuna sessione di lavoro registrata
+                                                    Nessuna attività registrata sul ticket
                                                 </p>
                                             )}
                                         </CardContent>
@@ -1285,177 +1280,18 @@ export default function TicketDetailPage() {
                 onChange={e => e.target.files && handleFileUpload(e.target.files)}
             />
 
-            {/* ── Add Time Entry Dialog ── */}
-            <Dialog open={timeEntryDialogOpen} onOpenChange={setTimeEntryDialogOpen}>
-                <DialogContent className="max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2">
-                            <Clock className="h-5 w-5" />
-                            Aggiungi Ore di Lavoro
-                        </DialogTitle>
-                        <DialogDescription>
-                            Registra il tempo lavorato su questo ticket.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="space-y-4 pt-2">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                                <Label className="text-xs">Data e Ora Inizio</Label>
-                                <Input
-                                    type="datetime-local"
-                                    value={timeEntryForm.startTime}
-                                    onChange={e => setTimeEntryForm(p => ({ ...p, startTime: e.target.value }))}
-                                    className="h-9"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <Label className="text-xs">Data e Ora Fine</Label>
-                                <Input
-                                    type="datetime-local"
-                                    value={timeEntryForm.endTime}
-                                    onChange={e => setTimeEntryForm(p => ({ ...p, endTime: e.target.value }))}
-                                    className="h-9"
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label className="text-xs">Ore Totali *</Label>
-                            <div className="relative">
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    step={0.25}
-                                    value={timeEntryForm.hours || customHours}
-                                    onChange={e => {
-                                        const value = e.target.value;
-                                        setCustomHours(value);
-                                        setTimeEntryForm(p => ({ ...p, hours: Number(value) || 0 }));
-                                    }}
-                                    className="h-9 pr-10"
-                                    placeholder="es. 2.5"
-                                />
-                                <Select
-                                    value={timeEntryForm.hours?.toString() || ''}
-                                    onValueChange={v => {
-                                        setTimeEntryForm(p => ({ ...p, hours: Number(v) }));
-                                        setCustomHours('');
-                                    }}
-                                >
-                                    <SelectTrigger className="absolute right-0 top-0 h-9 w-9 border-0 bg-transparent hover:bg-accent rounded-l-none">
-                                        <Clock className="h-4 w-4 text-muted-foreground" />
-                                    </SelectTrigger>
-                                    <SelectContent className="max-h-[300px]">
-                                        {hoursOptions.map(h => (
-                                            <SelectItem key={h} value={h.toString()}>
-                                                {h}h
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label className="text-xs">Tipo di Attività</Label>
-                            <Select
-                                value={timeEntryForm.activityType}
-                                onValueChange={v => setTimeEntryForm(p => ({ ...p, activityType: v }))}
-                            >
-                                <SelectTrigger className="h-9">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="development">Sviluppo</SelectItem>
-                                    <SelectItem value="testing">Testing</SelectItem>
-                                    <SelectItem value="bugfix">Bugfix</SelectItem>
-                                    <SelectItem value="meeting">Riunione</SelectItem>
-                                    <SelectItem value="analysis">Analisi</SelectItem>
-                                    <SelectItem value="documentation">Documentazione</SelectItem>
-                                    <SelectItem value="support">Supporto</SelectItem>
-                                    <SelectItem value="other">Altro</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-
-                        <div className="space-y-2">
-                            <Label className="text-xs">Descrizione</Label>
-                            <Textarea
-                                value={timeEntryForm.description}
-                                onChange={e => setTimeEntryForm(p => ({ ...p, description: e.target.value }))}
-                                rows={3}
-                                placeholder="Cosa hai fatto durante questa sessione..."
-                            />
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                id="billable"
-                                checked={timeEntryForm.billable}
-                                onChange={e => setTimeEntryForm(p => ({ ...p, billable: e.target.checked }))}
-                                className="rounded"
-                            />
-                            <Label htmlFor="billable" className="text-sm cursor-pointer">
-                                Ore fatturabili
-                            </Label>
-                        </div>
-                    </div>
-
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setTimeEntryDialogOpen(false)}>
-                            Annulla
-                        </Button>
-                        <Button
-                            onClick={async () => {
-                                if (!timeEntryForm.hours || timeEntryForm.hours <= 0) return;
-                                try {
-                                    setSubmittingTimeEntry(true);
-                                    await createTicketTimeEntry(ticketId, {
-                                        startTime: timeEntryForm.startTime || new Date().toISOString(),
-                                        endTime: timeEntryForm.endTime || undefined,
-                                        hours: timeEntryForm.hours,
-                                        description: timeEntryForm.description || undefined,
-                                        activityType: timeEntryForm.activityType,
-                                        billable: timeEntryForm.billable,
-                                    });
-                                    const [entriesData, summaryData, updatedTicket] = await Promise.all([
-                                        getTicketTimeEntries(ticketId),
-                                        getTicketTimeEntrySummary(ticketId),
-                                        getTicketById(ticketId),
-                                    ]);
-                                    setTimeEntries(entriesData);
-                                    setTimeSummary(summaryData);
-                                    setTicket(updatedTicket);
-                                    setTimeEntryDialogOpen(false);
-                                    setTimeEntryForm({
-                                        startTime: '',
-                                        endTime: '',
-                                        hours: 0,
-                                        description: '',
-                                        activityType: 'development',
-                                        billable: true,
-                                    });
-                                } catch (err) {
-                                    console.error('Error creating time entry:', err);
-                                } finally {
-                                    setSubmittingTimeEntry(false);
-                                }
-                            }}
-                            disabled={!timeEntryForm.hours || timeEntryForm.hours <= 0 || submittingTimeEntry}
-                            className="gap-2"
-                        >
-                            {submittingTimeEntry ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                                <Clock className="h-4 w-4" />
-                            )}
-                            Salva Ore
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <ActivityFormDialog
+                open={timeEntryDialogOpen}
+                onOpenChange={setTimeEntryDialogOpen}
+                activity={editingActivity}
+                initialTicketId={ticket.id}
+                initialClientId={ticket.clientId}
+                initialCommessaId={ticket.commessaId}
+                onSaved={async () => {
+                    setTimeEntries(await getActivities({ ticketId }));
+                    setTicket(await getTicketById(ticketId));
+                }}
+            />
 
             {/* ── Delete Confirmation Dialog ── */}
             <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>

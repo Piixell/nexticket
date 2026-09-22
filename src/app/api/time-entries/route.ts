@@ -1,31 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
+
 import { auth } from '@/lib/auth';
-import { getAllTicketTimeEntries } from '@/lib/dal/ticket-time-entries';
+import { listActivities, type ActivityFilters } from '@/lib/dal/activities';
 
 export async function GET(request: NextRequest) {
+    const session = await auth();
+    if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+
     try {
-        const session = await auth();
-        if (!session?.user) {
-            return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-        }
-
-        const { searchParams } = new URL(request.url);
-        const startDate = searchParams.get('startDate') || undefined;
-        const endDate = searchParams.get('endDate') || undefined;
-        const commessaId = searchParams.get('commessaId') || undefined;
-
-        const entries = await getAllTicketTimeEntries({
-            startDate,
-            endDate,
-            commessaId,
-        });
-
-        return NextResponse.json(entries);
+        const params = request.nextUrl.searchParams;
+        const filters: ActivityFilters = {
+            startDate: params.get('startDate') || undefined,
+            endDate: params.get('endDate') || undefined,
+            commessaId: params.get('commessaId') || undefined,
+            ticketId: params.get('ticketId') || undefined,
+            operatorId: params.get('operatorId') || undefined,
+        };
+        return NextResponse.json(await listActivities(session.user, filters));
     } catch (error) {
-        console.error('Error fetching time entries:', error);
+        console.error('Errore nel caricamento delle attività:', error);
         return NextResponse.json(
-            { error: 'Failed to fetch time entries' },
-            { status: 500 }
+            { error: error instanceof Error ? error.message : 'Errore nel caricamento delle attività' },
+            { status: 400 }
         );
     }
 }
