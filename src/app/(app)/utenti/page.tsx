@@ -6,6 +6,7 @@ import { useApp } from '@/lib/context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -45,6 +46,8 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
 }) {
     const [saving, setSaving] = useState(false);
     const [showPwd, setShowPwd] = useState(false);
+    const [teamSelection, setTeamSelection] = useState({ text: '', selectedId: null as string | null });
+    const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
     const [form, setForm] = useState({
         email: '', password: '', firstName: '', lastName: '',
         role: 'employee', phone: '', position: '', department: '', teamId: '', clientId: '',
@@ -60,7 +63,13 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
         try {
             const res = await fetch('/api/users', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(form),
+                body: JSON.stringify({
+                    ...form,
+                    teamId: form.teamId || null,
+                    clientId: (form.role === 'client' || form.role === 'client_admin')
+                        ? form.clientId || null
+                        : null,
+                }),
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error);
@@ -68,6 +77,8 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
             onCreated();
             onOpenChange(false);
             setForm({ email: '', password: '', firstName: '', lastName: '', role: 'employee', phone: '', position: '', department: '', teamId: '', clientId: '' });
+            setTeamSelection({ text: '', selectedId: null });
+            setClientSelection({ text: '', selectedId: null });
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore nella creazione');
         } finally { setSaving(false); }
@@ -98,7 +109,17 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
                     <div className={`grid gap-3 ${form.role === 'client_admin' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                         <div>
                             <Label className="text-xs mb-1.5">Ruolo</Label>
-                            <Select value={form.role} onValueChange={v => set('role', v)}>
+                            <Select value={form.role} onValueChange={v => {
+                                set('role', v);
+                                if (v === 'client_admin') {
+                                    setTeamSelection({ text: '', selectedId: null });
+                                    set('teamId', '');
+                                }
+                                if (v !== 'client' && v !== 'client_admin') {
+                                    setClientSelection({ text: '', selectedId: null });
+                                    set('clientId', '');
+                                }
+                            }}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
                                     {Object.entries(roleConfig).map(([k, v]) => (<SelectItem key={k} value={k}>{v.icon} {v.label}</SelectItem>))}
@@ -108,26 +129,44 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
                         {form.role !== 'client_admin' && (
                             <div>
                                 <Label className="text-xs mb-1.5">Team</Label>
-                                <Select value={form.teamId} onValueChange={v => set('teamId', v === '_none' ? '' : v)}>
-                                    <SelectTrigger><SelectValue placeholder="Nessun team" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="_none">Nessun team</SelectItem>
-                                        {teams.map(t => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}
-                                    </SelectContent>
-                                </Select>
+                                <EntityAutocomplete
+                                    id="create-user-team"
+                                    value={teamSelection}
+                                    options={teams.map(team => ({
+                                        id: team.id,
+                                        label: team.name,
+                                        title: team.name,
+                                        description: team.description || undefined,
+                                    }))}
+                                    placeholder="Nessun team"
+                                    invalid={Boolean(teamSelection.text && !teamSelection.selectedId)}
+                                    onChange={selection => {
+                                        setTeamSelection(selection);
+                                        set('teamId', selection.selectedId || '');
+                                    }}
+                                />
                             </div>
                         )}
                     </div>
                     {isAdminOrManager && (form.role === 'client' || form.role === 'client_admin') && clients.length > 0 && (
                         <div>
                             <Label className="text-xs mb-1.5">Azienda Cliente</Label>
-                            <Select value={form.clientId || '_none'} onValueChange={v => set('clientId', v === '_none' ? '' : v)}>
-                                <SelectTrigger><SelectValue placeholder="Seleziona azienda" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="_none">Nessuna azienda</SelectItem>
-                                    {clients.map(c => (<SelectItem key={c.id} value={c.id}>🏢 {c.name}</SelectItem>))}
-                                </SelectContent>
-                            </Select>
+                            <EntityAutocomplete
+                                id="create-user-client"
+                                value={clientSelection}
+                                options={clients.filter(client => client.isActive).map(client => ({
+                                    id: client.id,
+                                    label: client.name,
+                                    title: client.name,
+                                    searchText: `${client.name} ${client.vatNumber ?? ''}`,
+                                }))}
+                                placeholder="Nessuna azienda"
+                                invalid={Boolean(clientSelection.text && !clientSelection.selectedId)}
+                                onChange={selection => {
+                                    setClientSelection(selection);
+                                    set('clientId', selection.selectedId || '');
+                                }}
+                            />
                         </div>
                     )}
                     {form.role !== 'client_admin' && (
@@ -152,18 +191,25 @@ function EditUserDialog({ open, onOpenChange, user, onSaved, teams, clients }: {
     open: boolean; onOpenChange: (o: boolean) => void; user: AppUser | null; onSaved: () => void; teams: AppTeam[]; clients: AppClient[];
 }) {
     const [saving, setSaving] = useState(false);
+    const [teamSelection, setTeamSelection] = useState({ text: '', selectedId: null as string | null });
+    const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
     const [form, setForm] = useState<ProfileUpdateInput & { firstName: string; lastName: string }>(
         { firstName: '', lastName: '', role: 'employee', phone: '', position: '', department: '', teamId: '', clientId: '', isActive: true }
     );
     const set = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
 
     useEffect(() => {
-        if (user) setForm({
+        if (!user) return;
+        setForm({
             firstName: user.firstName, lastName: user.lastName, role: user.role,
             phone: user.phone || '', position: user.position || '',
             department: user.department || '', teamId: user.teamId || '', clientId: user.clientId || '', isActive: user.isActive,
         });
-    }, [user]);
+        const selectedTeam = teams.find(team => team.id === user.teamId);
+        setTeamSelection({ text: selectedTeam?.name || '', selectedId: selectedTeam?.id || null });
+        const selectedClient = clients.find(client => client.id === user.clientId);
+        setClientSelection({ text: selectedClient?.name || '', selectedId: selectedClient?.id || null });
+    }, [clients, teams, user]);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -203,32 +249,60 @@ function EditUserDialog({ open, onOpenChange, user, onSaved, teams, clients }: {
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <Label className="text-xs mb-1.5">Ruolo</Label>
-                            <Select value={form.role} onValueChange={v => set('role', v)}>
+                            <Select value={form.role} onValueChange={v => {
+                                set('role', v);
+                                if (v === 'client_admin') {
+                                    setTeamSelection({ text: '', selectedId: null });
+                                    set('teamId', '');
+                                }
+                                if (v !== 'client' && v !== 'client_admin') {
+                                    setClientSelection({ text: '', selectedId: null });
+                                    set('clientId', '');
+                                }
+                            }}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>{Object.entries(roleConfig).map(([k, v]) => (<SelectItem key={k} value={k}>{v.icon} {v.label}</SelectItem>))}</SelectContent>
                             </Select>
                         </div>
                         <div>
                             <Label className="text-xs mb-1.5">Team</Label>
-                            <Select value={(form.teamId as string) || '_none'} onValueChange={v => set('teamId', v === '_none' ? '' : v)}>
-                                <SelectTrigger><SelectValue placeholder="Nessun team" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="_none">Nessun team</SelectItem>
-                                    {teams.map(t => (<SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>))}
-                                </SelectContent>
-                            </Select>
+                            <EntityAutocomplete
+                                id="edit-user-team"
+                                value={teamSelection}
+                                options={teams.map(team => ({
+                                    id: team.id,
+                                    label: team.name,
+                                    title: team.name,
+                                    description: team.description || undefined,
+                                }))}
+                                placeholder="Nessun team"
+                                invalid={Boolean(teamSelection.text && !teamSelection.selectedId)}
+                                onChange={selection => {
+                                    setTeamSelection(selection);
+                                    set('teamId', selection.selectedId || '');
+                                }}
+                            />
                         </div>
                     </div>
                     {(form.role === 'client' || form.role === 'client_admin') && clients.length > 0 && (
                         <div>
                             <Label className="text-xs mb-1.5">Azienda Cliente</Label>
-                            <Select value={(form.clientId as string) || '_none'} onValueChange={v => set('clientId', v === '_none' ? '' : v)}>
-                                <SelectTrigger><SelectValue placeholder="Seleziona azienda" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="_none">Nessuna azienda</SelectItem>
-                                    {clients.map(c => (<SelectItem key={c.id} value={c.id}>🏢 {c.name}</SelectItem>))}
-                                </SelectContent>
-                            </Select>
+                            <EntityAutocomplete
+                                id="edit-user-client"
+                                value={clientSelection}
+                                options={clients.filter(client => client.isActive).map(client => ({
+                                    id: client.id,
+                                    label: client.name,
+                                    title: client.name,
+                                    searchText: `${client.name} ${client.vatNumber ?? ''}`,
+                                }))}
+                                placeholder="Nessuna azienda"
+                                invalid={Boolean(clientSelection.text && !clientSelection.selectedId)}
+                                onChange={selection => {
+                                    setClientSelection(selection);
+                                    set('clientId', selection.selectedId || '');
+                                }}
+                            />
                         </div>
                     )}
                     <div className="grid grid-cols-2 gap-3">
@@ -262,13 +336,23 @@ function TeamDialog({ open, onOpenChange, team, onSaved, managers }: {
 }) {
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState<TeamInput>({ name: '', description: '', color: '#3B82F6', managerId: '' });
+    const [managerSelection, setManagerSelection] = useState({ text: '', selectedId: null as string | null });
     const set = (k: string, v: unknown) => setForm(p => ({ ...p, [k]: v }));
     const colors = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#F97316'];
 
     useEffect(() => {
-        if (team) setForm({ name: team.name, description: team.description || '', color: team.color, managerId: team.managerId || '' });
-        else setForm({ name: '', description: '', color: '#3B82F6', managerId: '' });
-    }, [team, open]);
+        if (team) {
+            setForm({ name: team.name, description: team.description || '', color: team.color, managerId: team.managerId || '' });
+            const selectedManager = managers.find(manager => manager.id === team.managerId);
+            setManagerSelection({
+                text: selectedManager ? `${selectedManager.firstName} ${selectedManager.lastName}` : '',
+                selectedId: selectedManager?.id || null,
+            });
+        } else {
+            setForm({ name: '', description: '', color: '#3B82F6', managerId: '' });
+            setManagerSelection({ text: '', selectedId: null });
+        }
+    }, [managers, open, team]);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -307,13 +391,23 @@ function TeamDialog({ open, onOpenChange, team, onSaved, managers }: {
                     </div>
                     <div>
                         <Label className="text-xs mb-1.5">Manager</Label>
-                        <Select value={form.managerId || '_none'} onValueChange={v => set('managerId', v === '_none' ? '' : v)}>
-                            <SelectTrigger><SelectValue placeholder="Nessun manager" /></SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="_none">Nessun manager</SelectItem>
-                                {managers.map(m => (<SelectItem key={m.id} value={m.id}>{m.firstName} {m.lastName}</SelectItem>))}
-                            </SelectContent>
-                        </Select>
+                        <EntityAutocomplete
+                            id="team-manager"
+                            value={managerSelection}
+                            options={managers.map(manager => ({
+                                id: manager.id,
+                                label: `${manager.firstName} ${manager.lastName}`,
+                                title: `${manager.firstName} ${manager.lastName}`,
+                                description: manager.position || manager.role,
+                                searchText: `${manager.firstName} ${manager.lastName} ${manager.email}`,
+                            }))}
+                            placeholder="Nessun manager"
+                            invalid={Boolean(managerSelection.text && !managerSelection.selectedId)}
+                            onChange={selection => {
+                                setManagerSelection(selection);
+                                set('managerId', selection.selectedId || '');
+                            }}
+                        />
                     </div>
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
@@ -466,7 +560,7 @@ export default function UtentiPage() {
     }, [loadData]);
 
     const filtered = users.filter(u => {
-        if (isClientAdmin && u.clientId !== (currentUser as any)?.clientId) return false;
+        if (isClientAdmin && u.clientId !== currentUser?.clientId) return false;
         const ms = `${u.firstName} ${u.lastName} ${u.email} ${u.position || ''} ${u.department || ''}`.toLowerCase().includes(search.toLowerCase());
         const mr = roleFilter === 'all' || u.role === roleFilter;
         const mst = statusFilter === 'all' || (statusFilter === 'active' ? u.isActive : !u.isActive);
@@ -591,7 +685,7 @@ export default function UtentiPage() {
                                                         <p className="text-[11px] text-muted-foreground">{user.position || 'Nessuna posizione'}</p>
                                                     </div>
                                                 </div>
-                                                {(isAdminOrManager || (isClientAdmin && user.role === 'client' && user.clientId === (currentUser as any)?.clientId)) && (
+                                                {(isAdminOrManager || (isClientAdmin && user.role === 'client' && user.clientId === currentUser?.clientId)) && (
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
                                                             <Button variant="ghost" size="icon" className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -602,7 +696,7 @@ export default function UtentiPage() {
                                                             <DropdownMenuItem onClick={() => { setEditUser(user); setEditOpen(true); }}>
                                                                 <Edit3 className="h-3.5 w-3.5 mr-2" />Modifica
                                                             </DropdownMenuItem>
-                                                            {user.id !== currentUser?.id && (isAdmin || (isClientAdmin && user.role === 'client' && user.clientId === (currentUser as any)?.clientId)) && (
+                                                            {user.id !== currentUser?.id && (isAdmin || (isClientAdmin && user.role === 'client' && user.clientId === currentUser?.clientId)) && (
                                                                 <DropdownMenuItem onClick={() => { setResetUser(user); setResetOpen(true); }}>
                                                                     <KeyRound className="h-3.5 w-3.5 mr-2" />Reset Password
                                                                 </DropdownMenuItem>

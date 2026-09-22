@@ -22,13 +22,7 @@ import {
     DialogTitle,
     DialogFooter,
 } from '@/components/ui/dialog';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 import {
@@ -293,6 +287,8 @@ function NewCommessaDialog({
 }) {
     const [loading, setLoading] = useState(false);
     const [dateValidity, setDateValidity] = useState({ startDate: true, endDate: true });
+    const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
+    const [teamSelection, setTeamSelection] = useState({ text: '', selectedId: null as string | null });
     const [form, setForm] = useState<CommessaInput>(() => ({
         name: '',
         clientId: '',
@@ -339,6 +335,8 @@ function NewCommessaDialog({
                 billable: true,
             });
             setDateValidity({ startDate: true, endDate: true });
+            setClientSelection({ text: '', selectedId: null });
+            setTeamSelection({ text: '', selectedId: null });
         } catch (err) {
             console.error('Error creating commessa:', err);
         } finally {
@@ -380,19 +378,25 @@ function NewCommessaDialog({
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="clientSelect">Cliente *</Label>
-                            <Select
-                                value={form.clientId || undefined}
-                                onValueChange={v => updateField('clientId', v)}
-                            >
-                                <SelectTrigger id="clientSelect">
-                                    <SelectValue placeholder="Seleziona da anagrafica" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {clients.map(c => (
-                                        <SelectItem key={c.id} value={c.id}>🏢 {c.name}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <EntityAutocomplete
+                                id="clientSelect"
+                                value={clientSelection}
+                                options={clients.filter(client => client.isActive).map(client => ({
+                                    id: client.id,
+                                    label: client.name,
+                                    title: client.name,
+                                    searchText: `${client.name} ${client.vatNumber ?? ''}`,
+                                }))}
+                                placeholder="Scrivi o seleziona il cliente"
+                                required
+                                invalid={Boolean(clientSelection.text && !clientSelection.selectedId)}
+                                onChange={selection => {
+                                    setClientSelection(selection);
+                                    setTeamSelection({ text: '', selectedId: null });
+                                    updateField('clientId', selection.selectedId || '');
+                                    updateField('teamId', null);
+                                }}
+                            />
                         </div>
                     </div>
 
@@ -508,20 +512,22 @@ function NewCommessaDialog({
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="team">Team</Label>
-                                <Select
-                                    value={form.teamId || 'none'}
-                                    onValueChange={v => updateField('teamId', v === 'none' ? null : v)}
-                                >
-                                    <SelectTrigger id="team">
-                                        <SelectValue placeholder="Seleziona team" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="none">Nessun team</SelectItem>
-                                        {teams.map(t => (
-                                            <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                <EntityAutocomplete
+                                    id="team"
+                                    value={teamSelection}
+                                    options={teams.map(team => ({
+                                        id: team.id,
+                                        label: team.name,
+                                        title: team.name,
+                                        description: team.description || undefined,
+                                    }))}
+                                    placeholder="Nessun team"
+                                    invalid={Boolean(teamSelection.text && !teamSelection.selectedId)}
+                                    onChange={selection => {
+                                        setTeamSelection(selection);
+                                        updateField('teamId', selection.selectedId);
+                                    }}
+                                />
                             </div>
                         </div>
                     </div>

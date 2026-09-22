@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
 import {
     Dialog,
@@ -126,6 +127,8 @@ export default function CommessaDetailPage() {
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<CommessaInput>>({});
     const [dateValidity, setDateValidity] = useState({ startDate: true, endDate: true });
+    const [editClientSelection, setEditClientSelection] = useState({ text: '', selectedId: null as string | null });
+    const [editTeamSelection, setEditTeamSelection] = useState({ text: '', selectedId: null as string | null });
     const [saving, setSaving] = useState(false);
     const [addMemberOpen, setAddMemberOpen] = useState(false);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -180,6 +183,9 @@ export default function CommessaDetailPage() {
             billable: commessa.billable,
         });
         setDateValidity({ startDate: true, endDate: true });
+        setEditClientSelection({ text: commessa.clientName || '', selectedId: commessa.clientId || null });
+        const selectedTeam = teams.find(team => team.id === commessa.teamId);
+        setEditTeamSelection({ text: selectedTeam?.name || '', selectedId: selectedTeam?.id || null });
         setEditMode(true);
     };
 
@@ -343,19 +349,30 @@ export default function CommessaDetailPage() {
                             )}
                             {editMode ? (
                                 <div className="mt-2 space-y-2">
-                                    <Select
-                                        value={editForm.clientId || undefined}
-                                        onValueChange={clientId => setEditForm(p => ({ ...p, clientId }))}
-                                    >
-                                        <SelectTrigger className="h-8 min-w-64">
-                                            <SelectValue placeholder="Seleziona cliente" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {clients.map(client => (
-                                                <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <EntityAutocomplete
+                                        id="commessa-edit-client"
+                                        className="min-w-64"
+                                        inputClassName="h-8"
+                                        value={editClientSelection}
+                                        options={clients.filter(client => client.isActive).map(client => ({
+                                            id: client.id,
+                                            label: client.name,
+                                            title: client.name,
+                                            searchText: `${client.name} ${client.vatNumber ?? ''}`,
+                                        }))}
+                                        placeholder="Scrivi o seleziona il cliente"
+                                        required
+                                        invalid={Boolean(editClientSelection.text && !editClientSelection.selectedId)}
+                                        onChange={selection => {
+                                            setEditClientSelection(selection);
+                                            setEditTeamSelection({ text: '', selectedId: null });
+                                            setEditForm(previous => ({
+                                                ...previous,
+                                                clientId: selection.selectedId || '',
+                                                teamId: null,
+                                            }));
+                                        }}
+                                    />
                                     <div className="flex gap-4 text-xs">
                                         <label className="flex items-center gap-2">
                                             <Checkbox
@@ -618,20 +635,22 @@ export default function CommessaDetailPage() {
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label>Team</Label>
-                                                    <Select
-                                                        value={editForm.teamId || 'none'}
-                                                        onValueChange={v => setEditForm(p => ({ ...p, teamId: v === 'none' ? null : v }))}
-                                                    >
-                                                        <SelectTrigger>
-                                                            <SelectValue placeholder="Nessun team" />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="none">Nessun team</SelectItem>
-                                                            {teams.map(t => (
-                                                                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
+                                                    <EntityAutocomplete
+                                                        id="commessa-edit-team"
+                                                        value={editTeamSelection}
+                                                        options={teams.map(team => ({
+                                                            id: team.id,
+                                                            label: team.name,
+                                                            title: team.name,
+                                                            description: team.description || undefined,
+                                                        }))}
+                                                        placeholder="Nessun team"
+                                                        invalid={Boolean(editTeamSelection.text && !editTeamSelection.selectedId)}
+                                                        onChange={selection => {
+                                                            setEditTeamSelection(selection);
+                                                            setEditForm(previous => ({ ...previous, teamId: selection.selectedId }));
+                                                        }}
+                                                    />
                                                 </div>
                                             </div>
                                         </div>
@@ -990,15 +1009,15 @@ function AddMemberDialog({
     availableUsers: AppUser[];
     onAdd: (userId: string, role: string) => void;
 }) {
-    const [selectedUser, setSelectedUser] = useState('');
+    const [userSelection, setUserSelection] = useState({ text: '', selectedId: null as string | null });
     const [role, setRole] = useState('developer');
     const [loading, setLoading] = useState(false);
 
     const handleSubmit = async () => {
-        if (!selectedUser) return;
+        if (!userSelection.selectedId) return;
         setLoading(true);
-        await onAdd(selectedUser, role);
-        setSelectedUser('');
+        await onAdd(userSelection.selectedId, role);
+        setUserSelection({ text: '', selectedId: null });
         setRole('developer');
         setLoading(false);
     };
@@ -1019,22 +1038,22 @@ function AddMemberDialog({
                 <div className="space-y-4 py-2">
                     <div className="space-y-2">
                         <Label>Persona</Label>
-                        <Select value={selectedUser} onValueChange={setSelectedUser}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Seleziona persona" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {availableUsers.length === 0 ? (
-                                    <SelectItem value="_" disabled>Nessuna persona disponibile</SelectItem>
-                                ) : (
-                                    availableUsers.map(u => (
-                                        <SelectItem key={u.id} value={u.id}>
-                                            {u.firstName} {u.lastName} ({u.position || u.role})
-                                        </SelectItem>
-                                    ))
-                                )}
-                            </SelectContent>
-                        </Select>
+                        <EntityAutocomplete
+                            id="assignment-person"
+                            value={userSelection}
+                            options={availableUsers.map(person => ({
+                                id: person.id,
+                                label: `${person.firstName} ${person.lastName}`,
+                                title: `${person.firstName} ${person.lastName}`,
+                                description: person.position || person.role,
+                                searchText: `${person.firstName} ${person.lastName} ${person.email}`,
+                            }))}
+                            placeholder="Seleziona persona"
+                            emptyMessage="Nessuna persona disponibile"
+                            required
+                            invalid={Boolean(userSelection.text && !userSelection.selectedId)}
+                            onChange={setUserSelection}
+                        />
                     </div>
                     <div className="space-y-2">
                         <Label>Ruolo nel progetto</Label>
@@ -1058,7 +1077,7 @@ function AddMemberDialog({
                     <Button variant="outline" onClick={() => onOpenChange(false)}>
                         Annulla
                     </Button>
-                    <Button onClick={handleSubmit} disabled={!selectedUser || loading} className="gap-2">
+                    <Button onClick={handleSubmit} disabled={!userSelection.selectedId || loading} className="gap-2">
                         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                         Aggiungi
                     </Button>

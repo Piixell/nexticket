@@ -4,6 +4,7 @@ import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import TopBar from '@/components/layout/topbar';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
@@ -74,6 +75,7 @@ export default function TimesheetPage() {
     const [selectedDate, setSelectedDate] = useState<string>('');
     const [dateValid, setDateValid] = useState(true);
     const [selectedCommessaId, setSelectedCommessaId] = useState('');
+    const [commessaSelection, setCommessaSelection] = useState({ text: '', selectedId: null as string | null });
     const [selectedTicketId, setSelectedTicketId] = useState<string>('none');
     const [hours, setHours] = useState('');
     const [description, setDescription] = useState('');
@@ -189,7 +191,12 @@ export default function TimesheetPage() {
         setDateValid(true);
         // Find Presenza commessa and set as default
         const presenzaCommessa = commesse.find(c => c.name.toLowerCase().includes('presenza'));
-        setSelectedCommessaId(commessaId || presenzaCommessa?.id || '');
+        const selectedCommessa = commesse.find(item => item.id === (commessaId || presenzaCommessa?.id));
+        setSelectedCommessaId(selectedCommessa?.id || '');
+        setCommessaSelection({
+            text: selectedCommessa ? `${selectedCommessa.code} · ${selectedCommessa.name}` : '',
+            selectedId: selectedCommessa?.id || null,
+        });
         setSelectedTicketId('none');
         setHours('');
         setDescription('');
@@ -203,6 +210,11 @@ export default function TimesheetPage() {
         setSelectedDate(entry.date);
         setDateValid(true);
         setSelectedCommessaId(entry.commessaId);
+        const selectedCommessa = commesse.find(item => item.id === entry.commessaId);
+        setCommessaSelection({
+            text: selectedCommessa ? `${selectedCommessa.code} · ${selectedCommessa.name}` : '',
+            selectedId: selectedCommessa?.id || null,
+        });
         setSelectedTicketId(entry.ticketId || 'none');
         setHours(String(entry.hours));
         setDescription(entry.description || '');
@@ -669,21 +681,27 @@ export default function TimesheetPage() {
 
                         <div className="space-y-2">
                             <Label className="text-xs">Commessa *</Label>
-                            <Select value={selectedCommessaId} onValueChange={v => {
-                                setSelectedCommessaId(v);
-                                setSelectedTicketId('none');
-                            }} disabled={!editingEntry}>
-                                <SelectTrigger className="h-9">
-                                    <SelectValue placeholder="Seleziona commessa" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {commesse.map(c => (
-                                        <SelectItem key={c.id} value={c.id}>
-                                            {c.code} — {c.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                            <EntityAutocomplete
+                                id="timesheet-commessa"
+                                inputClassName="h-9"
+                                value={commessaSelection}
+                                options={commesse.map(commessa => ({
+                                    id: commessa.id,
+                                    label: `${commessa.code} · ${commessa.name}`,
+                                    title: commessa.code,
+                                    description: commessa.name,
+                                    searchText: `${commessa.code} ${commessa.name} ${commessa.clientName}`,
+                                }))}
+                                placeholder="Scrivi o seleziona la commessa"
+                                required
+                                disabled={!editingEntry}
+                                invalid={Boolean(commessaSelection.text && !commessaSelection.selectedId)}
+                                onChange={selection => {
+                                    setCommessaSelection(selection);
+                                    setSelectedCommessaId(selection.selectedId || '');
+                                    setSelectedTicketId('none');
+                                }}
+                            />
                         </div>
 
                         {selectedCommessaId && filteredTickets.length > 0 && (
