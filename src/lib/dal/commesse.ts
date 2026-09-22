@@ -60,9 +60,9 @@ export async function getCommesse(status?: CommessaStatus): Promise<AppCommessa[
         orderBy: { createdAt: 'desc' },
         include: {
             _count: false,
-            timesheetEntries: {
+            activities: {
                 select: {
-                    hours: true,
+                    durationMinutes: true,
                 },
             },
         },
@@ -70,8 +70,7 @@ export async function getCommesse(status?: CommessaStatus): Promise<AppCommessa[
 
     return commesse.map(c => {
         const commessa = rowToCommessa(c);
-        // Sum hours from the included timesheet entries
-        const totalHours = c.timesheetEntries.reduce((sum, entry) => sum + Number(entry.hours), 0);
+        const totalHours = c.activities.reduce((sum, activity) => sum + activity.durationMinutes, 0) / 60;
         commessa.hoursConsumed = totalHours;
         commessa.costConsumed = totalHours * commessa.hourlyRate;
         return commessa;
@@ -83,11 +82,11 @@ export async function getCommessaById(id: string): Promise<AppCommessa | null> {
     if (!commessa) return null;
 
     const result = rowToCommessa(commessa);
-    const agg = await prisma.timesheetEntry.aggregate({
+    const agg = await prisma.activity.aggregate({
         where: { commessaId: id },
-        _sum: { hours: true },
+        _sum: { durationMinutes: true },
     });
-    result.hoursConsumed = Number(agg._sum.hours ?? 0);
+    result.hoursConsumed = Number(agg._sum.durationMinutes ?? 0) / 60;
     result.costConsumed = result.hoursConsumed * result.hourlyRate;
     return result;
 }
@@ -310,26 +309,27 @@ export async function getTicketsByCommessa(commessaId: string) {
 }
 
 export async function getTimesheetByCommessa(commessaId: string) {
-    const entries = await prisma.timesheetEntry.findMany({
+    const entries = await prisma.activity.findMany({
         where: { commessaId },
-        orderBy: { date: 'desc' },
+        orderBy: { startAt: 'desc' },
         include: {
-            user: { select: { id: true, firstName: true, lastName: true } },
+            creator: { select: { id: true, firstName: true, lastName: true } },
+            commessa: { select: { billable: true } },
         },
     });
     return entries.map(r => ({
         id: r.id,
-        userId: r.userId,
-        commessaId: r.commessaId,
+        userId: r.creatorId,
+        commessaId: r.commessaId!,
         ticketId: r.ticketId,
-        date: r.date instanceof Date ? r.date.toISOString().split('T')[0] : r.date,
-        hours: Number(r.hours),
-        description: r.description,
-        billable: r.billable,
-        approved: r.approved,
+        date: r.startAt.toISOString().split('T')[0],
+        hours: r.durationMinutes / 60,
+        description: r.description || r.title,
+        billable: r.commessa?.billable ?? false,
+        approved: r.status === 'closed',
         createdAt: r.createdAt.toISOString(),
-        userFirstName: r.user?.firstName,
-        userLastName: r.user?.lastName,
+        userFirstName: r.creator.firstName,
+        userLastName: r.creator.lastName,
     }));
 }
 

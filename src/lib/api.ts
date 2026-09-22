@@ -71,7 +71,6 @@ export type { AppClient, ClientInput } from './dal/clients';
 export type { AppClientContact, ClientContactInput } from './dal/client-contacts';
 export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
 export type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
-export type { AppTicketTimeEntry } from './dal/ticket-time-entries';
 export type {
     AppActivity,
     ActivityFilters,
@@ -228,48 +227,6 @@ export const uploadTicketAttachment = async (ticketId: string, file: File) => {
 
 export const deleteTicketAttachment = (ticketId: string, attachmentId: string) =>
     del<void>(`/tickets/${ticketId}/attachments/${attachmentId}`);
-
-// ── Ticket Time Entries ──────────────────────────────────────────────────────
-import type { AppTicketTimeEntry } from './dal/ticket-time-entries';
-
-export const getTicketTimeEntries = (ticketId: string) =>
-    get<AppTicketTimeEntry[]>(`/tickets/${ticketId}/time-entries`);
-export const getAllTicketTimeEntries = (filters?: { startDate?: string; endDate?: string; commessaId?: string }) => {
-    const params = new URLSearchParams();
-    if (filters?.startDate) params.set('startDate', filters.startDate);
-    if (filters?.endDate) params.set('endDate', filters.endDate);
-    if (filters?.commessaId) params.set('commessaId', filters.commessaId);
-    return get<AppTicketTimeEntry[]>(`/time-entries${params.size ? `?${params}` : ''}`);
-};
-export const getTicketTimeEntrySummary = (ticketId: string) =>
-    get<Array<{
-        userId: string;
-        firstName?: string;
-        lastName?: string;
-        entryCount: number;
-        totalHours: number;
-        billableHours: number;
-        nonBillableHours: number;
-    }>>(`/tickets/${ticketId}/time-entries?summary=true`);
-export const createTicketTimeEntry = (ticketId: string, data: {
-    userId?: string;
-    startTime: string;
-    endTime?: string;
-    hours: number;
-    description?: string;
-    activityType?: string;
-    billable?: boolean;
-}) => post<AppTicketTimeEntry>(`/tickets/${ticketId}/time-entries`, data);
-export const updateTicketTimeEntry = (ticketId: string, entryId: string, data: {
-    startTime?: string;
-    endTime?: string;
-    hours?: number;
-    description?: string;
-    activityType?: string;
-    billable?: boolean;
-}) => patch<AppTicketTimeEntry>(`/tickets/${ticketId}/time-entries/${entryId}`, data);
-export const deleteTicketTimeEntry = (ticketId: string, entryId: string) =>
-    del<void>(`/tickets/${ticketId}/time-entries/${entryId}`);
 
 // ── Attività canoniche ──────────────────────────────────────────────────────
 import type {

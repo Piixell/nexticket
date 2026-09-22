@@ -13,6 +13,7 @@ import {
     buildActivityWhere,
     type ActivityQueryFilters,
 } from '@/lib/activities/query';
+import { activityHoursFromMinutes } from '@/lib/activities/report';
 import { prisma } from '@/lib/prisma';
 
 export type ActivityActor = { id: string; role?: string | null };
@@ -237,7 +238,7 @@ async function recalculateTicketHours(tx: Prisma.TransactionClient, ticketId: st
     });
     await tx.ticket.updateMany({
         where: { id: ticketId, deletedAt: null },
-        data: { actualHours: (aggregate._sum.durationMinutes ?? 0) / 60 },
+        data: { actualHours: activityHoursFromMinutes(aggregate._sum.durationMinutes ?? 0) },
     });
 }
 
