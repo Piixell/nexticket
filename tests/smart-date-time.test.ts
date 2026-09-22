@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    assertSmartFieldsValid,
     commitSmartInput,
     parseSmartDate,
     parseSmartQuarterTime,
@@ -67,4 +68,11 @@ test('non riutilizza il vecchio valore canonico dopo testo non valido', () => {
         text: '31/02/2026',
         error: 'La data inserita non esiste',
     });
+});
+
+test('blocca il salvataggio quando un campo smart non è valido', () => {
+    assert.throws(
+        () => assertSmartFieldsValid({ 'Data inizio': true, 'Data fine': false }),
+        /Controlla il campo Data fine/
+    );
 });

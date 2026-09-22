@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -56,6 +57,7 @@ import { useApp } from '@/lib/context';
 import { format, startOfWeek, endOfWeek, addWeeks, subWeeks, eachDayOfInterval, isSameDay } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 
 export default function TimesheetPage() {
     const { user } = useApp();
@@ -70,6 +72,7 @@ export default function TimesheetPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingEntry, setEditingEntry] = useState<AppTimesheetEntry | null>(null);
     const [selectedDate, setSelectedDate] = useState<string>('');
+    const [dateValid, setDateValid] = useState(true);
     const [selectedCommessaId, setSelectedCommessaId] = useState('');
     const [selectedTicketId, setSelectedTicketId] = useState<string>('none');
     const [hours, setHours] = useState('');
@@ -183,6 +186,7 @@ export default function TimesheetPage() {
     const openAddDialog = (date: string, commessaId?: string) => {
         setEditingEntry(null);
         setSelectedDate(date);
+        setDateValid(true);
         // Find Presenza commessa and set as default
         const presenzaCommessa = commesse.find(c => c.name.toLowerCase().includes('presenza'));
         setSelectedCommessaId(commessaId || presenzaCommessa?.id || '');
@@ -197,6 +201,7 @@ export default function TimesheetPage() {
     const openEditDialog = (entry: AppTimesheetEntry) => {
         setEditingEntry(entry);
         setSelectedDate(entry.date);
+        setDateValid(true);
         setSelectedCommessaId(entry.commessaId);
         setSelectedTicketId(entry.ticketId || 'none');
         setHours(String(entry.hours));
@@ -207,9 +212,10 @@ export default function TimesheetPage() {
 
     // Save entry (create or update)
     const handleSave = async () => {
-        if (!selectedCommessaId || !hours || Number(hours) <= 0 || !user) return;
+        if (!selectedDate || !selectedCommessaId || !hours || Number(hours) <= 0 || !user) return;
 
         try {
+            assertSmartFieldsValid({ Data: dateValid });
             setSaving(true);
             const entryData = {
                 userId: user.id,
@@ -652,10 +658,11 @@ export default function TimesheetPage() {
                     <div className="space-y-4 pt-2">
                         <div className="space-y-2">
                             <Label className="text-xs">Data</Label>
-                            <Input
-                                type="date"
+                            <SmartDateInput
                                 value={selectedDate}
-                                onChange={e => setSelectedDate(e.target.value)}
+                                onValueChange={setSelectedDate}
+                                onValidityChange={setDateValid}
+                                required
                                 className="h-9"
                             />
                         </div>

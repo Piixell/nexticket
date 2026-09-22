@@ -37,7 +37,9 @@ import { toast } from 'sonner';
 
 import TopBar from '@/components/layout/topbar';
 import { MarkdownEditor } from '@/components/tickets/markdown-editor';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { useApp } from '@/lib/context';
+import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 import { cn } from '@/lib/utils';
 import {
     createTicket,
@@ -265,6 +267,7 @@ function NewDevelopmentDialog({
     const [modules, setModules] = useState<AppProductModule[]>([]);
     const [tagInput, setTagInput] = useState('');
     const [files, setFiles] = useState<File[]>([]);
+    const [dueDateValid, setDueDateValid] = useState(true);
     const [form, setForm] = useState<TicketInput>(() => ({
         title: '',
         description: '',
@@ -304,6 +307,7 @@ function NewDevelopmentDialog({
         });
         setFiles([]);
         setTagInput('');
+        setDueDateValid(true);
     };
 
     const addTag = () => {
@@ -317,6 +321,7 @@ function NewDevelopmentDialog({
         if (!form.title.trim() || !form.productId || !form.developmentCategoryId) return;
 
         try {
+            assertSmartFieldsValid({ Scadenza: dueDateValid });
             setSaving(true);
             const ticket = await createTicket(form);
             if (files.length) {
@@ -405,7 +410,7 @@ function NewDevelopmentDialog({
                             <div className="space-y-1.5"><Label className="text-xs">Assegnatario</Label><Select value={form.assigneeId ?? 'none'} onValueChange={(value) => update('assigneeId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Non assegnato</SelectItem>{users.filter((u) => ['admin', 'manager', 'employee'].includes(u.role)).map((person) => <SelectItem key={person.id} value={person.id}>{person.firstName} {person.lastName}</SelectItem>)}</SelectContent></Select></div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5"><Label className="text-xs">Ore stimate</Label><Input className="h-8 text-xs" type="number" min="0" step="0.5" value={form.estimatedHours ?? ''} onChange={(e) => update('estimatedHours', e.target.value ? Number(e.target.value) : null)} /></div>
-                                <div className="space-y-1.5"><Label className="text-xs">Scadenza</Label><Input className="h-8 text-xs" type="date" value={form.dueDate ?? ''} onChange={(e) => update('dueDate', e.target.value || null)} /></div>
+                                <div className="space-y-1.5"><Label className="text-xs">Scadenza</Label><SmartDateInput className="h-8 text-xs" value={form.dueDate ?? ''} onValueChange={(value) => update('dueDate', value || null)} onValidityChange={setDueDateValid} /></div>
                             </div>
                             <div className="space-y-1.5"><Label className="text-xs">Cliente</Label><Select value={form.clientId ?? 'none'} onValueChange={(value) => update('clientId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Interno</SelectItem>{clients.filter((c) => c.isActive).map((client) => <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}</SelectContent></Select></div>
                             <div className="space-y-1.5"><Label className="text-xs">Commessa</Label><Select value={form.commessaId ?? 'none'} onValueChange={(value) => update('commessaId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nessuna commessa</SelectItem>{commesse.filter((c) => c.status === 'active').map((commessa) => <SelectItem key={commessa.id} value={commessa.id}>{commessa.code} — {commessa.name}</SelectItem>)}</SelectContent></Select></div>

@@ -107,3 +107,8 @@ export function commitSmartInput(
         ? { valid: true as const, value: result.value, text: result.displayValue, error: null }
         : { valid: false as const, value: null, text, error: result.error };
 }
+
+export function assertSmartFieldsValid(fields: Record<string, boolean>): void {
+    const invalidLabel = Object.entries(fields).find(([, valid]) => !valid)?.[0];
+    if (invalidLabel) throw new Error(`Controlla il campo ${invalidLabel}`);
+}

@@ -15,6 +15,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
 import {
     Dialog,
     DialogContent,
@@ -76,6 +77,7 @@ import {
     getClients, type AppClient,
 } from '@/lib/api';
 import type { AppUser } from '@/lib/api';
+import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 
@@ -123,6 +125,7 @@ export default function CommessaDetailPage() {
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<CommessaInput>>({});
+    const [dateValidity, setDateValidity] = useState({ startDate: true, endDate: true });
     const [saving, setSaving] = useState(false);
     const [addMemberOpen, setAddMemberOpen] = useState(false);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -176,12 +179,17 @@ export default function CommessaDetailPage() {
             allowsTravel: commessa.allowsTravel,
             billable: commessa.billable,
         });
+        setDateValidity({ startDate: true, endDate: true });
         setEditMode(true);
     };
 
     const saveEdit = async () => {
         if (!commessa) return;
         try {
+            assertSmartFieldsValid({
+                'Data inizio': dateValidity.startDate,
+                'Data fine': dateValidity.endDate,
+            });
             setSaving(true);
             const updated = await updateCommessa(commessa.id, editForm);
             setCommessa(prev => prev ? { ...prev, ...updated } : updated);
@@ -592,18 +600,20 @@ export default function CommessaDetailPage() {
                                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                                                 <div className="space-y-2">
                                                     <Label>Data Inizio</Label>
-                                                    <Input
-                                                        type="date"
-                                                        value={editForm.startDate}
-                                                        onChange={e => setEditForm(p => ({ ...p, startDate: e.target.value }))}
+                                                    <SmartDateInput
+                                                        value={editForm.startDate || ''}
+                                                        required
+                                                        onValueChange={startDate => setEditForm(previous => ({ ...previous, startDate }))}
+                                                        onValidityChange={startDate => setDateValidity(previous => ({ ...previous, startDate }))}
                                                     />
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label>Data Fine</Label>
-                                                    <Input
-                                                        type="date"
-                                                        value={editForm.endDate}
-                                                        onChange={e => setEditForm(p => ({ ...p, endDate: e.target.value }))}
+                                                    <SmartDateInput
+                                                        value={editForm.endDate || ''}
+                                                        required
+                                                        onValueChange={endDate => setEditForm(previous => ({ ...previous, endDate }))}
+                                                        onValidityChange={endDate => setDateValidity(previous => ({ ...previous, endDate }))}
                                                     />
                                                 </div>
                                                 <div className="space-y-2">

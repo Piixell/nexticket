@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
 import { Progress } from '@/components/ui/progress';
@@ -81,6 +82,7 @@ import {
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 
 const statusConfig: Record<string, { label: string; color: string; bgColor: string; icon: React.ElementType; gradient: string }> = {
     open: { label: 'Aperto', color: 'text-blue-600', bgColor: 'bg-blue-500/10 border-blue-200', icon: AlertCircle, gradient: 'from-blue-500 to-blue-600' },
@@ -131,6 +133,7 @@ export default function TicketDetailPage() {
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<TicketInput>>({});
+    const [dueDateValid, setDueDateValid] = useState(true);
     const [editTags, setEditTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState('');
     const [saving, setSaving] = useState(false);
@@ -278,12 +281,14 @@ export default function TicketDetailPage() {
             clientId: ticket.clientId,
         });
         setEditTags([...ticket.tags]);
+        setDueDateValid(true);
         setEditMode(true);
     };
 
     const saveEdit = async () => {
         if (!ticket) return;
         try {
+            assertSmartFieldsValid({ Scadenza: dueDateValid });
             setSaving(true);
             const updated = await updateTicket(ticket.id, { ...editForm, tags: editTags });
             setTicket(updated);
@@ -311,6 +316,7 @@ export default function TicketDetailPage() {
             clientId: ticket.clientId,
         });
         setEditTags([...ticket.tags]);
+        setDueDateValid(true);
     };
 
     const handleDelete = async () => {
@@ -1189,10 +1195,10 @@ export default function TicketDetailPage() {
                                         </div>
                                         <div className="space-y-0.5">
                                             <Label className="text-xs">Scadenza</Label>
-                                            <Input
-                                                type="date"
+                                            <SmartDateInput
                                                 value={editForm.dueDate || ''}
-                                                onChange={e => setEditForm(p => ({ ...p, dueDate: e.target.value || null }))}
+                                                onValueChange={value => setEditForm(previous => ({ ...previous, dueDate: value || null }))}
+                                                onValidityChange={setDueDateValid}
                                                 className="h-7 text-xs"
                                             />
                                         </div>

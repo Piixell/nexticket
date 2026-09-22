@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -40,6 +41,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 import {
     Plus,
     Search,
@@ -242,7 +244,7 @@ function NewTicketDialog({
         commessaId: defaultCommessaId,
         clientId:
             currentUser?.role === 'client' || currentUser?.role === 'client_admin'
-                ? (currentUser as any).clientId || null
+                ? currentUser.clientId || null
                 : null,
         productId: null,
         priority: 'medium',
@@ -253,6 +255,7 @@ function NewTicketDialog({
         creatorId: currentUser?.id || '',
     });
     const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
+    const [dueDateValid, setDueDateValid] = useState(true);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -262,7 +265,7 @@ function NewTicketDialog({
                 creatorId: currentUser.id,
                 clientId:
                     currentUser.role === 'client' || currentUser.role === 'client_admin'
-                        ? (currentUser as any).clientId || null
+                        ? currentUser.clientId || null
                         : prev.clientId,
             }));
         }
@@ -282,6 +285,7 @@ function NewTicketDialog({
         if (form.clientId && clientProducts.length > 0 && !form.productId) return;
 
         try {
+            assertSmartFieldsValid({ Scadenza: dueDateValid });
             setLoading(true);
             const newTicket = await createTicket(form);
 
@@ -299,7 +303,7 @@ function NewTicketDialog({
                 commessaId: defaultCommessaId,
                 clientId:
                     currentUser?.role === 'client' || currentUser?.role === 'client_admin'
-                        ? (currentUser as any).clientId || null
+                        ? currentUser.clientId || null
                         : null,
                 productId: null,
                 priority: 'medium',
@@ -311,6 +315,7 @@ function NewTicketDialog({
             });
             setTagInput('');
             setPendingAttachments([]);
+            setDueDateValid(true);
         } catch (err) {
             console.error('Error creating ticket:', err);
         } finally {
@@ -612,16 +617,11 @@ function NewTicketDialog({
                                         <Label htmlFor="ticket-due-date">
                                             Scadenza
                                         </Label>
-                                        <Input
+                                        <SmartDateInput
                                             id="ticket-due-date"
-                                            type="date"
                                             value={form.dueDate || ''}
-                                            onChange={(e) =>
-                                                updateField(
-                                                    'dueDate',
-                                                    e.target.value || null
-                                                )
-                                            }
+                                            onValueChange={(value) => updateField('dueDate', value || null)}
+                                            onValidityChange={setDueDateValid}
                                         />
                                     </div>
                                 </>

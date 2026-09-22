@@ -29,6 +29,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
+import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 import {
     Plus,
     Search,
@@ -290,6 +292,7 @@ function NewCommessaDialog({
     clients: AppClient[];
 }) {
     const [loading, setLoading] = useState(false);
+    const [dateValidity, setDateValidity] = useState({ startDate: true, endDate: true });
     const [form, setForm] = useState<CommessaInput>(() => ({
         name: '',
         clientId: '',
@@ -311,6 +314,10 @@ function NewCommessaDialog({
         if (!form.name || !form.clientId) return;
 
         try {
+            assertSmartFieldsValid({
+                'Data inizio': dateValidity.startDate,
+                'Data fine': dateValidity.endDate,
+            });
             setLoading(true);
             await createCommessa(form);
             onCreated();
@@ -331,6 +338,7 @@ function NewCommessaDialog({
                 allowsTravel: false,
                 billable: true,
             });
+            setDateValidity({ startDate: true, endDate: true });
         } catch (err) {
             console.error('Error creating commessa:', err);
         } finally {
@@ -480,20 +488,22 @@ function NewCommessaDialog({
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                             <div className="space-y-2">
                                 <Label htmlFor="startDate">Data Inizio</Label>
-                                <Input
+                                <SmartDateInput
                                     id="startDate"
-                                    type="date"
                                     value={form.startDate}
-                                    onChange={e => updateField('startDate', e.target.value)}
+                                    required
+                                    onValueChange={value => updateField('startDate', value)}
+                                    onValidityChange={startDate => setDateValidity(previous => ({ ...previous, startDate }))}
                                 />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="endDate">Data Fine</Label>
-                                <Input
+                                <SmartDateInput
                                     id="endDate"
-                                    type="date"
                                     value={form.endDate}
-                                    onChange={e => updateField('endDate', e.target.value)}
+                                    required
+                                    onValueChange={value => updateField('endDate', value)}
+                                    onValidityChange={endDate => setDateValidity(previous => ({ ...previous, endDate }))}
                                 />
                             </div>
                             <div className="space-y-2">
