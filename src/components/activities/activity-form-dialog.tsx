@@ -7,9 +7,13 @@ import { toast } from 'sonner';
 
 import { ReportRequestDialog } from '@/components/activities/report-request-dialog';
 import {
+    changeActivityClientSelection,
+    changeActivityCommessaSelection,
     deriveActivitySelection,
-    quarterHourOptions,
-    travelDurationOptions,
+    formatActivityCommessaLabel,
+    formatTravelKmText,
+    formatTravelTimeText,
+    parseActivityTravelValues,
 } from '@/components/activities/activity-form-model';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -21,6 +25,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -30,6 +35,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { SmartDateInput } from '@/components/ui/smart-date-input';
+import { SmartQuarterTimeInput } from '@/components/ui/smart-quarter-time-input';
 import { Textarea } from '@/components/ui/textarea';
 import {
     createActivity,
@@ -62,9 +69,38 @@ type ActivityFormDialogProps = {
     onSaved?: (activity: AppActivity) => void | Promise<void>;
 };
 
-const emptyForm = (date: string): ActivityInput => ({
+type ActivityFormState = Omit<
+    ActivityInput,
+    'ticketId' | 'contactId' | 'description' | 'travelMinutes' | 'travelKm'
+> & {
+    ticketId: string | null;
+    contactId: string | null;
+    description: string;
+    clientText: string;
+    commessaText: string;
+    travelTime: string;
+    travelKmText: string;
+};
+
+type ActivityFieldValidity = {
+    date: boolean;
+    startTime: boolean;
+    endTime: boolean;
+    travelTime: boolean;
+};
+
+const validActivityFields = (): ActivityFieldValidity => ({
+    date: true,
+    startTime: true,
+    endTime: true,
+    travelTime: true,
+});
+
+const emptyForm = (date: string): ActivityFormState => ({
     clientId: '',
     commessaId: '',
+    clientText: '',
+    commessaText: '',
     ticketId: null,
     contactId: null,
     title: '',
@@ -73,13 +109,10 @@ const emptyForm = (date: string): ActivityInput => ({
     startTime: '09:00',
     endTime: '10:00',
     travel: false,
-    travelMinutes: 0,
-    travelKm: 0,
+    travelTime: '00:00',
+    travelKmText: '0',
     status: 'open',
 });
-
-const timeOptions = quarterHourOptions();
-const travelOptions = travelDurationOptions();
 
 export function ActivityFormDialog({
     open,
@@ -92,7 +125,7 @@ export function ActivityFormDialog({
     onSaved,
 }: ActivityFormDialogProps) {
     const today = formatInTimeZone(new Date(), ACTIVITY_TIME_ZONE, 'yyyy-MM-dd');
-    const [form, setForm] = useState<ActivityInput>(() => emptyForm(initialDate || today));
+    const [form, setForm] = useState<ActivityFormState>(() => emptyForm(initialDate || today));
     const [clients, setClients] = useState<AppClient[]>([]);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
     const [tickets, setTickets] = useState<AppTicket[]>([]);
@@ -102,6 +135,7 @@ export function ActivityFormDialog({
     const [reportActivity, setReportActivity] = useState<AppActivity | null>(null);
     const [reportRecipient, setReportRecipient] = useState<ReportRecipient | null>(null);
     const [reportOpen, setReportOpen] = useState(false);
+    const [fieldValidity, setFieldValidity] = useState<ActivityFieldValidity>(validActivityFields);
 
     useEffect(() => {
         if (!open) return;
@@ -119,11 +153,16 @@ export function ActivityFormDialog({
                 setClients(clientRows);
                 setCommesse(commessaRows);
                 setTickets(ticketRows);
+                setFieldValidity(validActivityFields());
 
                 if (activity) {
                     setForm({
                         clientId: activity.clientId || '',
                         commessaId: activity.commessaId || '',
+                        clientText: activity.clientName || '',
+                        commessaText: activity.commessaCode && activity.commessaName
+                            ? formatActivityCommessaLabel({ code: activity.commessaCode, name: activity.commessaName })
+                            : '',
                         ticketId: activity.ticketId,
                         contactId: activity.contactId,
                         title: activity.title,
@@ -132,8 +171,8 @@ export function ActivityFormDialog({
                         startTime: formatInTimeZone(activity.startAt, ACTIVITY_TIME_ZONE, 'HH:mm'),
                         endTime: formatInTimeZone(activity.endAt, ACTIVITY_TIME_ZONE, 'HH:mm'),
                         travel: activity.travel,
-                        travelMinutes: activity.travelMinutes,
-                        travelKm: activity.travelKm,
+                        travelTime: formatTravelTimeText(activity.travelMinutes),
+                        travelKmText: formatTravelKmText(activity.travelKm),
                         status: activity.status,
                     });
                     return;
@@ -144,10 +183,14 @@ export function ActivityFormDialog({
                     : null;
                 const commessaId = initialCommessaId || initialTicket?.commessaId || '';
                 const initialCommessa = commessaRows.find(item => item.id === commessaId);
+                const clientId = initialClientId || initialCommessa?.clientId || initialTicket?.clientId || '';
+                const initialClient = clientRows.find(item => item.id === clientId);
                 setForm({
                     ...emptyForm(initialDate || today),
-                    clientId: initialClientId || initialCommessa?.clientId || initialTicket?.clientId || '',
+                    clientId,
                     commessaId,
+                    clientText: initialClient?.name || '',
+                    commessaText: initialCommessa ? formatActivityCommessaLabel(initialCommessa) : '',
                     ticketId: initialTicket?.id || null,
                 });
             } catch (error) {
@@ -184,56 +227,84 @@ export function ActivityFormDialog({
     }), [commesse, contacts, form.clientId, form.commessaId, tickets]);
 
     const timing = useMemo(() => {
+        if (!fieldValidity.date || !fieldValidity.startTime || !fieldValidity.endTime) return null;
         try {
-            return buildActivityTiming(form);
+            return buildActivityTiming({
+                date: form.date,
+                startTime: form.startTime,
+                endTime: form.endTime,
+            });
         } catch {
             return null;
         }
-    }, [form]);
+    }, [fieldValidity.date, fieldValidity.endTime, fieldValidity.startTime, form.date, form.endTime, form.startTime]);
     const durationLabel = timing
         ? timing.durationMinutes >= 60
             ? `${Math.floor(timing.durationMinutes / 60)} h ${timing.durationMinutes % 60} min`
             : `${timing.durationMinutes} min`
         : '—';
 
-    const changeClient = (clientId: string) => {
-        setForm(previous => ({
-            ...previous,
-            clientId,
-            commessaId: '',
-            ticketId: null,
-            contactId: null,
-            travel: false,
-            travelMinutes: 0,
-            travelKm: 0,
-        }));
-    };
-
-    const changeCommessa = (commessaId: string) => {
-        setForm(previous => ({
-            ...previous,
-            commessaId,
-            ticketId: null,
-            travel: false,
-            travelMinutes: 0,
-            travelKm: 0,
-        }));
-    };
+    const clientOptions = useMemo(() => clients
+        .filter(item => item.isActive)
+        .map(item => ({
+            id: item.id,
+            label: item.name,
+            title: item.name,
+            searchText: item.name,
+        })), [clients]);
+    const commessaOptions = useMemo(() => selection.commesse.map(item => {
+        const full = commesse.find(row => row.id === item.id);
+        return full ? {
+            id: full.id,
+            label: formatActivityCommessaLabel(full),
+            title: full.code,
+            description: full.name,
+            searchText: `${full.code} ${full.name} ${full.clientName}`,
+        } : null;
+    }).filter((item): item is NonNullable<typeof item> => item !== null), [commesse, selection.commesse]);
 
     const save = async () => {
-        if (!form.clientId || !form.commessaId || !form.title.trim()) {
-            toast.error('Cliente, commessa e titolo sono obbligatori');
+        if (!form.title.trim()) {
+            toast.error('Il titolo è obbligatorio');
             return;
         }
-        if (!timing) {
-            toast.error('Controlla data e orari dell’attività');
+        if (!form.clientId) {
+            toast.error('Seleziona un cliente valido dall’elenco');
+            return;
+        }
+        if (!form.commessaId) {
+            toast.error('Seleziona una commessa valida dall’elenco del cliente');
+            return;
+        }
+        if (!fieldValidity.date || !fieldValidity.startTime || !fieldValidity.endTime || (form.travel && !fieldValidity.travelTime)) {
+            toast.error('Correggi i campi data e orario prima di salvare');
             return;
         }
         try {
+            const travelValues = parseActivityTravelValues({
+                travelTime: form.travelTime,
+                travelKm: form.travelKmText,
+            });
+            const payload: ActivityInput = {
+                clientId: form.clientId,
+                commessaId: form.commessaId,
+                ticketId: form.ticketId,
+                contactId: form.contactId,
+                title: form.title,
+                description: form.description,
+                date: form.date,
+                startTime: form.startTime,
+                endTime: form.endTime,
+                travel: form.travel,
+                travelMinutes: form.travel ? travelValues.travelMinutes : 0,
+                travelKm: form.travel ? travelValues.travelKm : 0,
+                status: form.status,
+            };
+            buildActivityTiming(payload);
             setSaving(true);
             const result = activity
-                ? await updateActivity(activity.id, form)
-                : await createActivity(form);
+                ? await updateActivity(activity.id, payload)
+                : await createActivity(payload);
             toast.success(activity ? 'Attività aggiornata' : 'Attività creata');
             await onSaved?.(result.activity);
             onOpenChange(false);
@@ -266,28 +337,36 @@ export function ActivityFormDialog({
                         </div>
                     ) : (
                         <div className="grid gap-4 py-2 md:grid-cols-2 lg:grid-cols-3">
-                            <div className="grid gap-1.5">
-                                <Label>Cliente *</Label>
-                                <Select value={form.clientId} onValueChange={changeClient}>
-                                    <SelectTrigger><SelectValue placeholder="Seleziona cliente" /></SelectTrigger>
-                                    <SelectContent>
-                                        {clients.filter(item => item.isActive).map(item => (
-                                            <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                            <div className="grid min-w-0 gap-1.5">
+                                <Label htmlFor="activity-client">Cliente *</Label>
+                                <EntityAutocomplete
+                                    id="activity-client"
+                                    placeholder="Scrivi o seleziona il cliente"
+                                    value={{ text: form.clientText, selectedId: form.clientId || null }}
+                                    options={clientOptions}
+                                    required
+                                    invalid={Boolean(form.clientText && !form.clientId)}
+                                    onChange={value => {
+                                        setForm(previous => changeActivityClientSelection(previous, value));
+                                        setFieldValidity(previous => ({ ...previous, travelTime: true }));
+                                    }}
+                                />
                             </div>
-                            <div className="grid gap-1.5">
-                                <Label>Commessa *</Label>
-                                <Select value={form.commessaId} onValueChange={changeCommessa} disabled={!form.clientId}>
-                                    <SelectTrigger><SelectValue placeholder="Seleziona commessa" /></SelectTrigger>
-                                    <SelectContent>
-                                        {selection.commesse.map(item => {
-                                            const full = commesse.find(row => row.id === item.id);
-                                            return <SelectItem key={item.id} value={item.id}>{full?.code} · {full?.name}</SelectItem>;
-                                        })}
-                                    </SelectContent>
-                                </Select>
+                            <div className="grid min-w-0 gap-1.5">
+                                <Label htmlFor="activity-commessa">Commessa *</Label>
+                                <EntityAutocomplete
+                                    id="activity-commessa"
+                                    placeholder="Scrivi o seleziona la commessa"
+                                    value={{ text: form.commessaText, selectedId: form.commessaId || null }}
+                                    options={commessaOptions}
+                                    required
+                                    invalid={Boolean(form.commessaText && !form.commessaId)}
+                                    onChange={value => {
+                                        setForm(previous => changeActivityCommessaSelection(previous, value));
+                                        setFieldValidity(previous => ({ ...previous, travelTime: true }));
+                                    }}
+                                    disabled={!form.clientId}
+                                />
                             </div>
                             <div className="grid gap-1.5">
                                 <Label>Ticket</Label>
@@ -306,6 +385,17 @@ export function ActivityFormDialog({
                                     </SelectContent>
                                 </Select>
                             </div>
+                            <div className="grid min-w-0 gap-1.5">
+                                <Label htmlFor="activity-date">Data attività *</Label>
+                                <SmartDateInput
+                                    id="activity-date"
+                                    className="w-full"
+                                    value={form.date}
+                                    required
+                                    onValueChange={date => setForm(previous => ({ ...previous, date }))}
+                                    onValidityChange={date => setFieldValidity(previous => ({ ...previous, date }))}
+                                />
+                            </div>
                             <div className="grid gap-1.5">
                                 <Label>Contatto cliente</Label>
                                 <Select
@@ -313,7 +403,7 @@ export function ActivityFormDialog({
                                     onValueChange={value => setForm(previous => ({ ...previous, contactId: value === '__none__' ? null : value }))}
                                     disabled={!form.clientId}
                                 >
-                                    <SelectTrigger><SelectValue placeholder="Nessun contatto" /></SelectTrigger>
+                                    <SelectTrigger className="w-full"><SelectValue placeholder="Nessun contatto" /></SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="__none__">Nessun contatto</SelectItem>
                                         {selection.contacts.map(item => {
@@ -328,10 +418,6 @@ export function ActivityFormDialog({
                                 </Select>
                             </div>
                             <div className="grid gap-1.5">
-                                <Label htmlFor="activity-date">Data attività *</Label>
-                                <Input id="activity-date" type="date" value={form.date} onChange={event => setForm(previous => ({ ...previous, date: event.target.value }))} />
-                            </div>
-                            <div className="grid gap-1.5">
                                 <Label>Stato *</Label>
                                 <Select value={form.status} onValueChange={value => setForm(previous => ({ ...previous, status: value as ActivityInput['status'] }))}>
                                     <SelectTrigger><SelectValue /></SelectTrigger>
@@ -344,18 +430,24 @@ export function ActivityFormDialog({
                                 </Select>
                             </div>
                             <div className="grid gap-1.5">
-                                <Label>Ora inizio *</Label>
-                                <Select value={form.startTime} onValueChange={value => setForm(previous => ({ ...previous, startTime: value }))}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>{timeOptions.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                                </Select>
+                                <Label htmlFor="activity-start-time">Ora inizio *</Label>
+                                <SmartQuarterTimeInput
+                                    id="activity-start-time"
+                                    value={form.startTime}
+                                    required
+                                    onValueChange={startTime => setForm(previous => ({ ...previous, startTime }))}
+                                    onValidityChange={startTime => setFieldValidity(previous => ({ ...previous, startTime }))}
+                                />
                             </div>
                             <div className="grid gap-1.5">
-                                <Label>Ora fine *</Label>
-                                <Select value={form.endTime} onValueChange={value => setForm(previous => ({ ...previous, endTime: value }))}>
-                                    <SelectTrigger><SelectValue /></SelectTrigger>
-                                    <SelectContent>{timeOptions.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
-                                </Select>
+                                <Label htmlFor="activity-end-time">Ora fine *</Label>
+                                <SmartQuarterTimeInput
+                                    id="activity-end-time"
+                                    value={form.endTime}
+                                    required
+                                    onValueChange={endTime => setForm(previous => ({ ...previous, endTime }))}
+                                    onValidityChange={endTime => setFieldValidity(previous => ({ ...previous, endTime }))}
+                                />
                             </div>
                             <div className="grid gap-1.5">
                                 <Label>Durata intervento</Label>
@@ -369,12 +461,18 @@ export function ActivityFormDialog({
                                     <Checkbox
                                         checked={form.travel}
                                         disabled={!selection.travelEnabled}
-                                        onCheckedChange={checked => setForm(previous => ({
-                                            ...previous,
-                                            travel: checked === true,
-                                            travelMinutes: checked === true ? previous.travelMinutes : 0,
-                                            travelKm: checked === true ? previous.travelKm : 0,
-                                        }))}
+                                        onCheckedChange={checked => {
+                                            const travel = checked === true;
+                                            setForm(previous => ({
+                                                ...previous,
+                                                travel,
+                                                travelTime: travel ? previous.travelTime : '00:00',
+                                                travelKmText: travel ? previous.travelKmText : '0',
+                                            }));
+                                            if (!travel) {
+                                                setFieldValidity(previous => ({ ...previous, travelTime: true }));
+                                            }
+                                        }}
                                     />
                                     Trasferta
                                     {!selection.travelEnabled && form.commessaId && (
@@ -384,29 +482,23 @@ export function ActivityFormDialog({
                                 {form.travel && (
                                     <div className="mt-3 grid gap-4 border-t pt-3 sm:grid-cols-2">
                                         <div className="grid gap-1.5">
-                                            <Label>Ore viaggio</Label>
-                                            <Select
-                                                value={String(form.travelMinutes ?? 0)}
-                                                onValueChange={value => setForm(previous => ({ ...previous, travelMinutes: Number(value) }))}
-                                            >
-                                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    {travelOptions.map(option => (
-                                                        <SelectItem key={option.minutes} value={String(option.minutes)}>{option.label}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
+                                            <Label htmlFor="activity-travel-time">Ore viaggio</Label>
+                                            <SmartQuarterTimeInput
+                                                id="activity-travel-time"
+                                                value={form.travelTime}
+                                                onValueChange={travelTime => setForm(previous => ({ ...previous, travelTime }))}
+                                                onValidityChange={travelTime => setFieldValidity(previous => ({ ...previous, travelTime }))}
+                                            />
                                         </div>
                                         <div className="grid gap-1.5">
                                             <Label htmlFor="activity-travel-km">KM</Label>
                                             <Input
                                                 id="activity-travel-km"
-                                                type="number"
-                                                min="0"
-                                                step="0.1"
+                                                type="text"
                                                 inputMode="decimal"
-                                                value={form.travelKm ?? 0}
-                                                onChange={event => setForm(previous => ({ ...previous, travelKm: Number(event.target.value) }))}
+                                                placeholder="0"
+                                                value={form.travelKmText}
+                                                onChange={event => setForm(previous => ({ ...previous, travelKmText: event.target.value }))}
                                             />
                                         </div>
                                     </div>
