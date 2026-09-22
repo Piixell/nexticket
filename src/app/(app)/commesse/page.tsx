@@ -15,6 +15,14 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
+import {
     Dialog,
     DialogContent,
     DialogDescription,
@@ -221,6 +229,111 @@ function CommessaCard({
                 </div>
             </CardContent>
         </Card>
+    );
+}
+
+// ──────────────── Riga Commessa ────────────────
+function CommessaListRow({
+    commessa,
+    tickets,
+    assignments,
+    onClick,
+}: {
+    commessa: AppCommessa;
+    tickets: AppTicket[];
+    assignments: AppAssignment[];
+    onClick: () => void;
+}) {
+    const hoursConsumed = commessa.hoursConsumed || 0;
+    const hoursPercent = commessa.budgetHours > 0
+        ? Math.round((hoursConsumed / commessa.budgetHours) * 100)
+        : 0;
+    const isOverBudget = hoursPercent > 85;
+    const commessaTickets = tickets.filter(ticket => ticket.commessaId === commessa.id);
+    const commessaAssignments = assignments.filter(assignment => assignment.commessaId === commessa.id);
+    const status = statusConfig[commessa.status];
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLTableRowElement>) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onClick();
+        }
+    };
+
+    return (
+        <TableRow
+            className="group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+            onClick={onClick}
+            onKeyDown={handleKeyDown}
+            tabIndex={0}
+            role="link"
+            aria-label={`Apri la commessa ${commessa.code} ${commessa.name}`}
+        >
+            <TableCell className="min-w-64 py-3">
+                <div className="flex items-center gap-3">
+                    <div className={`h-9 w-1 shrink-0 rounded-full bg-gradient-to-b ${status?.bg || 'from-primary to-accent'}`} />
+                    <div className="min-w-0">
+                        <p className="font-mono text-[10px] text-muted-foreground">{commessa.code}</p>
+                        <p className="max-w-72 truncate font-medium transition-colors group-hover:text-primary">{commessa.name}</p>
+                        <p className="max-w-72 truncate text-xs text-muted-foreground">{commessa.clientName}</p>
+                    </div>
+                </div>
+            </TableCell>
+            <TableCell>
+                <Badge variant="outline" className={`text-[10px] ${status?.color}`}>
+                    {status?.label}
+                </Badge>
+            </TableCell>
+            <TableCell className="text-xs text-muted-foreground">
+                <p>{format(new Date(commessa.startDate), 'dd/MM/yyyy')}</p>
+                <p>{format(new Date(commessa.endDate), 'dd/MM/yyyy')}</p>
+            </TableCell>
+            <TableCell className="min-w-40">
+                <div className="flex items-center justify-between gap-3 text-xs">
+                    <span className="text-muted-foreground">Completata</span>
+                    <span className="font-semibold">{commessa.progress}%</span>
+                </div>
+                <Progress value={commessa.progress} className="mt-1.5 h-1.5" />
+            </TableCell>
+            <TableCell>
+                <div className="flex items-center gap-1.5">
+                    {isOverBudget && <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
+                    <span className="font-medium">{hoursConsumed.toLocaleString('it-IT')}</span>
+                    <span className="text-muted-foreground">/ {commessa.budgetHours.toLocaleString('it-IT')} h</span>
+                </div>
+                <p className={`mt-0.5 text-[10px] ${isOverBudget ? 'text-amber-600' : 'text-muted-foreground'}`}>
+                    {hoursPercent}% utilizzato
+                </p>
+            </TableCell>
+            <TableCell>
+                <p className="font-medium">€{(commessa.costConsumed || 0).toLocaleString('it-IT')}</p>
+                <p className="text-[10px] text-muted-foreground">
+                    su €{commessa.budgetEuro.toLocaleString('it-IT')} · margine {commessa.marginExpected}%
+                </p>
+            </TableCell>
+            <TableCell>
+                <div className="flex items-center justify-between gap-4">
+                    <div className="flex -space-x-2">
+                        {commessaAssignments.slice(0, 3).map(assignment => (
+                            <Avatar key={assignment.id} className="h-6 w-6 border-2 border-card">
+                                <AvatarFallback className="bg-primary/10 text-[8px] text-primary">
+                                    {assignment.user?.firstName?.[0]}{assignment.user?.lastName?.[0]}
+                                </AvatarFallback>
+                            </Avatar>
+                        ))}
+                        {commessaAssignments.length > 3 && (
+                            <div className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-card bg-secondary text-[8px] font-semibold">
+                                +{commessaAssignments.length - 3}
+                            </div>
+                        )}
+                        {commessaAssignments.length === 0 && (
+                            <span className="text-xs text-muted-foreground">Nessuno</span>
+                        )}
+                    </div>
+                    <span className="text-xs text-muted-foreground">🎫 {commessaTickets.length}</span>
+                </div>
+            </TableCell>
+        </TableRow>
     );
 }
 
@@ -554,7 +667,7 @@ export default function CommessePage() {
     const [search, setSearch] = useState('');
     const [now] = useState(() => Date.now());
     const [statusFilter, setStatusFilter] = useState<string>('all');
-    const [view, setView] = useState<'grid' | 'planning'>('grid');
+    const [view, setView] = useState<'list' | 'grid' | 'planning'>('list');
     const [loading, setLoading] = useState(true);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
     const [tickets, setTickets] = useState<AppTicket[]>([]);
@@ -729,8 +842,9 @@ export default function CommessePage() {
                         </div>
                     </div>
                     <div className="flex gap-2">
-                        <Tabs value={view} onValueChange={(v) => setView(v as 'grid' | 'planning')}>
+                        <Tabs value={view} onValueChange={(v) => setView(v as 'list' | 'grid' | 'planning')}>
                             <TabsList className="h-9">
+                                <TabsTrigger value="list" className="text-xs px-3" id="view-list">Lista</TabsTrigger>
                                 <TabsTrigger value="grid" className="text-xs px-3" id="view-grid">Griglia</TabsTrigger>
                                 <TabsTrigger value="planning" className="text-xs px-3" id="view-planning">Pianificazione</TabsTrigger>
                             </TabsList>
@@ -743,6 +857,52 @@ export default function CommessePage() {
                         )}
                     </div>
                 </div>
+
+                {/* ── List View ── */}
+                {view === 'list' && (
+                    <Card className="overflow-hidden">
+                        <Table className="min-w-[1080px]">
+                            <TableHeader className="bg-muted/40">
+                                <TableRow className="hover:bg-muted/40">
+                                    <TableHead>Commessa</TableHead>
+                                    <TableHead>Stato</TableHead>
+                                    <TableHead>Periodo</TableHead>
+                                    <TableHead>Avanzamento</TableHead>
+                                    <TableHead>Ore</TableHead>
+                                    <TableHead>Budget</TableHead>
+                                    <TableHead>Risorse / Ticket</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {filtered.length === 0 ? (
+                                    <TableRow className="hover:bg-transparent">
+                                        <TableCell colSpan={7} className="h-52 text-center">
+                                            <Briefcase className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
+                                            <p className="text-sm font-medium text-muted-foreground">Nessuna commessa trovata</p>
+                                            <p className="mt-1 text-xs text-muted-foreground/60">
+                                                Prova a cambiare i filtri o crea una nuova commessa
+                                            </p>
+                                            {canCreate && (
+                                                <Button size="sm" className="mt-4 gap-2" onClick={() => setCreateOpen(true)}>
+                                                    <Plus className="h-3.5 w-3.5" />
+                                                    Crea Commessa
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                ) : filtered.map(commessa => (
+                                    <CommessaListRow
+                                        key={commessa.id}
+                                        commessa={commessa}
+                                        tickets={tickets}
+                                        assignments={assignments}
+                                        onClick={() => router.push(`/commesse/${commessa.id}`)}
+                                    />
+                                ))}
+                            </TableBody>
+                        </Table>
+                    </Card>
+                )}
 
                 {/* ── Grid View ── */}
                 {view === 'grid' && (
