@@ -93,3 +93,17 @@ export function formatSmartDateValue(value: string): string {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
+
+export function commitSmartInput(
+    text: string,
+    kind: 'date' | 'quarter-time',
+    referenceDate = new Date()
+) {
+    const result = kind === 'date'
+        ? parseSmartDate(text, referenceDate)
+        : parseSmartQuarterTime(text);
+
+    return result.ok
+        ? { valid: true as const, value: result.value, text: result.displayValue, error: null }
+        : { valid: false as const, value: null, text, error: result.error };
+}

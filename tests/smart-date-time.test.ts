@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    commitSmartInput,
     parseSmartDate,
     parseSmartQuarterTime,
 } from '../src/lib/forms/smart-date-time';
@@ -57,4 +58,13 @@ test('usa il fuso Europe/Rome per mese e anno omessi', () => {
 test('valida il 29 febbraio rispetto all’anno di riferimento', () => {
     assert.equal(parseSmartDate('29/02', new Date('2024-01-10T12:00:00Z')).ok, true);
     assert.equal(parseSmartDate('29/02', new Date('2025-01-10T12:00:00Z')).ok, false);
+});
+
+test('non riutilizza il vecchio valore canonico dopo testo non valido', () => {
+    assert.deepEqual(commitSmartInput('31/02/2026', 'date', referenceDate), {
+        valid: false,
+        value: null,
+        text: '31/02/2026',
+        error: 'La data inserita non esiste',
+    });
 });
