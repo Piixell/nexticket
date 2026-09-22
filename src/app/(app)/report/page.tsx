@@ -43,6 +43,7 @@ import {
 import { ACTIVITY_TIME_ZONE } from '@/lib/activities/domain';
 import {
     getActivityReportTotals,
+    groupActivitiesByCommessa,
     groupActivitiesByDay,
     groupActivitiesByOperator,
     groupActivitiesByTicket,
@@ -116,6 +117,7 @@ export default function ReportPage() {
 
     const totals = useMemo(() => getActivityReportTotals(activities), [activities]);
     const operatorGroups = useMemo(() => groupActivitiesByOperator(activities), [activities]);
+    const commessaGroups = useMemo(() => groupActivitiesByCommessa(activities), [activities]);
     const ticketGroups = useMemo(() => groupActivitiesByTicket(activities), [activities]);
     const dayGroups = useMemo(() => groupActivitiesByDay(activities), [activities]);
     const availableCommesse = commesse.filter(item => clientId === 'all' || item.clientId === clientId);
@@ -175,8 +177,9 @@ export default function ReportPage() {
                             ].map(item => <Card key={item.label}><CardContent className="flex items-center gap-3 p-3"><div className={`rounded-lg p-2 ${item.color}`}><item.icon className="h-5 w-5" /></div><div><p className="text-xs text-muted-foreground">{item.label}</p><p className="text-lg font-semibold">{item.value}</p></div></CardContent></Card>)}
                         </section>
 
-                        <section className="grid gap-4 xl:grid-cols-2">
+                        <section className="grid gap-4 xl:grid-cols-3">
                             <Card><CardHeader className="p-3"><CardTitle className="flex items-center gap-2 text-sm"><Users className="h-4 w-4" />Per operatore</CardTitle></CardHeader><CardContent className="space-y-2 p-3 pt-0">{operatorGroups.length ? operatorGroups.map(group => <div key={group.operatorId} className="flex items-center gap-3 rounded-lg border p-2.5"><Avatar className="h-8 w-8"><AvatarFallback className="text-xs">{group.firstName[0]}{group.lastName[0]}</AvatarFallback></Avatar><div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{group.firstName} {group.lastName}</p><p className="text-xs text-muted-foreground">{group.activityCount} attività · {group.ticketCount} ticket</p></div><div className="text-right"><p className="text-sm font-semibold">{hours(group.totalMinutes)} h</p><p className="text-xs text-emerald-600">{hours(group.billableMinutes)} h fatt.</p></div></div>) : <p className="py-8 text-center text-sm text-muted-foreground">Nessun dato nel periodo</p>}</CardContent></Card>
+                            <Card><CardHeader className="p-3"><CardTitle className="flex items-center gap-2 text-sm"><BriefcaseBusiness className="h-4 w-4" />Per commessa</CardTitle></CardHeader><CardContent className="space-y-2 p-3 pt-0">{commessaGroups.length ? commessaGroups.slice(0, 8).map(group => <div key={group.commessaId} className="flex items-center justify-between gap-3 rounded-lg border p-2.5"><div className="min-w-0"><p className="truncate text-sm font-medium">{group.commessaCode ? `${group.commessaCode} · ` : ''}{group.commessaName || 'Commessa'}</p><p className="text-xs text-muted-foreground">{group.activityCount} attività · {group.operatorCount} operatori</p></div><div className="text-right"><p className="text-sm font-semibold">{hours(group.totalMinutes)} h</p><p className="text-xs text-emerald-600">{hours(group.billableMinutes)} h fatt.</p></div></div>) : <p className="py-8 text-center text-sm text-muted-foreground">Nessun dato nel periodo</p>}</CardContent></Card>
                             <Card><CardHeader className="p-3"><CardTitle className="flex items-center gap-2 text-sm"><BriefcaseBusiness className="h-4 w-4" />Per ticket</CardTitle></CardHeader><CardContent className="space-y-2 p-3 pt-0">{ticketGroups.length ? ticketGroups.slice(0, 8).map(group => <div key={group.ticketId || 'none'} className="flex items-center justify-between gap-3 rounded-lg border p-2.5"><div className="min-w-0"><p className="truncate text-sm font-medium">{group.ticketCode ? `${group.ticketCode} · ${group.ticketTitle}` : 'Attività senza ticket'}</p><p className="text-xs text-muted-foreground">{group.activityCount} attività · {group.operatorCount} operatori</p></div><div className="text-right"><p className="text-sm font-semibold">{hours(group.totalMinutes)} h</p><p className="text-xs text-emerald-600">{hours(group.billableMinutes)} h fatt.</p></div></div>) : <p className="py-8 text-center text-sm text-muted-foreground">Nessun dato nel periodo</p>}</CardContent></Card>
                         </section>
 

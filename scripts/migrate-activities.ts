@@ -47,6 +47,18 @@ function chunks<T>(values: T[], size: number): T[][] {
     return result;
 }
 
+export function matchesLegacyTimesheet(
+    legacy: { ticketId: string | null; userId: string; startTime: Date; hours: number },
+    timesheet: { ticketId: string | null; userId: string; date: Date; hours: number }
+): boolean {
+    if (legacy.ticketId) return timesheet.ticketId === legacy.ticketId;
+    return !timesheet.ticketId &&
+        timesheet.userId === legacy.userId &&
+        formatInTimeZone(timesheet.date, ACTIVITY_TIME_ZONE, 'yyyy-MM-dd') ===
+            formatInTimeZone(legacy.startTime, ACTIVITY_TIME_ZONE, 'yyyy-MM-dd') &&
+        Math.round(timesheet.hours * 60) === Math.round(legacy.hours * 60);
+}
+
 export async function migrateActivities({ apply }: { apply: boolean }): Promise<MigrationSummary> {
     const { prisma } = await import('../src/lib/prisma');
     const [clients, commesse, legacyEntries, timesheets, existingActivities] = await Promise.all([
@@ -64,6 +76,7 @@ export async function migrateActivities({ apply }: { apply: boolean }): Promise<
                 commessaId: true,
                 ticketId: true,
                 date: true,
+                hours: true,
                 billable: true,
             },
         }),
@@ -73,6 +86,7 @@ export async function migrateActivities({ apply }: { apply: boolean }): Promise<
         }),
     ]);
 
+    const validClientIds = new Set(clients.map(client => client.id));
     const clientsByName = new Map<string, string[]>();
     clients.forEach(client => {
         const key = normalizeName(client.name);
@@ -96,8 +110,11 @@ export async function migrateActivities({ apply }: { apply: boolean }): Promise<
     const resolvedCommesse = new Map<string, { clientId: string | null; needsReview: boolean }>();
     const commessaUpdates = commesse.map(commessa => {
         const matches = clientsByName.get(normalizeName(commessa.clientName)) || [];
-        const clientId = commessa.clientId || (matches.length === 1 ? matches[0] : null);
-        const needsReview = !clientId || (!commessa.clientId && matches.length !== 1);
+        const validExistingClientId = commessa.clientId && validClientIds.has(commessa.clientId)
+            ? commessa.clientId
+            : null;
+        const clientId = validExistingClientId || (matches.length === 1 ? matches[0] : null);
+        const needsReview = !clientId;
         const historicalValues = historicalBillableByCommessa.get(commessa.id);
         const billable = historicalValues?.size === 1
             ? [...historicalValues][0]
@@ -135,14 +152,18 @@ export async function migrateActivities({ apply }: { apply: boolean }): Promise<
         }
 
         try {
-            const localDate = formatInTimeZone(legacy.startTime, ACTIVITY_TIME_ZONE, 'yyyy-MM-dd');
             const timesheetCandidates = timesheets
-                .filter(entry => {
-                    if (legacy.ticketId) return entry.ticketId === legacy.ticketId;
-                    return !entry.ticketId &&
-                        entry.userId === legacy.userId &&
-                        formatInTimeZone(entry.date, ACTIVITY_TIME_ZONE, 'yyyy-MM-dd') === localDate;
-                })
+                .filter(entry => matchesLegacyTimesheet({
+                    ticketId: legacy.ticketId,
+                    userId: legacy.userId,
+                    startTime: legacy.startTime,
+                    hours: Number(legacy.hours),
+                }, {
+                    ticketId: entry.ticketId,
+                    userId: entry.userId,
+                    date: entry.date,
+                    hours: Number(entry.hours),
+                }))
                 .map(entry => entry.commessaId);
             const resolution = chooseLegacyCommessa({
                 ticketCommessaId: legacy.ticket?.commessaId ?? null,

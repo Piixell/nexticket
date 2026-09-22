@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { summarizeMigration } from '../scripts/migrate-activities';
+import { matchesLegacyTimesheet, summarizeMigration } from '../scripts/migrate-activities';
 
 test('separa migrate saltate e da completare', () => {
     assert.deepEqual(
@@ -12,4 +12,25 @@ test('separa migrate saltate e da completare', () => {
         ]),
         { created: 2, skipped: 1, needsReview: 1, failed: 0, errors: [] }
     );
+});
+
+test('una voce timesheet autonoma corrisponde anche per durata', () => {
+    const legacy = {
+        ticketId: null,
+        userId: 'user-1',
+        startTime: new Date('2026-09-22T07:00:00.000Z'),
+        hours: 1.5,
+    };
+    assert.equal(matchesLegacyTimesheet(legacy, {
+        ticketId: null,
+        userId: 'user-1',
+        date: new Date('2026-09-22T00:00:00.000Z'),
+        hours: 1.5,
+    }), true);
+    assert.equal(matchesLegacyTimesheet(legacy, {
+        ticketId: null,
+        userId: 'user-1',
+        date: new Date('2026-09-22T00:00:00.000Z'),
+        hours: 2,
+    }), false);
 });

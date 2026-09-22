@@ -40,8 +40,10 @@ export function mapLegacyTimeEntry(input: {
     commessaId: string | null;
     commessaNeedsReview: boolean;
 }): LegacyActivityDraft {
-    const durationMinutes = Math.round(input.hours * 60);
+    const rawDurationMinutes = input.hours * 60;
+    const durationMinutes = Math.round(rawDurationMinutes);
     const endAt = input.endAt ?? new Date(input.startAt.getTime() + durationMinutes * 60_000);
+    const intervalMinutes = (endAt.getTime() - input.startAt.getTime()) / 60_000;
     const localStartMinutes = formatInTimeZone(input.startAt, ACTIVITY_TIME_ZONE, 'mm');
     const localEndMinutes = formatInTimeZone(endAt, ACTIVITY_TIME_ZONE, 'mm');
     const validQuarterMinutes = new Set(['00', '15', '30', '45']);
@@ -60,6 +62,8 @@ export function mapLegacyTimeEntry(input: {
         needsReview: input.commessaNeedsReview ||
             !input.commessaId ||
             !quarterValid ||
+            !Number.isInteger(rawDurationMinutes) ||
+            intervalMinutes !== durationMinutes ||
             durationMinutes <= 0 ||
             endAt <= input.startAt,
     };

@@ -53,3 +53,18 @@ test('ricostruisce la fine dalle ore storiche e marca gli orari non a quarto', (
     assert.equal(result.needsReview, true);
     assert.equal(result.legacyTimeEntryId, 'legacy-1');
 });
+
+test('marca per revisione una durata storica che non equivale a minuti interi', () => {
+    const result = mapLegacyTimeEntry({
+        id: 'legacy-decimal',
+        ticketTitle: null,
+        description: null,
+        startAt: new Date('2026-09-22T07:00:00.000Z'),
+        endAt: new Date('2026-09-22T08:30:00.000Z'),
+        hours: 1.333,
+        commessaId: 'commessa-1',
+        commessaNeedsReview: false,
+    });
+
+    assert.equal(result.needsReview, true);
+});

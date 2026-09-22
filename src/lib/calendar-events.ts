@@ -1,4 +1,6 @@
 import type { ActivityStatus } from './activities/domain';
+import { ACTIVITY_TIME_ZONE } from './activities/domain';
+import { formatInTimeZone } from 'date-fns-tz';
 
 export type CalendarEvent =
     | {
@@ -67,4 +69,12 @@ export function buildCalendarEvents(
             leaveType: leave.type,
         }));
     return [...activityEvents, ...leaveEvents];
+}
+
+export function activityOccursOnCalendarDay(
+    event: Extract<CalendarEvent, { kind: 'activity' }>,
+    day: Date
+): boolean {
+    return formatInTimeZone(event.start, ACTIVITY_TIME_ZONE, 'yyyy-MM-dd') ===
+        formatInTimeZone(day, ACTIVITY_TIME_ZONE, 'yyyy-MM-dd');
 }

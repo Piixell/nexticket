@@ -5,6 +5,9 @@ import { ACTIVITY_TIME_ZONE } from './domain';
 export type ReportActivity = {
     durationMinutes: number;
     commessaBillable: boolean | null;
+    commessaId?: string | null;
+    commessaCode?: string | null;
+    commessaName?: string | null;
     travel: boolean;
     status: string;
     creatorId?: string;
@@ -42,6 +45,16 @@ export type ActivityTicketGroup = {
     ticketId: string | null;
     ticketCode: string | null;
     ticketTitle: string | null;
+    totalMinutes: number;
+    billableMinutes: number;
+    activityCount: number;
+    operatorCount: number;
+};
+
+export type ActivityCommessaGroup = {
+    commessaId: string;
+    commessaCode: string | null;
+    commessaName: string | null;
     totalMinutes: number;
     billableMinutes: number;
     activityCount: number;
@@ -121,6 +134,30 @@ export function groupActivitiesByTicket(entries: ReportActivity[]): ActivityTick
             ticketId: first.ticketId || null,
             ticketCode: first.ticketCode || null,
             ticketTitle: first.ticketTitle || null,
+            totalMinutes: totals.totalMinutes,
+            billableMinutes: totals.billableMinutes,
+            activityCount: totals.activityCount,
+            operatorCount: group.operatorIds.size,
+        };
+    }).sort((a, b) => b.totalMinutes - a.totalMinutes);
+}
+
+export function groupActivitiesByCommessa(entries: ReportActivity[]): ActivityCommessaGroup[] {
+    const groups = new Map<string, { entries: ReportActivity[]; operatorIds: Set<string> }>();
+    entries.forEach(entry => {
+        if (!entry.commessaId) return;
+        const group = groups.get(entry.commessaId) || { entries: [], operatorIds: new Set<string>() };
+        group.entries.push(entry);
+        if (entry.creatorId) group.operatorIds.add(entry.creatorId);
+        groups.set(entry.commessaId, group);
+    });
+    return [...groups.entries()].map(([commessaId, group]) => {
+        const first = group.entries[0];
+        const totals = getActivityReportTotals(group.entries);
+        return {
+            commessaId,
+            commessaCode: first.commessaCode || null,
+            commessaName: first.commessaName || null,
             totalMinutes: totals.totalMinutes,
             billableMinutes: totals.billableMinutes,
             activityCount: totals.activityCount,

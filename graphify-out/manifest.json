@@ -40,8 +40,8 @@
     "hash": "22b8db17a43fa01afd7021d9cbf03ff4"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\scripts\\migrate-activities.ts": {
-    "mtime": 1790074838.09592,
-    "hash": "96d44e563dc5bb365135cf998538f939"
+    "mtime": 1790075424.1345043,
+    "hash": "3cac82373be523fe70fd2d0315d3007a"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\scripts\\setup-storage.ts": {
     "mtime": 1790069236.2727802,
@@ -68,8 +68,8 @@
     "hash": "de2e53b2a159424b109a172656f44665"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\calendario\\page.tsx": {
-    "mtime": 1790073839.113026,
-    "hash": "d8dc5c0eb1ca87a0cece5e6428a815c5"
+    "mtime": 1790075683.5874157,
+    "hash": "59bc8a6cef7091c740c82f24a7b938e0"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\clienti\\page.tsx": {
     "mtime": 1790069236.2810156,
@@ -112,8 +112,8 @@
     "hash": "bb13864a83b183f1fc046de5b5f0fc4e"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\report\\page.tsx": {
-    "mtime": 1790074179.629825,
-    "hash": "c08537700944c02c3a9091f94375da65"
+    "mtime": 1790075685.500198,
+    "hash": "eb7d6c7d05d748416ecdd90681d7de22"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\report\\delta\\page.tsx": {
     "mtime": 1790074311.3751254,
@@ -536,8 +536,8 @@
     "hash": "8e24d68dbb4de92e7a1e053d9428269a"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\calendar-events.ts": {
-    "mtime": 1790073620.9448647,
-    "hash": "eedf45434bc6a18a5db399204ddd285c"
+    "mtime": 1790075679.6801908,
+    "hash": "295653c55596aa15dff797e2b5408ea2"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\context.tsx": {
     "mtime": 1790069236.4441192,
@@ -572,16 +572,16 @@
     "hash": "d7443a10f12c56117a963bce69c78325"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\migration.ts": {
-    "mtime": 1790070040.0541763,
-    "hash": "a023dff9c79d780c9f5860a15ff2ff3e"
+    "mtime": 1790075422.3725014,
+    "hash": "91455bf145451d90e9fcda98b2b25bdb"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\query.ts": {
     "mtime": 1790071875.968693,
     "hash": "f8f02fa78895297aeaf4658f69b2dbd7"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\report.ts": {
-    "mtime": 1790074462.227066,
-    "hash": "bd71f51d980cb16f420ba71bf54a8b02"
+    "mtime": 1790075675.9799807,
+    "hash": "e72dc30186d9a6e8e24d09a7df6393a9"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\commesse\\domain.ts": {
     "mtime": 1790070387.3988032,
@@ -736,28 +736,28 @@
     "hash": "76ad6ef559926dacf60eba936ce90944"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-migration-runner.test.ts": {
-    "mtime": 1790074665.7556057,
-    "hash": "12086dbe4fedf680710b91e8246404e6"
+    "mtime": 1790075329.1762042,
+    "hash": "4d49b56664935eedbeb7a2c1cbf3f8b6"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-migration.test.ts": {
-    "mtime": 1790069994.9775279,
-    "hash": "f27472beddd962b4653412705a24a430"
+    "mtime": 1790075377.7500157,
+    "hash": "b8c2c7121eb12d6b4bdc39ae0c1388c0"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-query.test.ts": {
     "mtime": 1790071394.3049757,
     "hash": "03a21ca7971a46ccf6a249a01d1518ad"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-report.test.ts": {
-    "mtime": 1790074465.872367,
-    "hash": "b31c5d59fb9f754f430b023f9e324224"
+    "mtime": 1790075677.6541874,
+    "hash": "7d98d54fc3cfbe994df65cedaa540b8d"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-schema.test.ts": {
     "mtime": 1790069997.5169227,
     "hash": "c755d779e8497263501343bcdc48daa3"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\calendar-events.test.ts": {
-    "mtime": 1790073580.1507058,
-    "hash": "0f95b1e993308d584be9bccb720895b7"
+    "mtime": 1790075681.6286945,
+    "hash": "9605659e8605bd77bc7c34b2e7f0b567"
   },
   "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\commessa-domain.test.ts": {
     "mtime": 1790070349.0748975,

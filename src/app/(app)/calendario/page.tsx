@@ -53,7 +53,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { ACTIVITY_TIME_ZONE } from '@/lib/activities/domain';
-import { buildCalendarEvents, type CalendarEvent } from '@/lib/calendar-events';
+import { activityOccursOnCalendarDay, buildCalendarEvents, type CalendarEvent } from '@/lib/calendar-events';
 import { useApp } from '@/lib/context';
 import {
     getActivities,
@@ -211,7 +211,9 @@ export default function CalendarioPage() {
                                 ) : (
                                     <div className="grid grid-cols-7">
                                         {days.map(day => {
-                                            const dayEvents = events.filter(event => isSameDay(event.start, day) || (event.kind === 'leave' && day >= event.start && day <= event.end));
+                                            const dayEvents = events.filter(event => event.kind === 'activity'
+                                                ? activityOccursOnCalendarDay(event, day)
+                                                : day >= event.start && day <= event.end);
                                             const today = isSameDay(day, new Date());
                                             return (
                                                 <div key={day.toISOString()} onDoubleClick={() => createOnDay(day)} className={cn('group min-h-32 border-b border-r p-1.5 last:border-r-0', !isSameMonth(day, month) && 'bg-muted/30 text-muted-foreground', isWeekend(day) && 'bg-secondary/20')}>
