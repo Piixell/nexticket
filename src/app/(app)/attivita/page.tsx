@@ -66,6 +66,13 @@ function durationLabel(minutes: number) {
     return remainder ? `${hours} h ${remainder} min` : `${hours} h`;
 }
 
+function travelLabel(activity: AppActivity) {
+    const duration = activity.travelMinutes
+        ? `${String(Math.floor(activity.travelMinutes / 60)).padStart(2, '0')}:${String(activity.travelMinutes % 60).padStart(2, '0')}`
+        : '00:00';
+    return `Trasferta · ${duration} · ${activity.travelKm.toLocaleString('it-IT')} km`;
+}
+
 export default function ActivitiesPage() {
     const { user } = useApp();
     const canReadAll = user?.role === 'admin' || user?.role === 'manager';
@@ -213,11 +220,11 @@ export default function ActivitiesPage() {
                         {grouped.map(([date, rows]) => (
                             <Card key={date} className="overflow-hidden">
                                 <div className="grid md:grid-cols-[9rem_1fr]">
-                                    <div className="border-b bg-slate-950 px-4 py-3 text-white md:border-b-0 md:border-r">
-                                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">Giornata</p>
+                                    <div className="border-b bg-slate-100 px-4 py-3 text-slate-900 dark:bg-slate-800 dark:text-slate-100 md:border-b-0 md:border-r">
+                                        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">Giornata</p>
                                         <p className="mt-1 text-2xl font-semibold leading-none">{format(new Date(`${date}T12:00:00`), 'dd', { locale: it })}</p>
-                                        <p className="mt-1 text-sm capitalize text-slate-300">{format(new Date(`${date}T12:00:00`), 'EEEE MMMM', { locale: it })}</p>
-                                        <p className="mt-3 text-xs text-slate-400">{durationLabel(rows.reduce((sum, row) => sum + row.durationMinutes, 0))}</p>
+                                        <p className="mt-1 text-sm capitalize text-slate-600 dark:text-slate-300">{format(new Date(`${date}T12:00:00`), 'EEEE MMMM', { locale: it })}</p>
+                                        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{durationLabel(rows.reduce((sum, row) => sum + row.durationMinutes, 0))}</p>
                                     </div>
                                     <div className="divide-y">
                                         {rows.map(activity => {
@@ -234,7 +241,7 @@ export default function ActivitiesPage() {
                                                             <span className={cn('h-2 w-2 rounded-full', style.dot)} />
                                                             <h2 className="truncate text-sm font-semibold">{activity.title}</h2>
                                                             <Badge variant="outline" className={cn('h-5 text-[10px]', style.className)}>{style.label}</Badge>
-                                                            {activity.travel && <Badge variant="outline" className="h-5 gap-1 text-[10px]"><MapPin className="h-2.5 w-2.5" />Trasferta</Badge>}
+                                                            {activity.travel && <Badge variant="outline" className="h-5 gap-1 text-[10px]"><MapPin className="h-2.5 w-2.5" />{travelLabel(activity)}</Badge>}
                                                             {activity.pendingReportRequest && <Badge variant="outline" className="h-5 gap-1 text-[10px]"><FileClock className="h-2.5 w-2.5" />Rapportino da preparare</Badge>}
                                                             {activity.needsReview && <Badge variant="destructive" className="h-5 gap-1 text-[10px]"><AlertTriangle className="h-2.5 w-2.5" />Da verificare</Badge>}
                                                         </div>

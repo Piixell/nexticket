@@ -9,6 +9,7 @@ import { ReportRequestDialog } from '@/components/activities/report-request-dial
 import {
     deriveActivitySelection,
     quarterHourOptions,
+    travelDurationOptions,
 } from '@/components/activities/activity-form-model';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -72,10 +73,13 @@ const emptyForm = (date: string): ActivityInput => ({
     startTime: '09:00',
     endTime: '10:00',
     travel: false,
+    travelMinutes: 0,
+    travelKm: 0,
     status: 'open',
 });
 
 const timeOptions = quarterHourOptions();
+const travelOptions = travelDurationOptions();
 
 export function ActivityFormDialog({
     open,
@@ -128,6 +132,8 @@ export function ActivityFormDialog({
                         startTime: formatInTimeZone(activity.startAt, ACTIVITY_TIME_ZONE, 'HH:mm'),
                         endTime: formatInTimeZone(activity.endAt, ACTIVITY_TIME_ZONE, 'HH:mm'),
                         travel: activity.travel,
+                        travelMinutes: activity.travelMinutes,
+                        travelKm: activity.travelKm,
                         status: activity.status,
                     });
                     return;
@@ -198,6 +204,8 @@ export function ActivityFormDialog({
             ticketId: null,
             contactId: null,
             travel: false,
+            travelMinutes: 0,
+            travelKm: 0,
         }));
     };
 
@@ -207,6 +215,8 @@ export function ActivityFormDialog({
             commessaId,
             ticketId: null,
             travel: false,
+            travelMinutes: 0,
+            travelKm: 0,
         }));
     };
 
@@ -242,7 +252,7 @@ export function ActivityFormDialog({
     return (
         <>
             <Dialog open={open} onOpenChange={onOpenChange}>
-                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
                     <DialogHeader>
                         <DialogTitle>{activity ? 'Modifica attività' : 'Nuova attività'}</DialogTitle>
                         <DialogDescription>
@@ -255,7 +265,7 @@ export function ActivityFormDialog({
                             <Loader2 className="h-7 w-7 animate-spin text-primary" />
                         </div>
                     ) : (
-                        <div className="grid gap-4 py-2 sm:grid-cols-2">
+                        <div className="grid gap-4 py-2 md:grid-cols-2 lg:grid-cols-3">
                             <div className="grid gap-1.5">
                                 <Label>Cliente *</Label>
                                 <Select value={form.clientId} onValueChange={changeClient}>
@@ -354,24 +364,59 @@ export function ActivityFormDialog({
                                     {durationLabel}
                                 </div>
                             </div>
-                            <div className="flex items-end pb-2">
-                                <label className="flex items-center gap-2 text-sm">
+                            <div className="rounded-lg border bg-muted/20 p-3 md:col-span-2 lg:col-span-3">
+                                <label className="flex items-center gap-2 text-sm font-medium">
                                     <Checkbox
                                         checked={form.travel}
                                         disabled={!selection.travelEnabled}
-                                        onCheckedChange={checked => setForm(previous => ({ ...previous, travel: checked === true }))}
+                                        onCheckedChange={checked => setForm(previous => ({
+                                            ...previous,
+                                            travel: checked === true,
+                                            travelMinutes: checked === true ? previous.travelMinutes : 0,
+                                            travelKm: checked === true ? previous.travelKm : 0,
+                                        }))}
                                     />
                                     Trasferta
                                     {!selection.travelEnabled && form.commessaId && (
                                         <span className="text-xs text-muted-foreground">non prevista dalla commessa</span>
                                     )}
                                 </label>
+                                {form.travel && (
+                                    <div className="mt-3 grid gap-4 border-t pt-3 sm:grid-cols-2">
+                                        <div className="grid gap-1.5">
+                                            <Label>Ore viaggio</Label>
+                                            <Select
+                                                value={String(form.travelMinutes ?? 0)}
+                                                onValueChange={value => setForm(previous => ({ ...previous, travelMinutes: Number(value) }))}
+                                            >
+                                                <SelectTrigger><SelectValue /></SelectTrigger>
+                                                <SelectContent>
+                                                    {travelOptions.map(option => (
+                                                        <SelectItem key={option.minutes} value={String(option.minutes)}>{option.label}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="grid gap-1.5">
+                                            <Label htmlFor="activity-travel-km">KM</Label>
+                                            <Input
+                                                id="activity-travel-km"
+                                                type="number"
+                                                min="0"
+                                                step="0.1"
+                                                inputMode="decimal"
+                                                value={form.travelKm ?? 0}
+                                                onChange={event => setForm(previous => ({ ...previous, travelKm: Number(event.target.value) }))}
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
-                            <div className="grid gap-1.5 sm:col-span-2">
+                            <div className="grid gap-1.5 md:col-span-2 lg:col-span-3">
                                 <Label htmlFor="activity-title">Titolo *</Label>
                                 <Input id="activity-title" value={form.title} onChange={event => setForm(previous => ({ ...previous, title: event.target.value }))} />
                             </div>
-                            <div className="grid gap-1.5 sm:col-span-2">
+                            <div className="grid gap-1.5 md:col-span-2 lg:col-span-3">
                                 <Label htmlFor="activity-description">Descrizione</Label>
                                 <Textarea id="activity-description" rows={4} value={form.description || ''} onChange={event => setForm(previous => ({ ...previous, description: event.target.value }))} />
                             </div>

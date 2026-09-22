@@ -5,6 +5,7 @@ import {
     buildActivityTiming,
     canMutateActivity,
     canReadAllActivities,
+    normalizeTravelDetails,
     resolveReportRecipient,
     validateActivityRelations,
 } from '../src/lib/activities/domain';
@@ -72,5 +73,27 @@ test('rifiuta contatto incoerente e trasferta non prevista', () => {
             }
         ),
         /non prevede trasferte/i
+    );
+});
+
+test('normalizza ore viaggio a quarti d’ora e chilometri non negativi', () => {
+    assert.deepEqual(
+        normalizeTravelDetails({ travel: true, travelMinutes: 75, travelKm: 18.5 }),
+        { travelMinutes: 75, travelKm: 18.5 }
+    );
+    assert.throws(
+        () => normalizeTravelDetails({ travel: true, travelMinutes: 70, travelKm: 18.5 }),
+        /quarti d'ora/
+    );
+    assert.throws(
+        () => normalizeTravelDetails({ travel: true, travelMinutes: 75, travelKm: -1 }),
+        /chilometri/
+    );
+});
+
+test('azzera ore viaggio e chilometri quando la trasferta non è selezionata', () => {
+    assert.deepEqual(
+        normalizeTravelDetails({ travel: false, travelMinutes: 75, travelKm: 18.5 }),
+        { travelMinutes: 0, travelKm: 0 }
     );
 });

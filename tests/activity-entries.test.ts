@@ -21,6 +21,8 @@ const base: Omit<AppActivity, 'id' | 'title' | 'description' | 'durationMinutes'
     startAt: '2026-09-20T09:00:00.000Z',
     endAt: '2026-09-20T10:00:00.000Z',
     travel: false,
+    travelMinutes: 0,
+    travelKm: 0,
     status: 'closed',
     needsReview: false,
     pendingReportRequest: false,

@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
     buildActivityTiming,
     canMutateActivity,
+    normalizeTravelDetails,
     resolveReportRecipient,
     validateActivityRelations,
     type ActivityInput,
@@ -41,6 +42,8 @@ export interface AppActivity {
     endAt: string;
     durationMinutes: number;
     travel: boolean;
+    travelMinutes: number;
+    travelKm: number;
     status: ActivityStatus;
     needsReview: boolean;
     pendingReportRequest: boolean;
@@ -129,6 +132,8 @@ function mapActivity(row: ActivityRow): AppActivity {
         endAt: row.endAt.toISOString(),
         durationMinutes: row.durationMinutes,
         travel: row.travel,
+        travelMinutes: row.travelMinutes,
+        travelKm: Number(row.travelKm),
         status: row.status,
         needsReview: row.needsReview,
         pendingReportRequest: row.reportRequests.length > 0,
@@ -168,6 +173,8 @@ type NormalizedActivityInput = {
     startTime: string;
     endTime: string;
     travel: boolean;
+    travelMinutes: number;
+    travelKm: number;
     status: ActivityStatus;
 };
 
@@ -181,6 +188,7 @@ function normalizeActivityInput(input: ActivityInput): NormalizedActivityInput {
     if (!commessaId) throw new Error('La commessa è obbligatoria');
     if (!title) throw new Error('Il titolo è obbligatorio');
     if (!statuses.includes(input.status)) throw new Error('Stato attività non valido');
+    const travelDetails = normalizeTravelDetails(input);
 
     return {
         clientId,
@@ -193,6 +201,8 @@ function normalizeActivityInput(input: ActivityInput): NormalizedActivityInput {
         startTime: input.startTime,
         endTime: input.endTime,
         travel: input.travel === true,
+        travelMinutes: travelDetails.travelMinutes,
+        travelKm: travelDetails.travelKm,
         status: input.status,
     };
 }
@@ -291,6 +301,8 @@ export async function createActivity(
                 endAt: timing.endAt,
                 durationMinutes: timing.durationMinutes,
                 travel: input.travel,
+                travelMinutes: input.travelMinutes,
+                travelKm: input.travelKm,
                 status: input.status,
             },
             include: activityInclude,
@@ -334,6 +346,8 @@ export async function updateActivity(
                 endAt: timing.endAt,
                 durationMinutes: timing.durationMinutes,
                 travel: input.travel,
+                travelMinutes: input.travelMinutes,
+                travelKm: input.travelKm,
                 status: input.status,
                 needsReview: false,
             },

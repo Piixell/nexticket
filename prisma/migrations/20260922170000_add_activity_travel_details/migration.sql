@@ -1,0 +1,3 @@
+ALTER TABLE "activities"
+ADD COLUMN "travel_minutes" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN "travel_km" DECIMAL(10, 2) NOT NULL DEFAULT 0;

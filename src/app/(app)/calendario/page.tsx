@@ -271,6 +271,7 @@ export default function CalendarioPage() {
                                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Operatore</p><p className="mt-1 font-medium">{selected.creatorFirstName} {selected.creatorLastName}</p></div>
                                 {selected.ticketCode && <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Ticket</p><p className="mt-1 font-medium">{selected.ticketCode} · {selected.ticketTitle}</p></div>}
                                 <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Stato</p><p className="mt-1 font-medium">{statusStyle[selected.status].label}</p></div>
+                                {selected.travel && <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Trasferta</p><p className="mt-1 font-medium">{String(Math.floor(selected.travelMinutes / 60)).padStart(2, '0')}:{String(selected.travelMinutes % 60).padStart(2, '0')} · {selected.travelKm.toLocaleString('it-IT')} km</p></div>}
                             </div>
                             {selected.description && <div className="rounded-lg bg-muted/40 p-3 text-sm">{selected.description}</div>}
                             <DialogFooter>

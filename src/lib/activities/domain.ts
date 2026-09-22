@@ -15,6 +15,8 @@ export type ActivityInput = {
     startTime: string;
     endTime: string;
     travel: boolean;
+    travelMinutes?: number;
+    travelKm?: number;
     status: ActivityStatus;
 };
 
@@ -22,6 +24,11 @@ export type ActivityTiming = {
     startAt: Date;
     endAt: Date;
     durationMinutes: number;
+};
+
+export type ActivityTravelDetails = {
+    travelMinutes: number;
+    travelKm: number;
 };
 
 export type ReportRecipient = {
@@ -89,6 +96,30 @@ export function buildActivityTiming(input: {
     }
 
     return { startAt, endAt, durationMinutes };
+}
+
+export function normalizeTravelDetails(input: {
+    travel: boolean;
+    travelMinutes?: number | null;
+    travelKm?: number | null;
+}): ActivityTravelDetails {
+    if (!input.travel) return { travelMinutes: 0, travelKm: 0 };
+
+    const travelMinutes = Number(input.travelMinutes ?? 0);
+    const travelKm = Number(input.travelKm ?? 0);
+    if (
+        !Number.isInteger(travelMinutes) ||
+        travelMinutes < 0 ||
+        travelMinutes > 23 * 60 + 45 ||
+        travelMinutes % 15 !== 0
+    ) {
+        throw new Error("Le ore viaggio devono essere impostate a quarti d'ora");
+    }
+    if (!Number.isFinite(travelKm) || travelKm < 0) {
+        throw new Error('I chilometri di viaggio devono essere un numero non negativo');
+    }
+
+    return { travelMinutes, travelKm };
 }
 
 function cleanEmail(value: string | null | undefined): string | null {

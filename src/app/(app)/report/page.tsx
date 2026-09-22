@@ -123,7 +123,7 @@ export default function ReportPage() {
     const availableCommesse = commesse.filter(item => clientId === 'all' || item.clientId === clientId);
 
     const exportCsv = () => {
-        const columns = ['Data', 'Ora inizio', 'Ora fine', 'Durata minuti', 'Cliente', 'Commessa', 'Ticket', 'Operatore', 'Stato', 'Trasferta', 'Fatturabile', 'Titolo', 'Descrizione'];
+        const columns = ['Data', 'Ora inizio', 'Ora fine', 'Durata minuti', 'Cliente', 'Commessa', 'Ticket', 'Operatore', 'Stato', 'Trasferta', 'Ore viaggio', 'KM', 'Fatturabile', 'Titolo', 'Descrizione'];
         const escape = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
         const rows = activities.map(activity => [
             formatInTimeZone(activity.startAt, ACTIVITY_TIME_ZONE, 'dd/MM/yyyy'),
@@ -136,6 +136,8 @@ export default function ReportPage() {
             `${activity.creatorFirstName} ${activity.creatorLastName}`,
             statusLabels[activity.status],
             activity.travel ? 'Sì' : 'No',
+            activity.travel ? `${String(Math.floor(activity.travelMinutes / 60)).padStart(2, '0')}:${String(activity.travelMinutes % 60).padStart(2, '0')}` : '',
+            activity.travel ? activity.travelKm : '',
             activity.commessaBillable ? 'Sì' : 'No',
             activity.title,
             activity.description,

@@ -1,826 +1,830 @@
 {
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\eslint.config.mjs": {
-    "mtime": 1790069235.7653778,
-    "hash": "6c4307ffa009658f5c97f5629094c0c2"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\eslint.config.mjs": {
+    "mtime": 1772105633.8771374,
+    "hash": "dfa1f5f6a7037bf39dc510f30b180002"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\next-env.d.ts": {
-    "mtime": 1790075110.197615,
-    "hash": "b698cdd97fe8e3bd16dcd74899ad7cef"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\next-env.d.ts": {
+    "mtime": 1790079057.806134,
+    "hash": "29f60a376e12bf72b67d4994fcc84214"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\next.config.ts": {
-    "mtime": 1790069236.2371974,
-    "hash": "7bb4dd2132a343cf8fcbddc2cdfe138c"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\next.config.ts": {
+    "mtime": 1789655706.6780849,
+    "hash": "9ff6cb1e7f4d1e9fca2f97d9bf5143fd"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\postcss.config.mjs": {
-    "mtime": 1790069236.242213,
-    "hash": "481fac0fdecd70e1821cc30b86030c1a"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\postcss.config.mjs": {
+    "mtime": 1772105633.9015105,
+    "hash": "239f3ebf717465dc636818a1a619398d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\prisma.config.ts": {
-    "mtime": 1790069236.2442186,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma.config.ts": {
+    "mtime": 1776254126.1112635,
     "hash": "21527a544cdcfc3f7b35990ef9b9f2e3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\prisma\\seed.ts": {
-    "mtime": 1790069236.2594461,
-    "hash": "932d7c2dbd17275d3db49dd2ef5636c9"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\seed.ts": {
+    "mtime": 1789655149.8169584,
+    "hash": "ffb78c7cb442e1fc9279764f5dc9940e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\prisma\\migrations\\00000000000000_baseline\\migration.sql": {
-    "mtime": 1790069236.2442186,
-    "hash": "8e37165ab7139c52f8a93a960bd7c459"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\00000000000000_baseline\\migration.sql": {
+    "mtime": 1789660260.906858,
+    "hash": "5ab066306c1cfec5d4e82789a509de49"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\prisma\\migrations\\20260917000000_add_development_tickets\\migration.sql": {
-    "mtime": 1790069236.251695,
-    "hash": "34859e23336cd7e403b95917cc59c041"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260917000000_add_development_tickets\\migration.sql": {
+    "mtime": 1789655012.386541,
+    "hash": "98610e27a0fb677a13d098954357674a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\prisma\\migrations\\20260917010000_add_inbound_email\\migration.sql": {
-    "mtime": 1790069236.2559545,
-    "hash": "6c8c2ba8a18099294404385ceb0e2464"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260917010000_add_inbound_email\\migration.sql": {
+    "mtime": 1789661328.8188465,
+    "hash": "620fb53d3f2007dc0744518ca34cbc33"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\prisma\\migrations\\20260922113000_activity_restructure\\migration.sql": {
-    "mtime": 1790070217.0184302,
-    "hash": "22b8db17a43fa01afd7021d9cbf03ff4"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260922113000_activity_restructure\\migration.sql": {
+    "mtime": 1790075930.4325256,
+    "hash": "f6ce354c191be974a68db6e9c7459eff"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\scripts\\migrate-activities.ts": {
-    "mtime": 1790075424.1345043,
-    "hash": "3cac82373be523fe70fd2d0315d3007a"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\prisma\\migrations\\20260922170000_add_activity_travel_details\\migration.sql": {
+    "mtime": 1790080048.349719,
+    "hash": "7cde5d97ac81edfc2717d9be133b3644"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\scripts\\setup-storage.ts": {
-    "mtime": 1790069236.2727802,
-    "hash": "13c1239f9f31f29e4463ca744a84966b"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\scripts\\migrate-activities.ts": {
+    "mtime": 1790075930.4345326,
+    "hash": "3d8549302c6328991239ec96a536d6a9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\middleware.ts": {
-    "mtime": 1790069236.4696946,
-    "hash": "e08a6a9fe11f2c40a99229612a0001f2"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\scripts\\setup-storage.ts": {
+    "mtime": 1788881828.5196016,
+    "hash": "7f7fff5d027e74f58f806c8199a20739"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\layout.tsx": {
-    "mtime": 1790069236.4001374,
-    "hash": "63e0e84f5b44ede654c53ce84e4865fa"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\middleware.ts": {
+    "mtime": 1789655271.9642625,
+    "hash": "a91112c9c5694573227170c353ea53db"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\page.tsx": {
-    "mtime": 1790069236.4001374,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\layout.tsx": {
+    "mtime": 1790013235.9815786,
+    "hash": "d6c5b380611f87eddf620f2a6b0af59a"
+  },
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\page.tsx": {
+    "mtime": 1776326897.0063405,
     "hash": "5e834c74209eb43c7cdf6f2ff4abd449"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\layout.tsx": {
-    "mtime": 1790069236.29544,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\layout.tsx": {
+    "mtime": 1777890744.4166436,
     "hash": "f8ab08156756bce2494d77614e944714"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\attivita\\page.tsx": {
-    "mtime": 1790072971.923193,
-    "hash": "de2e53b2a159424b109a172656f44665"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\attivita\\page.tsx": {
+    "mtime": 1790080053.317886,
+    "hash": "460056304e074c543c23bd9e2a9cb4f8"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\calendario\\page.tsx": {
-    "mtime": 1790075683.5874157,
-    "hash": "59bc8a6cef7091c740c82f24a7b938e0"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\calendario\\page.tsx": {
+    "mtime": 1790080056.3293693,
+    "hash": "c9cf1936b2a6fc2cdaa01b37886a419f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\clienti\\page.tsx": {
-    "mtime": 1790069236.2810156,
-    "hash": "148ad197589da6170c06bb23c65ace91"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\clienti\\page.tsx": {
+    "mtime": 1778762735.4875762,
+    "hash": "360bf3f597a7e007797b769c63589494"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\clienti\\[id]\\page.tsx": {
-    "mtime": 1790071146.3346138,
-    "hash": "86bcf425156f75554b849d7706f8c708"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\clienti\\[id]\\page.tsx": {
+    "mtime": 1790075930.4387028,
+    "hash": "4aad250983a4146141b14cf60e4ad332"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\commesse\\page.tsx": {
-    "mtime": 1790070691.3680177,
-    "hash": "188c33dabbc653e6646377b03f0f1a8d"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\commesse\\page.tsx": {
+    "mtime": 1790075930.4417038,
+    "hash": "dd4e4db6f88786e5b36a7f6982f0c410"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\commesse\\[id]\\page.tsx": {
-    "mtime": 1790071148.4720523,
-    "hash": "a06d6e66166a5dc00a01e803dba1868a"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\commesse\\[id]\\page.tsx": {
+    "mtime": 1790075930.4397063,
+    "hash": "f266a2549d9007a4f2ee97b4592aec29"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\dashboard\\page.tsx": {
-    "mtime": 1790069236.290393,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\dashboard\\page.tsx": {
+    "mtime": 1776940945.2371657,
     "hash": "04399a67430e4f936dbd5be97fbc59ca"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\impostazioni\\page.tsx": {
-    "mtime": 1790069236.2936933,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\impostazioni\\page.tsx": {
+    "mtime": 1777377574.5961967,
     "hash": "45c5d238fb7f98ff5d72ab736b0898f9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\notifiche\\page.tsx": {
-    "mtime": 1790069236.2970462,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\notifiche\\page.tsx": {
+    "mtime": 1774888283.639971,
     "hash": "9cd8afae37357623f7eaa6ce4758e44b"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\prodotti\\page.tsx": {
-    "mtime": 1790069236.3008919,
-    "hash": "6170775d3437a51bf67d1d848027def5"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\prodotti\\page.tsx": {
+    "mtime": 1778770583.5380082,
+    "hash": "e34ad546989bb1c94f1960df19675cb0"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\prodotti\\[id]\\page.tsx": {
-    "mtime": 1790069236.2983732,
-    "hash": "aa1d2f868e0f8fb369d2c77d485ba332"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\prodotti\\[id]\\page.tsx": {
+    "mtime": 1778770691.5365064,
+    "hash": "333eb56a9643993776271faf90e8f172"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\profilo\\page.tsx": {
-    "mtime": 1790069236.3034234,
-    "hash": "bb13864a83b183f1fc046de5b5f0fc4e"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\profilo\\page.tsx": {
+    "mtime": 1778154482.8298323,
+    "hash": "c34f16bbeb31af7115e00fdf92fb62eb"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\report\\page.tsx": {
-    "mtime": 1790075685.500198,
-    "hash": "eb7d6c7d05d748416ecdd90681d7de22"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\report\\page.tsx": {
+    "mtime": 1790080054.9128604,
+    "hash": "221a0c440d35470b12562d33d6ee5c55"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\report\\delta\\page.tsx": {
-    "mtime": 1790074311.3751254,
-    "hash": "0642ada56f39386ef4d6f7133b2a441b"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\report\\delta\\page.tsx": {
+    "mtime": 1790075930.4427016,
+    "hash": "4b0c2bce732b61e7ab2621bc10bc1d5a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\sviluppo\\layout.tsx": {
-    "mtime": 1790069236.3098433,
-    "hash": "ed4364d52857cdbd581e485ec0d2df06"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\sviluppo\\layout.tsx": {
+    "mtime": 1789655274.4102774,
+    "hash": "290ca19a7d3599907b43c0283744a948"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\sviluppo\\page.tsx": {
-    "mtime": 1790069236.311349,
-    "hash": "c5e165c8036d9fe17f9a6a9b5227296b"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\sviluppo\\page.tsx": {
+    "mtime": 1789811069.2670035,
+    "hash": "a9b3bd8986080fa115d1bd89567255b3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\sviluppo\\[id]\\page.tsx": {
-    "mtime": 1790069236.307838,
-    "hash": "2ae9bcbe95d93c5f2a55b2e87adb0038"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\sviluppo\\[id]\\page.tsx": {
+    "mtime": 1789655461.9225433,
+    "hash": "f8c8745c514eea842f1a89d89593c047"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\tickets\\page.tsx": {
-    "mtime": 1790069236.313355,
-    "hash": "f280e039c48faa9dd12ec4aa43c182b9"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\tickets\\page.tsx": {
+    "mtime": 1789661924.4265556,
+    "hash": "43f51ca1a4ec9e3ac65ba8cb37c3ea60"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\tickets\\[id]\\page.tsx": {
-    "mtime": 1790073469.8817384,
-    "hash": "4e53c3f93f0feb099a72a16f3a18a887"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\tickets\\[id]\\page.tsx": {
+    "mtime": 1790075930.4447072,
+    "hash": "6e651fb98d12528de06129bc94230eb8"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\timesheet\\page.tsx": {
-    "mtime": 1790069236.3189778,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\timesheet\\page.tsx": {
+    "mtime": 1776940875.508369,
     "hash": "94fb400fcf223ddca406c28f3d3323a9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\(app)\\utenti\\page.tsx": {
-    "mtime": 1790069236.321847,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\(app)\\utenti\\page.tsx": {
+    "mtime": 1778153091.480436,
     "hash": "f55e70231da9eb9e0c53dad64b6c5820"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\activities\\route.ts": {
-    "mtime": 1790071720.091832,
-    "hash": "90fdd8fa74c19924d807d84d0ca1e09f"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\activities\\route.ts": {
+    "mtime": 1790075930.4477007,
+    "hash": "5b7dd706c55ff1a3472a145700a67307"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\activities\\[id]\\route.ts": {
-    "mtime": 1790071722.47089,
-    "hash": "ce07ccaba7ee1dfd07fb7a75d4137886"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\activities\\[id]\\route.ts": {
+    "mtime": 1790075930.4466999,
+    "hash": "fd622413419cc31b02dadb0c0b1492b5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\activities\\[id]\\report-requests\\route.ts": {
-    "mtime": 1790071726.5270784,
-    "hash": "b0c9e442c0e61936da742ed41fc93aff"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\activities\\[id]\\report-requests\\route.ts": {
+    "mtime": 1790075930.4457018,
+    "hash": "d6585799bee8c4dbd1b75bef79c73532"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\assignments\\route.ts": {
-    "mtime": 1790069236.3294566,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\assignments\\route.ts": {
+    "mtime": 1774888283.6539774,
     "hash": "c2ebc357389725f4e2b1876a3d1ef19e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\assignments\\[id]\\route.ts": {
-    "mtime": 1790069236.3271685,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\assignments\\[id]\\route.ts": {
+    "mtime": 1774888283.652977,
     "hash": "68300e1a9c579d2d6406955c6f215c96"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\auth\\[...nextauth]\\route.ts": {
-    "mtime": 1790069236.3322,
-    "hash": "acbb1d144d75a0dd6326f279567d5a47"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\auth\\[...nextauth]\\route.ts": {
+    "mtime": 1777897093.726536,
+    "hash": "879766cbe9d4dc8c233d3ca8888cf5cf"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\clients\\route.ts": {
-    "mtime": 1790069236.3383913,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\clients\\route.ts": {
+    "mtime": 1774888283.6569781,
     "hash": "d369707d49f6ff596731160f6fd53161"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\clients\\[id]\\route.ts": {
-    "mtime": 1790069236.3356752,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\clients\\[id]\\route.ts": {
+    "mtime": 1774888283.6569781,
     "hash": "f613938551c3d067be75f7cfaf381db7"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\clients\\[id]\\contacts\\route.ts": {
-    "mtime": 1790070515.1198146,
-    "hash": "dafc7286aa843b5e817bca224ebd8112"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\clients\\[id]\\contacts\\route.ts": {
+    "mtime": 1790075930.4497013,
+    "hash": "cdd52bccc76ae6000b92f60643924790"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\clients\\[id]\\contacts\\[contactId]\\route.ts": {
-    "mtime": 1790070517.5502026,
-    "hash": "c268b6d01590aad45f71ed30070c9487"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\clients\\[id]\\contacts\\[contactId]\\route.ts": {
+    "mtime": 1790075930.4487014,
+    "hash": "50424fe94d13139eabee39f64a44699f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\clients\\[id]\\modules\\route.ts": {
-    "mtime": 1790069236.3336682,
-    "hash": "95c10ef9469d17abb72825b6b4004601"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\clients\\[id]\\modules\\route.ts": {
+    "mtime": 1779058162.7622716,
+    "hash": "c0a10b3bd6b82df0c1fd6b3e4f7b91d4"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\clients\\[id]\\products\\route.ts": {
-    "mtime": 1790069236.3356752,
-    "hash": "690c3effbe87b88d38f0f39961c5badc"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\clients\\[id]\\products\\route.ts": {
+    "mtime": 1777976412.1967406,
+    "hash": "1f4a79d0688f7382251575e72e8a8dbc"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\commesse\\route.ts": {
-    "mtime": 1790070591.053657,
-    "hash": "6eaca44b22b9f6e253566400ac2298bc"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\commesse\\route.ts": {
+    "mtime": 1790075930.4517019,
+    "hash": "c7ca4f832f3d9ceb82f2319f99c5e18f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\commesse\\[id]\\route.ts": {
-    "mtime": 1790071150.6324587,
-    "hash": "4c1d53442b57304aba45238837b3eeca"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\commesse\\[id]\\route.ts": {
+    "mtime": 1790075930.450704,
+    "hash": "90d32f373ea3a96b78bc9d4f7eac8513"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\commesse\\[id]\\assignments\\route.ts": {
-    "mtime": 1790069236.3383913,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\commesse\\[id]\\assignments\\route.ts": {
+    "mtime": 1774888283.659979,
     "hash": "ece73ce576372f0794cfa9b25acd1613"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\commesse\\[id]\\tickets\\route.ts": {
-    "mtime": 1790069236.3432062,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\commesse\\[id]\\tickets\\route.ts": {
+    "mtime": 1774888283.6609786,
     "hash": "88f3faf7e1825c31acc6207dc3671931"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\commesse\\[id]\\timesheet\\route.ts": {
-    "mtime": 1790069236.3432062,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\commesse\\[id]\\timesheet\\route.ts": {
+    "mtime": 1774888283.66198,
     "hash": "00df3c5fcaaaa55e3f9f10cb26d7637a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\dashboard\\route.ts": {
-    "mtime": 1790069236.3458679,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\dashboard\\route.ts": {
+    "mtime": 1777392041.2572544,
     "hash": "310536b7cbbf504ed8f0712745fc6ddd"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\development\\categories\\route.ts": {
-    "mtime": 1790069236.3520722,
-    "hash": "59546e2ba8f1781ed0e09d5063ba1675"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\development\\categories\\route.ts": {
+    "mtime": 1789655065.1136558,
+    "hash": "a63199800b0ea0a61eb21b330158fde8"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\development\\categories\\[id]\\route.ts": {
-    "mtime": 1790069236.3498044,
-    "hash": "729fbed57de8a88e20cfd477c2115f60"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\development\\categories\\[id]\\route.ts": {
+    "mtime": 1789655067.6781693,
+    "hash": "46a4fb9e933e0bc441f8802cd01dba48"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\inbound\\resend\\route.ts": {
-    "mtime": 1790069236.354322,
-    "hash": "e0ec15ec6779da31ff882d300f6f88b6"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\inbound\\resend\\route.ts": {
+    "mtime": 1788881597.306204,
+    "hash": "2e752d3152459cce8216a258b01677f0"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\leave-requests\\route.ts": {
-    "mtime": 1790069236.354322,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\leave-requests\\route.ts": {
+    "mtime": 1774888283.6644998,
     "hash": "bf7bbb43fa5ac63bc9225996aede8d47"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\leave-requests\\[id]\\route.ts": {
-    "mtime": 1790069236.354322,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\leave-requests\\[id]\\route.ts": {
+    "mtime": 1774888283.663488,
     "hash": "435a1457f6bd677f3bcd2fe05039614f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notification-preferences\\route.ts": {
-    "mtime": 1790069236.358087,
-    "hash": "3deea9cc30412f8472e09c018d42e11c"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notification-preferences\\route.ts": {
+    "mtime": 1777376795.3957357,
+    "hash": "81cdd1129952d868e5a05555c16993bb"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notifications\\route.ts": {
-    "mtime": 1790069236.365742,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notifications\\route.ts": {
+    "mtime": 1776349196.5205417,
     "hash": "7e316fe4c339f204e3244e81fb89b2d3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notifications\\delete-read\\route.ts": {
-    "mtime": 1790069236.3591986,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notifications\\delete-read\\route.ts": {
+    "mtime": 1776349385.3965652,
     "hash": "17cae1a7e7dc824980540b66d36a07f3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notifications\\mark-all-read\\route.ts": {
-    "mtime": 1790069236.3591986,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notifications\\mark-all-read\\route.ts": {
+    "mtime": 1776349334.9819238,
     "hash": "3b9c0846a3615d262d84e28ce0992be3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notifications\\read-all\\route.ts": {
-    "mtime": 1790069236.3591986,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notifications\\read-all\\route.ts": {
+    "mtime": 1774888283.6660109,
     "hash": "074ec086145719d0ee4cb449377306e8"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notifications\\[id]\\route.ts": {
-    "mtime": 1790069236.3591986,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notifications\\[id]\\route.ts": {
+    "mtime": 1776349506.2152133,
     "hash": "d500b5bf7b6c5d90802c8af0193ba400"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\notifications\\[id]\\read\\route.ts": {
-    "mtime": 1790069236.3591986,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\notifications\\[id]\\read\\route.ts": {
+    "mtime": 1776349455.0444999,
     "hash": "14aab431fd6cfd9af3b5fc34432101b9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\products\\route.ts": {
-    "mtime": 1790069236.3707116,
-    "hash": "d93b5cbfae43b0dead7ff613ea298724"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\products\\route.ts": {
+    "mtime": 1777976366.339439,
+    "hash": "2a2c57c034d8d70967be3aadcc8e7562"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\products\\[id]\\route.ts": {
-    "mtime": 1790069236.3696408,
-    "hash": "6a318ad29440ecb0e6321284c8fafe0f"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\products\\[id]\\route.ts": {
+    "mtime": 1777909266.9438014,
+    "hash": "9bca300157e70202cdb30ff62308a500"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\products\\[id]\\modules\\route.ts": {
-    "mtime": 1790069236.365742,
-    "hash": "37c17990d8690ada398c71f94242f2da"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\products\\[id]\\modules\\route.ts": {
+    "mtime": 1778770221.3691266,
+    "hash": "a068d11b9ac65c8968eac4169346af99"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\products\\[id]\\modules\\[moduleId]\\route.ts": {
-    "mtime": 1790069236.365742,
-    "hash": "5f670d90c5c94eab66a35258faf50af2"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\products\\[id]\\modules\\[moduleId]\\route.ts": {
+    "mtime": 1778770234.9841976,
+    "hash": "f36ea2de3adb0bce498d6ca8f775459d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\profiles\\route.ts": {
-    "mtime": 1790069236.3740726,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\profiles\\route.ts": {
+    "mtime": 1774888283.669024,
     "hash": "90d3ba31b08e12d9411f2d5f8232427d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\profiles\\[id]\\route.ts": {
-    "mtime": 1790069236.3722556,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\profiles\\[id]\\route.ts": {
+    "mtime": 1778767585.538543,
     "hash": "1d1791bd61a89d669fcedf99b95607bd"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\profiles\\[id]\\email\\route.ts": {
-    "mtime": 1790069236.3722556,
-    "hash": "7662509c9a69b60304c65f0e3e6b2bcc"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\profiles\\[id]\\email\\route.ts": {
+    "mtime": 1778153814.5804636,
+    "hash": "f6ee47974dea150d84936e1d919f4989"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\settings\\route.ts": {
-    "mtime": 1790069236.3751495,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\settings\\route.ts": {
+    "mtime": 1774888283.6715484,
     "hash": "cdea3203782da05915305fd95f8d6fa2"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\settings\\[id]\\route.ts": {
-    "mtime": 1790069236.3751495,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\settings\\[id]\\route.ts": {
+    "mtime": 1774888283.6705348,
     "hash": "6b85bea24553346b3a72b3f5f1ed41bf"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\teams\\route.ts": {
-    "mtime": 1790069236.377556,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\teams\\route.ts": {
+    "mtime": 1774888283.6735463,
     "hash": "539317b864a59aaab83ae8ae56dcca48"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\teams\\[id]\\route.ts": {
-    "mtime": 1790069236.3751495,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\teams\\[id]\\route.ts": {
+    "mtime": 1774888283.6725464,
     "hash": "5bdaee7406683203ca49c4bf8e598847"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\route.ts": {
-    "mtime": 1790069236.387229,
-    "hash": "3f85bdefbbcaf224c46e6470edcbf496"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\route.ts": {
+    "mtime": 1789655190.9891706,
+    "hash": "7a9ee6eec313797233cdbbb4cb05c1dd"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\route.ts": {
-    "mtime": 1790069236.377556,
-    "hash": "c914dd29050f7926e76bce62e0148d83"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\route.ts": {
+    "mtime": 1789655192.4646056,
+    "hash": "cec3efaa6c4efeb88b7ae5fbc46fa0d1"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\attachments\\route.ts": {
-    "mtime": 1790069236.377556,
-    "hash": "7593fd14b7f8e9a81b8925c9a0bfbd44"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\attachments\\route.ts": {
+    "mtime": 1789655235.257586,
+    "hash": "dc8a95092319babb6b3918afed5f52a7"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\attachments\\[attachmentId]\\route.ts": {
-    "mtime": 1790069236.377556,
-    "hash": "d8c5e2c76cd8094172ffb8b9b98d24df"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\attachments\\[attachmentId]\\route.ts": {
+    "mtime": 1789655236.7285562,
+    "hash": "b2827eeead362300232a15158c44d70c"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\comments\\route.ts": {
-    "mtime": 1790069236.377556,
-    "hash": "774c0ef6cf394881fd4598327150a613"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\comments\\route.ts": {
+    "mtime": 1789655195.490069,
+    "hash": "3de8466c9eb9102458e52e47089b530f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\status\\route.ts": {
-    "mtime": 1790069236.377556,
-    "hash": "d271d88262ee5cb2abd247193075f750"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\status\\route.ts": {
+    "mtime": 1789655193.9866562,
+    "hash": "9e1d090bb56659f62efeacf742edca40"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\time-entries\\route.ts": {
-    "mtime": 1790073352.667522,
-    "hash": "3f85a4e05a5c440e9dd68a642144120d"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\time-entries\\route.ts": {
+    "mtime": 1790075930.453702,
+    "hash": "6b55ad6b0a695979e2007a1824a6e352"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\tickets\\[id]\\time-entries\\[entryId]\\route.ts": {
-    "mtime": 1790073354.5571613,
-    "hash": "d39a0a51de7fdd18823c456275d8b3e6"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\tickets\\[id]\\time-entries\\[entryId]\\route.ts": {
+    "mtime": 1790075930.4527025,
+    "hash": "759a2a36bd9e6fc7d9326e497df1db10"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\time-entries\\route.ts": {
-    "mtime": 1790073356.4370737,
-    "hash": "d1518ab3540e22db79789b9fda2266ec"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\time-entries\\route.ts": {
+    "mtime": 1790075930.4547021,
+    "hash": "bc16bf03211b475b670f8fef025bddff"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\timesheet\\route.ts": {
-    "mtime": 1790069236.3897388,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\timesheet\\route.ts": {
+    "mtime": 1774888283.6836696,
     "hash": "0de5aa9e1fc39fddec2ea46efe8a8cf0"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\timesheet\\[id]\\route.ts": {
-    "mtime": 1790069236.3897388,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\timesheet\\[id]\\route.ts": {
+    "mtime": 1774888283.682656,
     "hash": "4834fa06d9a8ba5891fcee0b6dea818c"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\users\\route.ts": {
-    "mtime": 1790069236.3929849,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\users\\route.ts": {
+    "mtime": 1776248456.831991,
     "hash": "ff855f19d7e33244ec9c569f41808a70"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\api\\users\\reset-password\\route.ts": {
-    "mtime": 1790069236.3929849,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\api\\users\\reset-password\\route.ts": {
+    "mtime": 1776266921.1610603,
     "hash": "a7de7c97ccf26ef746d3c5bdfabd3b25"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\auth\\callback\\route.ts": {
-    "mtime": 1790069236.395703,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\auth\\callback\\route.ts": {
+    "mtime": 1774888283.6866677,
     "hash": "7040dc28692a62bfd7aefb84f4dbcef5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\login\\page.tsx": {
-    "mtime": 1790069236.4001374,
-    "hash": "901a43fca2a6ebb7be75386298b27d75"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\login\\page.tsx": {
+    "mtime": 1777897284.887727,
+    "hash": "daaad82069f8ccd36544a65a5e32d1e0"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\AuthProvider.tsx": {
-    "mtime": 1790069236.4001374,
-    "hash": "3be1d60110455f7a18a2e54939349701"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\AuthProvider.tsx": {
+    "mtime": 1777898595.833706,
+    "hash": "3c4af2e14e729d8b60c23829e2e0a5eb"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ConsoleFilter.tsx": {
-    "mtime": 1790069236.405757,
-    "hash": "4fd6fb2195bff0654207c394ae07aa7e"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ConsoleFilter.tsx": {
+    "mtime": 1776246245.4259715,
+    "hash": "5f5a1b030ba86385797b06e5177dfc2c"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\activities\\activity-form-dialog.tsx": {
-    "mtime": 1790072583.383609,
-    "hash": "da86c1697f84faf62a4711a51f345801"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\activities\\activity-form-dialog.tsx": {
+    "mtime": 1790080051.6969037,
+    "hash": "cfdfe47f00e75f2900b958241b03e8cf"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\activities\\activity-form-model.ts": {
-    "mtime": 1790072372.2917058,
-    "hash": "9c6b32fc1a3708dd63dcc00b6c84d2cc"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\activities\\activity-form-model.ts": {
+    "mtime": 1790079894.1526701,
+    "hash": "576b61e47073b531ddefcf95191b8d21"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\activities\\report-request-dialog.tsx": {
-    "mtime": 1790072410.8689854,
-    "hash": "25a03e95feb6cb949205693e3b07c625"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\activities\\report-request-dialog.tsx": {
+    "mtime": 1790075930.4567027,
+    "hash": "cd27e002416969ec8c3c48bb5250ddc4"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\layout\\sidebar.tsx": {
-    "mtime": 1790069236.4069142,
-    "hash": "612ffc93b1d3fd4bd311a3c1681899c4"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\layout\\sidebar.tsx": {
+    "mtime": 1790015804.438457,
+    "hash": "c0f77687a077f52d1cca691649e6b926"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\layout\\topbar.tsx": {
-    "mtime": 1790069236.4069142,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\layout\\topbar.tsx": {
+    "mtime": 1774888283.6916676,
     "hash": "ce3f8b6ee2abd13452206c359b490a00"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\tickets\\markdown-editor.tsx": {
-    "mtime": 1790069236.4099925,
-    "hash": "1514d72233d78b9ab8350ce23505e90a"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\tickets\\markdown-editor.tsx": {
+    "mtime": 1789750699.7380273,
+    "hash": "ec22e22d11ca31abdef66135e615e53d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\avatar.tsx": {
-    "mtime": 1790069236.4099925,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\avatar.tsx": {
+    "mtime": 1774888283.6936662,
     "hash": "6b4962b0df49a162b1438cacdbc3fe5b"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\badge.tsx": {
-    "mtime": 1790069236.4099925,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\badge.tsx": {
+    "mtime": 1774888283.694666,
     "hash": "614f4fdf8589fa6f746895884e72d1ba"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\button.tsx": {
-    "mtime": 1790069236.4099925,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\button.tsx": {
+    "mtime": 1774888283.6956663,
     "hash": "1dfb72a87d0cd1ac9618c227563b205e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\calendar.tsx": {
-    "mtime": 1790069236.4137642,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\calendar.tsx": {
+    "mtime": 1774888283.6956663,
     "hash": "1e2af5e139d38b1868487b5a188a6502"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\card.tsx": {
-    "mtime": 1790069236.4137642,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\card.tsx": {
+    "mtime": 1774888283.6971745,
     "hash": "47a29c39097f9e68761c5ef152ace1e6"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\chart.tsx": {
-    "mtime": 1790069236.4137642,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\chart.tsx": {
+    "mtime": 1774888283.6991847,
     "hash": "395979db9b962acc8c7678a482bcef89"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\checkbox.tsx": {
-    "mtime": 1790069236.4180534,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\checkbox.tsx": {
+    "mtime": 1774888283.7001975,
     "hash": "981508fc6d89bc73a4c15547a90f4623"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\command.tsx": {
-    "mtime": 1790069236.4180534,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\command.tsx": {
+    "mtime": 1774888283.70119,
     "hash": "c1db40a6f8892dba4122046b4b448484"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\dialog.tsx": {
-    "mtime": 1790069236.4180534,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\dialog.tsx": {
+    "mtime": 1774888283.703184,
     "hash": "f26c197826ec815d798b39d1d4a83ca1"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\dropdown-menu.tsx": {
-    "mtime": 1790069236.4180534,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\dropdown-menu.tsx": {
+    "mtime": 1774888283.703184,
     "hash": "fcfa312f7989a710ed65664575856295"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\input.tsx": {
-    "mtime": 1790069236.4217956,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\input.tsx": {
+    "mtime": 1774888283.7041883,
     "hash": "229513f0e77fbd6da03231cdb66cc50d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\label.tsx": {
-    "mtime": 1790069236.4228592,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\label.tsx": {
+    "mtime": 1774888283.7051876,
     "hash": "83a4dee523e5fa680b528a13f6cea20f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\popover.tsx": {
-    "mtime": 1790069236.4228592,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\popover.tsx": {
+    "mtime": 1774888283.7061872,
     "hash": "e6604baa128dfc28e9ee7c9285dfda19"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\progress.tsx": {
-    "mtime": 1790069236.424866,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\progress.tsx": {
+    "mtime": 1774888283.7061872,
     "hash": "4c227ee2001da5bf0d86544436e6ef66"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\scroll-area.tsx": {
-    "mtime": 1790069236.4268513,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\scroll-area.tsx": {
+    "mtime": 1774888283.7071898,
     "hash": "45d83b774a26d30533b3c3667e7b02ab"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\select.tsx": {
-    "mtime": 1790069236.4279804,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\select.tsx": {
+    "mtime": 1774888283.7071898,
     "hash": "16b0201952f15e7698d364520c668098"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\separator.tsx": {
-    "mtime": 1790069236.4279804,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\separator.tsx": {
+    "mtime": 1774888283.7081864,
     "hash": "d4241f285fbf32712f5c65b9ca558390"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\sheet.tsx": {
-    "mtime": 1790069236.4279804,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\sheet.tsx": {
+    "mtime": 1774888283.7091844,
     "hash": "c700c11146629c1876472f23450dcce5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\sidebar.tsx": {
-    "mtime": 1790069236.4299903,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\sidebar.tsx": {
+    "mtime": 1774888283.7101834,
     "hash": "9578d54931a0412703a7b04c4b0789eb"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\skeleton.tsx": {
-    "mtime": 1790069236.4299903,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\skeleton.tsx": {
+    "mtime": 1774888283.711186,
     "hash": "cbb09a6a9e8a6f87d3bbe20567e22c6e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\table.tsx": {
-    "mtime": 1790069236.4299903,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\table.tsx": {
+    "mtime": 1774888283.7121844,
     "hash": "1b339aeaa78100603808436dd1ae9fe2"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\tabs.tsx": {
-    "mtime": 1790069236.4323053,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\tabs.tsx": {
+    "mtime": 1774888283.7131867,
     "hash": "f47ef4bbb632a6afd85099752a1e64d7"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\textarea.tsx": {
-    "mtime": 1790069236.4323053,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\textarea.tsx": {
+    "mtime": 1774888283.715197,
     "hash": "16e5d792f0aed75752e902fa141a1f18"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\components\\ui\\tooltip.tsx": {
-    "mtime": 1790069236.4323053,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\components\\ui\\tooltip.tsx": {
+    "mtime": 1774888283.715197,
     "hash": "29bb7ab4bb2ad465455493ebcc27fae9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\hooks\\use-auth.ts": {
-    "mtime": 1790069236.4359932,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\hooks\\use-auth.ts": {
+    "mtime": 1776248393.3279467,
     "hash": "7f86aa66fb496106d96eb31231e8ec54"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\hooks\\use-mobile.ts": {
-    "mtime": 1790069236.4359932,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\hooks\\use-mobile.ts": {
+    "mtime": 1774888283.7181945,
     "hash": "654e2ca2e9fddc27eb7e3954900dc48e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\hooks\\use-notifications.ts": {
-    "mtime": 1790069236.4370427,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\hooks\\use-notifications.ts": {
+    "mtime": 1776349165.6843033,
     "hash": "da4c6d24bf0a729eb1ff256a5c34a37b"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\hooks\\use-realtime.ts": {
-    "mtime": 1790069236.4386673,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\hooks\\use-realtime.ts": {
+    "mtime": 1779061439.9198987,
     "hash": "c608462b54c67fcac7726f307c600145"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\hooks\\use-supabase-query.ts": {
-    "mtime": 1790069236.4401531,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\hooks\\use-supabase-query.ts": {
+    "mtime": 1774888283.7201996,
     "hash": "f211899626311fd9696b9e86496a1378"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activity-entries.ts": {
-    "mtime": 1790072781.9927647,
-    "hash": "13ac24bd62c2cf6c9a001f398ce90a6c"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\activity-entries.ts": {
+    "mtime": 1790075930.4607036,
+    "hash": "7ae45672f6884cea9696385fa4a6d27a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\api.ts": {
-    "mtime": 1790074396.8917966,
-    "hash": "47b85bfde4206387cca122c5657c0fa4"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\api.ts": {
+    "mtime": 1790075930.461702,
+    "hash": "6343821218a64c6deba9b40a8acec94a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\auth.ts": {
-    "mtime": 1790069236.4422388,
-    "hash": "5569110ee863a0d76f3dab0d1c5c1908"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\auth.ts": {
+    "mtime": 1777897707.5400312,
+    "hash": "89c6633009ca4b9428004cc10814089a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\authz.ts": {
-    "mtime": 1790069236.4441192,
-    "hash": "8e24d68dbb4de92e7a1e053d9428269a"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\authz.ts": {
+    "mtime": 1789655059.6586096,
+    "hash": "b3b08ca4d5d28d314d5fe017978ecead"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\calendar-events.ts": {
-    "mtime": 1790075679.6801908,
-    "hash": "295653c55596aa15dff797e2b5408ea2"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\calendar-events.ts": {
+    "mtime": 1790075930.461702,
+    "hash": "22542ffb5a25abe3da2d2286c7aa9446"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\context.tsx": {
-    "mtime": 1790069236.4441192,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\context.tsx": {
+    "mtime": 1778766673.0425944,
     "hash": "2d895dbfaa102f604baac5eeb200fd91"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\email.ts": {
-    "mtime": 1790069236.463502,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\email.ts": {
+    "mtime": 1788881625.2305496,
     "hash": "192c38caa53abf5cc6048c139befaac4"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\mock-data.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\mock-data.ts": {
+    "mtime": 1774888283.738567,
     "hash": "7a88fba9fa36fd4203a54b07ec1edd04"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\prisma.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\prisma.ts": {
+    "mtime": 1777421855.3625958,
     "hash": "02efa88f9eebb25598366de131498101"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\storage.ts": {
-    "mtime": 1790069236.4696946,
-    "hash": "9d6845c90cb1183fec69fa7e784a7a14"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\storage.ts": {
+    "mtime": 1788881323.5386477,
+    "hash": "b8c84bfcd3746a544ddff2edaddbc00c"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\types.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\types.ts": {
+    "mtime": 1774888283.7485769,
     "hash": "76ec14b9d5b03f907d844f34df27aced"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\utils.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\utils.ts": {
+    "mtime": 1774888283.7495763,
     "hash": "1d8011eb18769078bf77502b220daa5e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\domain.ts": {
-    "mtime": 1790069837.4723914,
-    "hash": "d7443a10f12c56117a963bce69c78325"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\activities\\domain.ts": {
+    "mtime": 1790079892.7419672,
+    "hash": "4c0e2bbbc37628c81e5acfbfc64e287d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\migration.ts": {
-    "mtime": 1790075422.3725014,
-    "hash": "91455bf145451d90e9fcda98b2b25bdb"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\activities\\migration.ts": {
+    "mtime": 1790075930.458702,
+    "hash": "a2920cfd36d73811e8bf883c1e131097"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\query.ts": {
-    "mtime": 1790071875.968693,
-    "hash": "f8f02fa78895297aeaf4658f69b2dbd7"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\activities\\query.ts": {
+    "mtime": 1790075930.4597042,
+    "hash": "0757d41d9f18c14744078737637d8d1f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\activities\\report.ts": {
-    "mtime": 1790075675.9799807,
-    "hash": "e72dc30186d9a6e8e24d09a7df6393a9"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\activities\\report.ts": {
+    "mtime": 1790075930.4597042,
+    "hash": "628af210e5e5e0e0af082595385bf4f9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\commesse\\domain.ts": {
-    "mtime": 1790070387.3988032,
-    "hash": "9a75f0c0ff2d7717cfe65702cde99641"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\commesse\\domain.ts": {
+    "mtime": 1790075930.4627087,
+    "hash": "2d6e4761871ae67852c7b99df77d4f57"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\activities.ts": {
-    "mtime": 1790074464.0122185,
-    "hash": "fc24165fdc207a6ab4d2befaacae3efd"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\activities.ts": {
+    "mtime": 1790080049.9977453,
+    "hash": "6e6d2f7d85f4aac630c591850c61f997"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\auth.ts": {
-    "mtime": 1790069236.4462874,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\auth.ts": {
+    "mtime": 1778766186.6246839,
     "hash": "e7e1cdbd8d4e75df903fec6ef4697af5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\client-contacts.ts": {
-    "mtime": 1790070512.617893,
-    "hash": "d6bc6da39991e746926521ab21347ee9"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\client-contacts.ts": {
+    "mtime": 1790075930.4637096,
+    "hash": "9129f4a246b6039eb5c51041fac6e45a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\client-modules.ts": {
-    "mtime": 1790069236.448509,
-    "hash": "88a11a555f55413ebdf9cb0836d87071"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\client-modules.ts": {
+    "mtime": 1779058081.1128674,
+    "hash": "4a3edd913231d2cb15963a5b4d9ddde8"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\client-products.ts": {
-    "mtime": 1790069236.448509,
-    "hash": "cbc085281498f2345a9b53a0a1848bc5"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\client-products.ts": {
+    "mtime": 1777976317.3258498,
+    "hash": "0c6a13d411b80222dece3df175d06c42"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\clients.ts": {
-    "mtime": 1790069236.448509,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\clients.ts": {
+    "mtime": 1774888283.726195,
     "hash": "f0434fa554a70b24286aa73cf1d8ad12"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\commesse.ts": {
-    "mtime": 1790074436.5983908,
-    "hash": "43a9e45235d6d362b201c75ad73a04b7"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\commesse.ts": {
+    "mtime": 1790075930.4647062,
+    "hash": "edcd346db7efc42900c16380b30e70b0"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\development-categories.ts": {
-    "mtime": 1790069236.4505177,
-    "hash": "5a8752575bd2e9ee4dbc8c5e66ea3bc0"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\development-categories.ts": {
+    "mtime": 1789655061.127718,
+    "hash": "89a2d645fa5a058caea2c8c22a0528ea"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\index.ts": {
-    "mtime": 1790071783.302205,
-    "hash": "8f4e903b0c5fabbfba8c2e8dfed0ad9b"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\index.ts": {
+    "mtime": 1790075930.4647062,
+    "hash": "12c5c61f2ee8d62fb7fdaa93994cb661"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\leave-requests.ts": {
-    "mtime": 1790069236.453688,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\leave-requests.ts": {
+    "mtime": 1774888283.7295828,
     "hash": "35426c61a040f4c8dfdff46d3855a6d6"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\notification-preferences.ts": {
-    "mtime": 1790069236.455275,
-    "hash": "fa6339159bafb86b708a41f2bcbb2e43"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\notification-preferences.ts": {
+    "mtime": 1777375770.308004,
+    "hash": "ecc1efbe34b1cd3db808da55cd345963"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\notifications.ts": {
-    "mtime": 1790069236.456641,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\notifications.ts": {
+    "mtime": 1788881625.2316246,
     "hash": "b6505eaec90d08c8cc38657f828621cc"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\product-modules.ts": {
-    "mtime": 1790069236.456641,
-    "hash": "7f255eba43502483fb913f217e39daea"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\product-modules.ts": {
+    "mtime": 1779058110.5454879,
+    "hash": "f1f06a0f7bf2cb944e1ca5fd9ea5ebb9"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\products.ts": {
-    "mtime": 1790069236.4577308,
-    "hash": "911c88a0f5afe5e7c6fc8054e4cf1813"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\products.ts": {
+    "mtime": 1777976302.2688882,
+    "hash": "86049f3e4e5e32f44c921866a0060acf"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\profiles.ts": {
-    "mtime": 1790069236.4577308,
-    "hash": "45de8e7118ed711ea4fe130183f02809"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\profiles.ts": {
+    "mtime": 1778766237.7615452,
+    "hash": "36f69fc899d9866f3fe2cbb4ed58d717"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\settings.ts": {
-    "mtime": 1790069236.4591005,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\settings.ts": {
+    "mtime": 1774888283.7345703,
     "hash": "3ee94b28857df60043d6a4c2e4b8454a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\ticket-attachments.ts": {
-    "mtime": 1790069236.4591005,
-    "hash": "a17115f9547b755297362d496452e2cf"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\ticket-attachments.ts": {
+    "mtime": 1789655233.7736478,
+    "hash": "55d545fa723efbddd68f6f2369e7e7c2"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\tickets.ts": {
-    "mtime": 1790069236.462349,
-    "hash": "4e5efdfc620dbd0e212c961fcd91ce63"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\tickets.ts": {
+    "mtime": 1789810572.892722,
+    "hash": "6c09ee775f0c65be025c201db238c0f5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\dal\\timesheet.ts": {
-    "mtime": 1790069236.462349,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\dal\\timesheet.ts": {
+    "mtime": 1774888283.7375686,
     "hash": "561d86792a3b6fd6bd85645a828f4743"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\inbound\\bot.ts": {
-    "mtime": 1790069236.46462,
-    "hash": "0dbea1b802bf68c61cd9d0c2c650304d"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\bot.ts": {
+    "mtime": 1788881491.7800813,
+    "hash": "12227dad3505d1307647ef2a512da93c"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\inbound\\process.ts": {
-    "mtime": 1790069236.4657388,
-    "hash": "a633edbd613930192d34520b3896266b"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\process.ts": {
+    "mtime": 1789655570.0838683,
+    "hash": "031c5608cd37b757255b222db1aab32d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\inbound\\resend.ts": {
-    "mtime": 1790069236.4657388,
-    "hash": "6993bad4ef93c639ec5a38f159d456f6"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\resend.ts": {
+    "mtime": 1788881458.3782969,
+    "hash": "26af1b47987bed6d0b4ba7826fcfad6f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\inbound\\svix.ts": {
-    "mtime": 1790069236.468632,
-    "hash": "da007e2d1e04afc078947ca1d12de6db"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\svix.ts": {
+    "mtime": 1788881423.7684605,
+    "hash": "64031e2575d0bd1e8e6e08da03e8fb3b"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\inbound\\text.ts": {
-    "mtime": 1790069236.468632,
-    "hash": "34c0bb549cd9fbf795380a7017a68cbe"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\text.ts": {
+    "mtime": 1789655568.6386251,
+    "hash": "5dbc0cb2fd8268ebc80f8c646e88c001"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\inbound\\types.ts": {
-    "mtime": 1790069236.4696946,
-    "hash": "f5b27aec0db70b4ed88bb183184998d9"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\inbound\\types.ts": {
+    "mtime": 1788881410.5037024,
+    "hash": "1f81b07e89a8e5d27a6c1c629190996a"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\supabase\\client.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\supabase\\client.ts": {
+    "mtime": 1776348187.9788399,
     "hash": "d790c2678b72d6a8caa803211d922118"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\supabase\\database.types.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\supabase\\database.types.ts": {
+    "mtime": 1776348257.8184686,
     "hash": "c47ed1d574c0f37347550d6e8ff63bc7"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\lib\\supabase\\server.ts": {
-    "mtime": 1790069236.4696946,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\lib\\supabase\\server.ts": {
+    "mtime": 1776348381.0555763,
     "hash": "9f39a8be0ce153820ea999842595b266"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\types\\next-auth.d.ts": {
-    "mtime": 1790069236.4696946,
-    "hash": "a41df04e5f47b1879a7c017f70b3b7ca"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\types\\next-auth.d.ts": {
+    "mtime": 1777898118.359979,
+    "hash": "dbfbc4474fd71fe8fc3eba11fb6b1d4f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\supabase\\schema.sql": {
-    "mtime": 1790069236.4857807,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\supabase\\schema.sql": {
+    "mtime": 1774888283.7620957,
     "hash": "40c4f20875aa9b8bb3a7f29538c702d3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\supabase\\migrations\\001_add_clients_table.sql": {
-    "mtime": 1790069236.481471,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\supabase\\migrations\\001_add_clients_table.sql": {
+    "mtime": 1774888283.7585747,
     "hash": "0a1ea24e6fe22225768412f55e81c908"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\supabase\\migrations\\002_update_ticket_rls.sql": {
-    "mtime": 1790069236.481471,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\supabase\\migrations\\002_update_ticket_rls.sql": {
+    "mtime": 1774888283.7600849,
     "hash": "f1be3f623ac6b5c19bcbf77617bbf56b"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\supabase\\migrations\\003_enable_realtime_notifications.sql": {
-    "mtime": 1790069236.481471,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\supabase\\migrations\\003_enable_realtime_notifications.sql": {
+    "mtime": 1774888283.761092,
     "hash": "5ffc89c40e05150e4456a5b9659620ea"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\supabase\\migrations\\004_inbound_email.sql": {
-    "mtime": 1790069236.4846165,
-    "hash": "2584859775ea1d3697304cc85bd676f3"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\supabase\\migrations\\004_inbound_email.sql": {
+    "mtime": 1788882098.5495794,
+    "hash": "843f1c421ad33f98e425c4055fd7f5c1"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-domain.test.ts": {
-    "mtime": 1790069652.7947865,
-    "hash": "ab511c61103c38e55a2f5158a833aac3"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-domain.test.ts": {
+    "mtime": 1790079848.3740025,
+    "hash": "b1a38ebb17e47b3597e051191994d9d5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-entries.test.ts": {
-    "mtime": 1790072742.1467192,
-    "hash": "c09b445244f1ac6b5cf1ab4485df389d"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-entries.test.ts": {
+    "mtime": 1790080057.724539,
+    "hash": "9641c0cbe97c4c16e7d275b591ae2a30"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-form-model.test.ts": {
-    "mtime": 1790072298.2557678,
-    "hash": "76ad6ef559926dacf60eba936ce90944"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-form-model.test.ts": {
+    "mtime": 1790079849.8510225,
+    "hash": "dd3f4896e7968f89a3f3c3e76d3583db"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-migration-runner.test.ts": {
-    "mtime": 1790075329.1762042,
-    "hash": "4d49b56664935eedbeb7a2c1cbf3f8b6"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-migration-runner.test.ts": {
+    "mtime": 1790075930.4677022,
+    "hash": "409b52e8d82931d6fc59dff4f3d9390c"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-migration.test.ts": {
-    "mtime": 1790075377.7500157,
-    "hash": "b8c2c7121eb12d6b4bdc39ae0c1388c0"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-migration.test.ts": {
+    "mtime": 1790075930.4677022,
+    "hash": "2562bd636f7dfb2c8186ab63938098ce"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-query.test.ts": {
-    "mtime": 1790071394.3049757,
-    "hash": "03a21ca7971a46ccf6a249a01d1518ad"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-query.test.ts": {
+    "mtime": 1790075930.468703,
+    "hash": "9a80f1b94251a75c6993f1251832e517"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-report.test.ts": {
-    "mtime": 1790075677.6541874,
-    "hash": "7d98d54fc3cfbe994df65cedaa540b8d"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-report.test.ts": {
+    "mtime": 1790075930.468703,
+    "hash": "9cba6073b8969f0b4413ddee91337eb5"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\activity-schema.test.ts": {
-    "mtime": 1790069997.5169227,
-    "hash": "c755d779e8497263501343bcdc48daa3"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\activity-schema.test.ts": {
+    "mtime": 1790075930.4697013,
+    "hash": "cdefb3ed6fd69509daf8c4cbcbc19905"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\calendar-events.test.ts": {
-    "mtime": 1790075681.6286945,
-    "hash": "9605659e8605bd77bc7c34b2e7f0b567"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\calendar-events.test.ts": {
+    "mtime": 1790075930.4697013,
+    "hash": "b097802d840ddacbc675584fd9354af6"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\tests\\commessa-domain.test.ts": {
-    "mtime": 1790070349.0748975,
-    "hash": "800efe3e8da5a1261a9a5bd68472bd69"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\tests\\commessa-domain.test.ts": {
+    "mtime": 1790075930.4707024,
+    "hash": "d8012cf4b62100d16bb44c53f75dd53f"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\AGENTS.md": {
-    "mtime": 1790069235.7525544,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\AGENTS.md": {
+    "mtime": 1788881885.8755102,
     "hash": "0467061d40c82039a214ca7188570c8e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\DESIGN.md": {
-    "mtime": 1790069235.7566392,
-    "hash": "71b70b6af504c070d46428608a0280bd"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\DESIGN.md": {
+    "mtime": 1779408350.3625488,
+    "hash": "be0946a6194fed21048acc0b3526d432"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\eslint-output.txt": {
-    "mtime": 1790069235.7635193,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\eslint-output.txt": {
+    "mtime": 1774888283.6054883,
     "hash": "4c19e3b8a46e653a21b12cb1baacade7"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\README.md": {
-    "mtime": 1790074887.5354755,
-    "hash": "57f2bd80f87d9f4af76807d0f560c1a7"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\README.md": {
+    "mtime": 1790075930.3658893,
+    "hash": "a0614b4f2fb37b368839c19014c9bbf7"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\docs\\superpowers\\plans\\2026-09-22-attivita-calendario-rapportini.md": {
-    "mtime": 1790069235.76151,
-    "hash": "05bb76467b19008ef6d86b1c4c092c41"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\docs\\superpowers\\plans\\2026-09-22-attivita-calendario-rapportini.md": {
+    "mtime": 1790069022.453336,
+    "hash": "b5dda380b12a5bbe6edeec73ecc35d7e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\docs\\superpowers\\specs\\2026-09-22-attivita-calendario-rapportini-design.md": {
-    "mtime": 1790069235.7635193,
-    "hash": "330908ee07f7c2614de17f917bb9aae8"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\docs\\superpowers\\specs\\2026-09-22-attivita-calendario-rapportini-design.md": {
+    "mtime": 1790067826.4178436,
+    "hash": "09a693c3a0af07c1959978cd05ce435d"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\graphify-out\\memory\\query_20260918_165855_quali_componenti_gestiscono_nuova_issue__dettaglio.md": {
-    "mtime": 1790069236.2315469,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\graphify-out\\memory\\query_20260918_165855_quali_componenti_gestiscono_nuova_issue__dettaglio.md": {
+    "mtime": 1789750735.6989286,
     "hash": "252347a7f6b22295e2abbe0327377ed0"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\public\\file.svg": {
-    "mtime": 1790069236.261994,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\public\\file.svg": {
+    "mtime": 1772105633.9100106,
     "hash": "d09f95206c3fa0bb9bd9fefabfd0ea71"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\public\\globe.svg": {
-    "mtime": 1790069236.264583,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\public\\globe.svg": {
+    "mtime": 1772105633.9197428,
     "hash": "2aaafa6a49b6563925fe440891e32717"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\public\\next.svg": {
-    "mtime": 1790069236.2659636,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\public\\next.svg": {
+    "mtime": 1772105633.9295008,
     "hash": "8e061864f388b47f33a1c3780831193e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\public\\vercel.svg": {
-    "mtime": 1790069236.2680292,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\public\\vercel.svg": {
+    "mtime": 1772105633.941994,
     "hash": "c0af2f507b369b085b35ef4bbe3bcf1e"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\public\\window.svg": {
-    "mtime": 1790069236.2694104,
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\public\\window.svg": {
+    "mtime": 1772105633.948196,
     "hash": "a2760511c65806022ad20adf74370ff3"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\icon.svg": {
-    "mtime": 1790069236.395703,
-    "hash": "ef3beea4f3a3eb8b673a1eb32bf97415"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\icon.svg": {
+    "mtime": 1790013239.3781114,
+    "hash": "93833eb9a1db92ab309fd8484caa04df"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\nexvia_logo_sidebar.svg": {
-    "mtime": 1790069236.4001374,
-    "hash": "0cbbee3d1dd56a7ee85e0e43fe369472"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\nexvia_logo_sidebar.svg": {
+    "mtime": 1790015802.00867,
+    "hash": "803b5d2100598f377a3f5bcaa4b25e59"
   },
-  "C:\\Users\\Marco\\.codex\\worktrees\\attivita-calendario\\nexticket\\src\\app\\nexvia_logo_trasparente.svg": {
-    "mtime": 1790069236.4001374,
-    "hash": "493d0de4ade419e00768ddfcffee52fc"
+  "C:\\Users\\Marco\\ownCloud (2)\\Digisolve\\99. Progetti personali\\nexticket\\src\\app\\nexvia_logo_trasparente.svg": {
+    "mtime": 1789861875.471834,
+    "hash": "29acafbbf02277960717c8c97dfc7f8f"
   }
 }

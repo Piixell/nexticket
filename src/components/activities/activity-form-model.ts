@@ -23,6 +23,13 @@ export function quarterHourOptions(): string[] {
     });
 }
 
+export function travelDurationOptions(): Array<{ minutes: number; label: string }> {
+    return quarterHourOptions().map(value => {
+        const [hours, minutes] = value.split(':').map(Number);
+        return { minutes: hours * 60 + minutes, label: value };
+    });
+}
+
 export function deriveActivitySelection(input: {
     clientId: string;
     commessaId: string;

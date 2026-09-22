@@ -449,6 +449,8 @@ model Activity {
   endAt             DateTime                @map("end_at")
   durationMinutes   Int                     @map("duration_minutes")
   travel            Boolean                 @default(false)
+  travelMinutes     Int                     @default(0) @map("travel_minutes")
+  travelKm          Decimal                 @default(0) @map("travel_km") @db.Decimal(10, 2)
   status            ActivityStatus          @default(open)
   needsReview       Boolean                 @default(false) @map("needs_review")
   legacyTimeEntryId String?                 @unique @map("legacy_time_entry_id")
