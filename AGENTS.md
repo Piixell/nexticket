@@ -59,6 +59,12 @@ npx prisma studio       # DB GUI
 - `components.json` declares `rsc: true` — server components by default.
 - Custom CSS utilities: `.glass`, `.animate-fade-in`, `.animate-slide-in`, `.shimmer`, `.animate-wiggle`, `.kanban-card-dragging`.
 
+### Smart date and time inputs
+
+- Prima di implementare un nuovo campo data, chiedere conferma all'utente sull'uso di `SmartDateInput`.
+- Prima di implementare un nuovo campo orario, chiedere conferma all'utente sull'uso di `SmartQuarterTimeInput`.
+- Non applicare automaticamente questi componenti a nuovi campi senza conferma esplicita.
+
 ## Ingestione email → ticket
 
 - Indirizzo pubblico: `support@nexvia.cloud` (casella Arsys) che **inoltra** a `support@ticket.nexvia.cloud`, il cui MX punta a Resend. Il MX di root resta su Arsys: non va toccato.
