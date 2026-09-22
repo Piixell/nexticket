@@ -165,8 +165,10 @@ prisma/
 | `Client` | Clienti (ragione sociale, P.IVA, contatti) |
 | `Commessa` | Progetti (codice, budget, tariffa, stato, avanzamento) |
 | `Ticket` | Ticket (codice, priorità, stato, ore, tag, scadenza) |
-| `TimesheetEntry` | Registrazioni ore con approvazione |
-| `TicketTimeEntry` | Dettaglio ore per singolo ticket |
+| `Activity` | Evento operativo canonico usato da attività, calendario, ticket e report |
+| `ClientContact` | Contatti cliente selezionabili per i rapportini |
+| `ActivityReportRequest` | Coda predisposta per generazione e invio futuro dei rapportini |
+| `TimesheetEntry` / `TicketTimeEntry` | Dati storici mantenuti durante la transizione e non usati dalle nuove pagine |
 | `LeaveRequest` | Richieste ferie/permessi/smart working/malattia |
 | `KanbanBoard/Column/Card` | Board Kanban con limiti WIP e checklist |
 | `Notification` | Notifiche utente (8 tipologie) |
@@ -208,6 +210,21 @@ cliente → support@nexvia.cloud (Arsys)
 6. Applica la migrazione `supabase/migrations/004_inbound_email.sql` e crea il bucket con `npm run setup:storage`.
 
 Il webhook è una rotta pubblica: l'unica autenticazione è la firma Svix del payload. Senza `RESEND_WEBHOOK_SECRET` l'endpoint rifiuta tutto.
+
+## Migrazione attività storiche
+
+La migrazione da `TicketTimeEntry` ad `Activity` è idempotente e non elimina i dati storici. Le righe che non possono essere associate con certezza a cliente, commessa o quarti d'ora vengono marcate `needsReview`.
+
+Ordine operativo obbligatorio:
+
+1. Eseguire la migration Prisma nell'ambiente target.
+2. Eseguire `npm run migrate:activities:dry` e conservare il riepilogo.
+3. Correggere configurazioni o dati segnalati come falliti.
+4. Eseguire `npm run migrate:activities:apply` una sola volta.
+5. Ripetere il dry-run: tutte le righe già migrate devono risultare `skipped`.
+6. Confrontare i totali mensili legacy e `Activity` prima di abilitare le nuove pagine.
+
+Il comando `dry` esegue soltanto letture. Il comando `apply` aggiorna cliente/fatturabilità delle commesse quando la risoluzione è univoca, crea le attività mancanti e ricalcola le ore materializzate sui ticket.
 
 ## Deployment
 

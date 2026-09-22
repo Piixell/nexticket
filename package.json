@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "tsx --test tests/*.test.ts",
     "postinstall": "prisma generate",
-    "setup:storage": "tsx --env-file=.env scripts/setup-storage.ts"
+    "setup:storage": "tsx --env-file=.env scripts/setup-storage.ts",
+    "migrate:activities:dry": "tsx --env-file=.env scripts/migrate-activities.ts --dry-run",
+    "migrate:activities:apply": "tsx --env-file=.env scripts/migrate-activities.ts --apply"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
