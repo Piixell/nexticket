@@ -7,6 +7,7 @@ import { useApp } from '@/lib/context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,9 +17,6 @@ import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
-import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
 import {
     ArrowLeft, Loader2, Building2, Save, Trash2, Plus, X,
     Mail, Phone, Globe, MapPin, FileText, CheckCircle2, XCircle,
@@ -66,12 +64,13 @@ export default function ClientDetailPage() {
 
     const [allProducts, setAllProducts] = useState<AppProduct[]>([]);
     const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
-    const [selectedProductId, setSelectedProductId] = useState('');
+    const [productSelection, setProductSelection] = useState({ text: '', selectedId: null as string | null });
     const [productLoading, setProductLoading] = useState(false);
 
     const [clientModules, setClientModules] = useState<ClientModulesGroup[]>([]);
     const [modulesLoading, setModulesLoading] = useState(false);
     const [modulesLoaded, setModulesLoaded] = useState(false);
+    const [moduleSelections, setModuleSelections] = useState<Record<string, { text: string; selectedId: string | null }>>({});
 
     const loadData = useCallback(async () => {
         try {
@@ -222,13 +221,13 @@ export default function ClientDetailPage() {
     };
 
     const handleAddProduct = async () => {
-        if (!client || !selectedProductId) return;
+        if (!client || !productSelection.selectedId) return;
         setProductLoading(true);
         try {
-            await addClientProduct(client.id, selectedProductId);
+            await addClientProduct(client.id, productSelection.selectedId);
             const updated = await getClientProducts(client.id);
             setClientProducts(updated);
-            setSelectedProductId('');
+            setProductSelection({ text: '', selectedId: null });
             toast.success('Prodotto aggiunto');
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore');
@@ -260,11 +259,15 @@ export default function ClientDetailPage() {
         } finally { setModulesLoading(false); }
     };
 
-    const handleAddModule = async (moduleId: string) => {
+    const handleAddModule = async (productId: string, moduleId: string) => {
         try {
             await addClientModule(clientId, moduleId);
             const data = await getClientModules(clientId);
             setClientModules(data);
+            setModuleSelections(previous => ({
+                ...previous,
+                [productId]: { text: '', selectedId: null },
+            }));
             toast.success('Modulo aggiunto');
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore');
@@ -591,23 +594,28 @@ export default function ClientDetailPage() {
                                 )}
                                 {canManage && availableProducts.length > 0 && (
                                     <div className="flex gap-2">
-                                        <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                                            <SelectTrigger className="flex-1 h-8 text-xs">
-                                                <SelectValue placeholder="Seleziona prodotto da aggiungere..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {availableProducts.map(p => (
-                                                    <SelectItem key={p.id} value={p.id}>{p.name}{p.description ? ` - ${p.description}` : ''}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <EntityAutocomplete
+                                            id="client-add-product"
+                                            className="flex-1"
+                                            inputClassName="h-8 text-xs"
+                                            value={productSelection}
+                                            options={availableProducts.map(product => ({
+                                                id: product.id,
+                                                label: product.name,
+                                                title: product.name,
+                                                description: product.description || undefined,
+                                            }))}
+                                            placeholder="Seleziona prodotto da aggiungere..."
+                                            invalid={Boolean(productSelection.text && !productSelection.selectedId)}
+                                            onChange={setProductSelection}
+                                        />
                                         <Button
                                             type="button"
                                             variant="outline"
                                             size="sm"
                                             className="h-8 gap-1 text-xs"
                                             onClick={handleAddProduct}
-                                            disabled={!selectedProductId || productLoading}
+                                            disabled={!productSelection.selectedId || productLoading}
                                         >
                                             {productLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
                                             Aggiungi
@@ -855,19 +863,39 @@ export default function ClientDetailPage() {
                                             )}
                                             {canManage && group.available.length > 0 && (
                                                 <div className="flex gap-2">
-                                                    <Select
-                                                        value=""
-                                                        onValueChange={(v) => { if (v) handleAddModule(v); }}
+                                                    <EntityAutocomplete
+                                                        id={`client-add-module-${group.productId}`}
+                                                        className="flex-1"
+                                                        inputClassName="h-8 text-xs"
+                                                        value={moduleSelections[group.productId] || { text: '', selectedId: null }}
+                                                        options={group.available.map(module => ({
+                                                            id: module.id,
+                                                            label: `${module.group} · ${module.code}`,
+                                                            title: `${module.group} · ${module.code}`,
+                                                            description: module.description,
+                                                            searchText: `${module.group} ${module.code} ${module.description}`,
+                                                        }))}
+                                                        placeholder="Seleziona modulo da aggiungere..."
+                                                        invalid={Boolean(moduleSelections[group.productId]?.text && !moduleSelections[group.productId]?.selectedId)}
+                                                        onChange={selection => setModuleSelections(previous => ({
+                                                            ...previous,
+                                                            [group.productId]: selection,
+                                                        }))}
+                                                    />
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="h-8 gap-1 text-xs"
+                                                        disabled={!moduleSelections[group.productId]?.selectedId}
+                                                        onClick={() => {
+                                                            const moduleId = moduleSelections[group.productId]?.selectedId;
+                                                            if (moduleId) void handleAddModule(group.productId, moduleId);
+                                                        }}
                                                     >
-                                                        <SelectTrigger className="flex-1 h-8 text-xs">
-                                                            <SelectValue placeholder="Seleziona modulo da aggiungere..." />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {group.available.map(m => (
-                                                                <SelectItem key={m.id} value={m.id}>{m.group} - {m.code}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
+                                                        <Plus className="h-3 w-3" />
+                                                        Aggiungi
+                                                    </Button>
                                                 </div>
                                             )}
                                         </CardContent>

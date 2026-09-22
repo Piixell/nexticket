@@ -7,6 +7,7 @@ import { useApp } from '@/lib/context';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
@@ -256,20 +257,34 @@ function NewTicketDialog({
     });
     const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
     const [dueDateValid, setDueDateValid] = useState(true);
+    const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
+    const [productSelection, setProductSelection] = useState({ text: '', selectedId: null as string | null });
+    const [commessaSelection, setCommessaSelection] = useState(() => {
+        const selected = commesse.find(commessa => commessa.id === defaultCommessaId);
+        return {
+            text: selected ? `${selected.code} · ${selected.name}` : '',
+            selectedId: selected?.id || null,
+        };
+    });
+    const [assigneeSelection, setAssigneeSelection] = useState({ text: '', selectedId: null as string | null });
     const fileInputRef = React.useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (currentUser) {
+            const clientId = currentUser.role === 'client' || currentUser.role === 'client_admin'
+                ? currentUser.clientId || null
+                : null;
+            const selectedClient = clients.find(client => client.id === clientId);
             setForm((prev) => ({
                 ...prev,
                 creatorId: currentUser.id,
-                clientId:
-                    currentUser.role === 'client' || currentUser.role === 'client_admin'
-                        ? currentUser.clientId || null
-                        : prev.clientId,
+                clientId: clientId ?? prev.clientId,
             }));
+            if (selectedClient) {
+                setClientSelection({ text: selectedClient.name, selectedId: selectedClient.id });
+            }
         }
-    }, [currentUser]);
+    }, [clients, currentUser]);
 
     useEffect(() => {
         if (form.clientId) {
@@ -316,6 +331,16 @@ function NewTicketDialog({
             setTagInput('');
             setPendingAttachments([]);
             setDueDateValid(true);
+            setProductSelection({ text: '', selectedId: null });
+            setAssigneeSelection({ text: '', selectedId: null });
+            const selectedCommessa = commesse.find(commessa => commessa.id === defaultCommessaId);
+            setCommessaSelection({
+                text: selectedCommessa ? `${selectedCommessa.code} · ${selectedCommessa.name}` : '',
+                selectedId: selectedCommessa?.id || null,
+            });
+            if (currentUser?.role !== 'client' && currentUser?.role !== 'client_admin') {
+                setClientSelection({ text: '', selectedId: null });
+            }
         } catch (err) {
             console.error('Error creating ticket:', err);
         } finally {
@@ -404,38 +429,26 @@ function NewTicketDialog({
                                 <Label htmlFor="ticket-client">
                                     Cliente (Opzionale)
                                 </Label>
-                                <Select
-                                    value={form.clientId || 'placeholder'}
-                                    onValueChange={(v) => {
-                                        updateField(
-                                            'clientId',
-                                            v === 'placeholder' ? null : v
-                                        );
+                                <EntityAutocomplete
+                                    id="ticket-client"
+                                    value={clientSelection}
+                                    options={clients.filter(client => client.isActive).map(client => ({
+                                        id: client.id,
+                                        label: client.name,
+                                        title: client.name,
+                                        searchText: `${client.name} ${client.vatNumber ?? ''}`,
+                                    }))}
+                                    placeholder="Nessun cliente (interno)"
+                                    invalid={Boolean(clientSelection.text && !clientSelection.selectedId)}
+                                    onChange={selection => {
+                                        setClientSelection(selection);
+                                        setProductSelection({ text: '', selectedId: null });
+                                        setCommessaSelection({ text: '', selectedId: null });
+                                        updateField('clientId', selection.selectedId);
                                         updateField('productId', null);
+                                        updateField('commessaId', '');
                                     }}
-                                >
-                                    <SelectTrigger
-                                        id="ticket-client"
-                                        className="w-full"
-                                    >
-                                        <SelectValue placeholder="Nessun cliente" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="placeholder">
-                                            Nessun cliente (Interno)
-                                        </SelectItem>
-                                        {clients
-                                            .filter((c) => c.isActive)
-                                            .map((c) => (
-                                                <SelectItem
-                                                    key={c.id}
-                                                    value={c.id}
-                                                >
-                                                    {c.name}
-                                                </SelectItem>
-                                            ))}
-                                    </SelectContent>
-                                </Select>
+                                />
                             </div>
                         )}
 
@@ -445,37 +458,22 @@ function NewTicketDialog({
                             <Label htmlFor="ticket-product">
                                 Prodotto *
                             </Label>
-                            <Select
-                                value={form.productId || 'placeholder'}
-                                onValueChange={(v) =>
-                                    updateField(
-                                        'productId',
-                                        v === 'placeholder' ? null : v
-                                    )
-                                }
-                            >
-                                <SelectTrigger
-                                    id="ticket-product"
-                                    className="w-full"
-                                >
-                                    <SelectValue placeholder="Seleziona un prodotto" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="placeholder">
-                                        Seleziona un prodotto
-                                    </SelectItem>
-                                    {clientProducts
-                                        .filter((p) => p.isActive)
-                                        .map((p) => (
-                                            <SelectItem
-                                                key={p.id}
-                                                value={p.id}
-                                            >
-                                                {p.name}
-                                            </SelectItem>
-                                        ))}
-                                </SelectContent>
-                            </Select>
+                            <EntityAutocomplete
+                                id="ticket-product"
+                                value={productSelection}
+                                options={clientProducts.filter(product => product.isActive).map(product => ({
+                                    id: product.id,
+                                    label: product.name,
+                                    title: product.name,
+                                }))}
+                                placeholder="Scrivi o seleziona un prodotto"
+                                required
+                                invalid={Boolean(productSelection.text && !productSelection.selectedId)}
+                                onChange={selection => {
+                                    setProductSelection(selection);
+                                    updateField('productId', selection.selectedId);
+                                }}
+                            />
                         </div>
                     )}
 
@@ -487,70 +485,47 @@ function NewTicketDialog({
                                     <Label htmlFor="ticket-commessa">
                                         Commessa
                                     </Label>
-                                    <Select
-                                        value={form.commessaId || 'placeholder'}
-                                        onValueChange={(v) =>
-                                            updateField(
-                                                'commessaId',
-                                                v === 'placeholder' ? '' : v
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger
-                                            id="ticket-commessa"
-                                            className="w-full overflow-hidden *:data-[slot=select-value]:truncate"
-                                        >
-                                            <SelectValue placeholder="Nessuna commessa" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="placeholder">
-                                                Nessuna commessa
-                                            </SelectItem>
-                                            {activeCommesse.map((c) => (
-                                                <SelectItem
-                                                    key={c.id}
-                                                    value={c.id}
-                                                >
-                                                    {c.code} — {c.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <EntityAutocomplete
+                                        id="ticket-commessa"
+                                        value={commessaSelection}
+                                        options={activeCommesse
+                                            .filter(commessa => !form.clientId || commessa.clientId === form.clientId)
+                                            .map(commessa => ({
+                                                id: commessa.id,
+                                                label: `${commessa.code} · ${commessa.name}`,
+                                                title: commessa.code,
+                                                description: commessa.name,
+                                                searchText: `${commessa.code} ${commessa.name} ${commessa.clientName}`,
+                                            }))}
+                                        placeholder="Nessuna commessa"
+                                        invalid={Boolean(commessaSelection.text && !commessaSelection.selectedId)}
+                                        onChange={selection => {
+                                            setCommessaSelection(selection);
+                                            updateField('commessaId', selection.selectedId || '');
+                                        }}
+                                    />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="ticket-assignee">Assegnato a</Label>
-                                    <Select
-                                        value={form.assigneeId || 'none'}
-                                        onValueChange={(v) =>
-                                            updateField(
-                                                'assigneeId',
-                                                v === 'none' ? null : v
-                                            )
-                                        }
-                                    >
-                                        <SelectTrigger id="ticket-assignee">
-                                            <SelectValue placeholder="Non assegnato" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="none">
-                                                Non assegnato
-                                            </SelectItem>
-                                            {users
-                                                .filter(
-                                                    (u) =>
-                                                        u.role !== 'client' &&
-                                                        u.role !== 'client_admin'
-                                                )
-                                                .map((u) => (
-                                                    <SelectItem
-                                                        key={u.id}
-                                                        value={u.id}
-                                                    >
-                                                        {u.firstName} {u.lastName}
-                                                    </SelectItem>
-                                                ))}
-                                        </SelectContent>
-                                    </Select>
+                                    <EntityAutocomplete
+                                        id="ticket-assignee"
+                                        value={assigneeSelection}
+                                        options={users
+                                            .filter(user => user.isActive && user.role !== 'client' && user.role !== 'client_admin')
+                                            .map(user => ({
+                                                id: user.id,
+                                                label: `${user.firstName} ${user.lastName}`,
+                                                title: `${user.firstName} ${user.lastName}`,
+                                                description: user.position || user.role,
+                                                searchText: `${user.firstName} ${user.lastName} ${user.email}`,
+                                            }))}
+                                        placeholder="Non assegnato"
+                                        invalid={Boolean(assigneeSelection.text && !assigneeSelection.selectedId)}
+                                        onChange={selection => {
+                                            setAssigneeSelection(selection);
+                                            updateField('assigneeId', selection.selectedId);
+                                        }}
+                                    />
                                 </div>
                             </div>
                         )}

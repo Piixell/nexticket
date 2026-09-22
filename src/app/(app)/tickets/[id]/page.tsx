@@ -9,6 +9,7 @@ import { useApp } from '@/lib/context';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
@@ -134,6 +135,12 @@ export default function TicketDetailPage() {
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<TicketInput>>({});
     const [dueDateValid, setDueDateValid] = useState(true);
+    const [productSelection, setProductSelection] = useState({ text: '', selectedId: null as string | null });
+    const [categorySelection, setCategorySelection] = useState({ text: '', selectedId: null as string | null });
+    const [moduleSelection, setModuleSelection] = useState({ text: '', selectedId: null as string | null });
+    const [assigneeSelection, setAssigneeSelection] = useState({ text: '', selectedId: null as string | null });
+    const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
+    const [commessaSelection, setCommessaSelection] = useState({ text: '', selectedId: null as string | null });
     const [editTags, setEditTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState('');
     const [saving, setSaving] = useState(false);
@@ -280,6 +287,25 @@ export default function TicketDetailPage() {
             developmentCategoryId: ticket.developmentCategoryId,
             clientId: ticket.clientId,
         });
+        setProductSelection({ text: ticket.productName || '', selectedId: ticket.productId });
+        setCategorySelection({ text: ticket.developmentCategoryName || '', selectedId: ticket.developmentCategoryId });
+        setModuleSelection({
+            text: ticket.productModuleCode
+                ? `${ticket.productModuleCode} · ${ticket.productModuleDescription || ''}`
+                : '',
+            selectedId: ticket.productModuleId,
+        });
+        setAssigneeSelection({
+            text: ticket.assigneeFirstName
+                ? `${ticket.assigneeFirstName} ${ticket.assigneeLastName || ''}`.trim()
+                : '',
+            selectedId: ticket.assigneeId,
+        });
+        setClientSelection({ text: ticket.clientName || '', selectedId: ticket.clientId });
+        setCommessaSelection({
+            text: ticket.commessaCode ? `${ticket.commessaCode} · ${ticket.commessaName || ''}` : '',
+            selectedId: ticket.commessaId,
+        });
         setEditTags([...ticket.tags]);
         setDueDateValid(true);
         setEditMode(true);
@@ -316,6 +342,25 @@ export default function TicketDetailPage() {
             clientId: ticket.clientId,
         });
         setEditTags([...ticket.tags]);
+        setProductSelection({ text: ticket.productName || '', selectedId: ticket.productId });
+        setCategorySelection({ text: ticket.developmentCategoryName || '', selectedId: ticket.developmentCategoryId });
+        setModuleSelection({
+            text: ticket.productModuleCode
+                ? `${ticket.productModuleCode} · ${ticket.productModuleDescription || ''}`
+                : '',
+            selectedId: ticket.productModuleId,
+        });
+        setAssigneeSelection({
+            text: ticket.assigneeFirstName
+                ? `${ticket.assigneeFirstName} ${ticket.assigneeLastName || ''}`.trim()
+                : '',
+            selectedId: ticket.assigneeId,
+        });
+        setClientSelection({ text: ticket.clientName || '', selectedId: ticket.clientId });
+        setCommessaSelection({
+            text: ticket.commessaCode ? `${ticket.commessaCode} · ${ticket.commessaName || ''}` : '',
+            selectedId: ticket.commessaId,
+        });
         setDueDateValid(true);
     };
 
@@ -877,22 +922,27 @@ export default function TicketDetailPage() {
                                 <div className="space-y-1.5">
                                     <Label className="text-xs">Prodotto</Label>
                                     {editMode ? (
-                                        <Select
-                                            value={editForm.productId || 'none'}
-                                            onValueChange={value => setEditForm(previous => ({
-                                                ...previous,
-                                                productId: value === 'none' ? null : value,
-                                                productModuleId: null,
+                                        <EntityAutocomplete
+                                            id="ticket-edit-product"
+                                            inputClassName="h-8 text-xs"
+                                            value={productSelection}
+                                            options={products.filter(product => product.isActive).map(product => ({
+                                                id: product.id,
+                                                label: product.name,
+                                                title: product.name,
                                             }))}
-                                        >
-                                            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Nessun prodotto" /></SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="none">Nessun prodotto</SelectItem>
-                                                {products.filter(product => product.isActive).map(product => (
-                                                    <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                            placeholder="Nessun prodotto"
+                                            invalid={Boolean(productSelection.text && !productSelection.selectedId)}
+                                            onChange={selection => {
+                                                setProductSelection(selection);
+                                                setModuleSelection({ text: '', selectedId: null });
+                                                setEditForm(previous => ({
+                                                    ...previous,
+                                                    productId: selection.selectedId,
+                                                    productModuleId: null,
+                                                }));
+                                            }}
+                                        />
                                     ) : (
                                         <p className="text-xs font-medium">{ticket.productName || 'Nessun prodotto'}</p>
                                     )}
@@ -903,18 +953,22 @@ export default function TicketDetailPage() {
                                         <div className="space-y-1.5">
                                             <Label className="text-xs">Categoria</Label>
                                             {editMode ? (
-                                                <Select
-                                                    value={editForm.developmentCategoryId || 'none'}
-                                                    onValueChange={value => setEditForm(previous => ({ ...previous, developmentCategoryId: value === 'none' ? null : value }))}
-                                                >
-                                                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Categoria" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="none">Nessuna</SelectItem>
-                                                        {developmentCategories.filter(category => category.isActive).map(category => (
-                                                            <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                <EntityAutocomplete
+                                                    id="ticket-edit-category"
+                                                    inputClassName="h-8 text-xs"
+                                                    value={categorySelection}
+                                                    options={developmentCategories.filter(category => category.isActive).map(category => ({
+                                                        id: category.id,
+                                                        label: category.name,
+                                                        title: category.name,
+                                                    }))}
+                                                    placeholder="Nessuna categoria"
+                                                    invalid={Boolean(categorySelection.text && !categorySelection.selectedId)}
+                                                    onChange={selection => {
+                                                        setCategorySelection(selection);
+                                                        setEditForm(previous => ({ ...previous, developmentCategoryId: selection.selectedId }));
+                                                    }}
+                                                />
                                             ) : (
                                                 <p className="text-xs font-medium">{ticket.developmentCategoryName || 'Nessuna'}</p>
                                             )}
@@ -922,19 +976,25 @@ export default function TicketDetailPage() {
                                         <div className="space-y-1.5">
                                             <Label className="text-xs">Modulo</Label>
                                             {editMode ? (
-                                                <Select
-                                                    value={editForm.productModuleId || 'none'}
-                                                    onValueChange={value => setEditForm(previous => ({ ...previous, productModuleId: value === 'none' ? null : value }))}
+                                                <EntityAutocomplete
+                                                    id="ticket-edit-module"
+                                                    inputClassName="h-8 text-xs"
+                                                    value={moduleSelection}
+                                                    options={productModules.map(productModule => ({
+                                                        id: productModule.id,
+                                                        label: `${productModule.code} · ${productModule.description}`,
+                                                        title: productModule.code,
+                                                        description: productModule.description,
+                                                        searchText: `${productModule.group} ${productModule.code} ${productModule.description}`,
+                                                    }))}
+                                                    placeholder="Nessun modulo"
                                                     disabled={!editForm.productId}
-                                                >
-                                                    <SelectTrigger className="h-8 w-full min-w-0 text-xs"><SelectValue placeholder="Modulo" /></SelectTrigger>
-                                                    <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)]">
-                                                        <SelectItem value="none">Nessuno</SelectItem>
-                                                        {productModules.map(productModule => (
-                                                            <SelectItem key={productModule.id} value={productModule.id} className="whitespace-normal break-words">{productModule.description}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                    invalid={Boolean(moduleSelection.text && !moduleSelection.selectedId)}
+                                                    onChange={selection => {
+                                                        setModuleSelection(selection);
+                                                        setEditForm(previous => ({ ...previous, productModuleId: selection.selectedId }));
+                                                    }}
+                                                />
                                             ) : (
                                                 <p className="font-mono text-xs font-medium">{ticket.productModuleCode || 'Nessuno'}</p>
                                             )}
@@ -949,20 +1009,26 @@ export default function TicketDetailPage() {
                                     <div className="flex-1">
                                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Assegnato a</p>
                                         {editMode ? (
-                                            <Select
-                                                value={editForm.assigneeId || 'none'}
-                                                onValueChange={v => setEditForm(p => ({ ...p, assigneeId: v === 'none' ? null : v }))}
-                                            >
-                                                <SelectTrigger className="text-xs h-7">
-                                                    <SelectValue placeholder="Non assegnato" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="none">Non assegnato</SelectItem>
-                                                    {allUsers.filter(u => u.role !== 'client' && u.role !== 'client_admin').map(u => (
-                                                        <SelectItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
+                                            <EntityAutocomplete
+                                                id="ticket-edit-assignee"
+                                                inputClassName="h-7 text-xs"
+                                                value={assigneeSelection}
+                                                options={allUsers
+                                                    .filter(person => person.isActive && person.role !== 'client' && person.role !== 'client_admin')
+                                                    .map(person => ({
+                                                        id: person.id,
+                                                        label: `${person.firstName} ${person.lastName}`,
+                                                        title: `${person.firstName} ${person.lastName}`,
+                                                        description: person.position || person.role,
+                                                        searchText: `${person.firstName} ${person.lastName} ${person.email}`,
+                                                    }))}
+                                                placeholder="Non assegnato"
+                                                invalid={Boolean(assigneeSelection.text && !assigneeSelection.selectedId)}
+                                                onChange={selection => {
+                                                    setAssigneeSelection(selection);
+                                                    setEditForm(previous => ({ ...previous, assigneeId: selection.selectedId }));
+                                                }}
+                                            />
                                         ) : (
                                             ticket.assigneeFirstName ? (
                                                 <div className="flex items-center gap-1.5">
@@ -993,18 +1059,28 @@ export default function TicketDetailPage() {
                                         <div>
                                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Cliente</p>
                                             {editMode ? (
-                                                <Select
-                                                    value={editForm.clientId || 'none'}
-                                                    onValueChange={value => setEditForm(previous => ({ ...previous, clientId: value === 'none' ? null : value }))}
-                                                >
-                                                    <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Interno" /></SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="none">Interno</SelectItem>
-                                                        {clients.filter(client => client.isActive).map(client => (
-                                                            <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                <EntityAutocomplete
+                                                    id="ticket-edit-client"
+                                                    inputClassName="h-8 text-xs"
+                                                    value={clientSelection}
+                                                    options={clients.filter(client => client.isActive).map(client => ({
+                                                        id: client.id,
+                                                        label: client.name,
+                                                        title: client.name,
+                                                        searchText: `${client.name} ${client.vatNumber ?? ''}`,
+                                                    }))}
+                                                    placeholder="Interno"
+                                                    invalid={Boolean(clientSelection.text && !clientSelection.selectedId)}
+                                                    onChange={selection => {
+                                                        setClientSelection(selection);
+                                                        setCommessaSelection({ text: '', selectedId: null });
+                                                        setEditForm(previous => ({
+                                                            ...previous,
+                                                            clientId: selection.selectedId,
+                                                            commessaId: null,
+                                                        }));
+                                                    }}
+                                                />
                                             ) : (
                                                 <div className="rounded-md border border-primary/10 bg-primary/5 p-1.5">
                                                     <p className="text-xs font-semibold text-primary">{ticket.clientName || 'Interno'}</p>
@@ -1020,20 +1096,26 @@ export default function TicketDetailPage() {
                                         <div>
                                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Commessa</p>
                                             {editMode ? (
-                                                <Select
-                                                    value={editForm.commessaId || 'placeholder'}
-                                                    onValueChange={v => setEditForm(p => ({ ...p, commessaId: v === 'placeholder' ? null : v }))}
-                                                >
-                                                    <SelectTrigger className="text-xs h-7">
-                                                        <SelectValue placeholder="Seleziona commessa" />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        <SelectItem value="placeholder">Nessuna commessa</SelectItem>
-                                                        {commesse.filter(c => c.status === 'active').map(c => (
-                                                            <SelectItem key={c.id} value={c.id}>{c.code} — {c.name}</SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                <EntityAutocomplete
+                                                    id="ticket-edit-commessa"
+                                                    inputClassName="h-7 text-xs"
+                                                    value={commessaSelection}
+                                                    options={commesse
+                                                        .filter(commessa => commessa.status === 'active' && (!editForm.clientId || commessa.clientId === editForm.clientId))
+                                                        .map(commessa => ({
+                                                            id: commessa.id,
+                                                            label: `${commessa.code} · ${commessa.name}`,
+                                                            title: commessa.code,
+                                                            description: commessa.name,
+                                                            searchText: `${commessa.code} ${commessa.name} ${commessa.clientName}`,
+                                                        }))}
+                                                    placeholder="Nessuna commessa"
+                                                    invalid={Boolean(commessaSelection.text && !commessaSelection.selectedId)}
+                                                    onChange={selection => {
+                                                        setCommessaSelection(selection);
+                                                        setEditForm(previous => ({ ...previous, commessaId: selection.selectedId }));
+                                                    }}
+                                                />
                                             ) : (
                                                 ticket.commessaId ? (
                                                     <div

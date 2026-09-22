@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 
 import TopBar from '@/components/layout/topbar';
 import { MarkdownEditor } from '@/components/tickets/markdown-editor';
+import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { useApp } from '@/lib/context';
 import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
@@ -268,6 +269,12 @@ function NewDevelopmentDialog({
     const [tagInput, setTagInput] = useState('');
     const [files, setFiles] = useState<File[]>([]);
     const [dueDateValid, setDueDateValid] = useState(true);
+    const [productSelection, setProductSelection] = useState({ text: '', selectedId: null as string | null });
+    const [categorySelection, setCategorySelection] = useState({ text: '', selectedId: null as string | null });
+    const [moduleSelection, setModuleSelection] = useState({ text: '', selectedId: null as string | null });
+    const [assigneeSelection, setAssigneeSelection] = useState({ text: '', selectedId: null as string | null });
+    const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
+    const [commessaSelection, setCommessaSelection] = useState({ text: '', selectedId: null as string | null });
     const [form, setForm] = useState<TicketInput>(() => ({
         title: '',
         description: '',
@@ -308,6 +315,12 @@ function NewDevelopmentDialog({
         setFiles([]);
         setTagInput('');
         setDueDateValid(true);
+        setProductSelection({ text: '', selectedId: null });
+        setCategorySelection({ text: '', selectedId: null });
+        setModuleSelection({ text: '', selectedId: null });
+        setAssigneeSelection({ text: '', selectedId: null });
+        setClientSelection({ text: '', selectedId: null });
+        setCommessaSelection({ text: '', selectedId: null });
     };
 
     const addTag = () => {
@@ -400,20 +413,20 @@ function NewDevelopmentDialog({
 
                         <aside className="space-y-3 border-t bg-secondary/20 px-5 py-5 lg:border-l lg:border-t-0">
                             <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Proprietà</p>
-                            <div className="space-y-1.5"><Label className="text-xs">Prodotto *</Label><Select value={form.productId ?? ''} onValueChange={(value) => { update('productId', value); update('productModuleId', null); }}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleziona prodotto" /></SelectTrigger><SelectContent>{products.filter((p) => p.isActive).map((product) => <SelectItem key={product.id} value={product.id}>{product.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1.5"><Label className="text-xs">Categoria *</Label><Select value={form.developmentCategoryId ?? ''} onValueChange={(value) => update('developmentCategoryId', value)}><SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Seleziona categoria" /></SelectTrigger><SelectContent>{categories.map((category) => <SelectItem key={category.id} value={category.id}>{category.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="min-w-0 space-y-1.5"><Label className="text-xs">Modulo</Label><Select value={form.productModuleId ?? 'none'} onValueChange={(value) => update('productModuleId', value === 'none' ? null : value)} disabled={!form.productId}><SelectTrigger className="h-8 w-full min-w-0 text-xs"><SelectValue placeholder="Nessun modulo" /></SelectTrigger><SelectContent position="popper" className="w-[var(--radix-select-trigger-width)] max-w-[var(--radix-select-trigger-width)]"><SelectItem value="none">Nessun modulo</SelectItem>{modules.map((module) => <SelectItem key={module.id} value={module.id} className="whitespace-normal break-words">{module.description}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Prodotto *</Label><EntityAutocomplete id="development-product" inputClassName="h-8 text-xs" value={productSelection} options={products.filter((product) => product.isActive).map((product) => ({ id: product.id, label: product.name, title: product.name }))} placeholder="Scrivi o seleziona il prodotto" required invalid={Boolean(productSelection.text && !productSelection.selectedId)} onChange={(selection) => { setProductSelection(selection); setModuleSelection({ text: '', selectedId: null }); update('productId', selection.selectedId); update('productModuleId', null); }} /></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Categoria *</Label><EntityAutocomplete id="development-category" inputClassName="h-8 text-xs" value={categorySelection} options={categories.filter((category) => category.isActive).map((category) => ({ id: category.id, label: category.name, title: category.name }))} placeholder="Scrivi o seleziona la categoria" required invalid={Boolean(categorySelection.text && !categorySelection.selectedId)} onChange={(selection) => { setCategorySelection(selection); update('developmentCategoryId', selection.selectedId); }} /></div>
+                            <div className="min-w-0 space-y-1.5"><Label className="text-xs">Modulo</Label><EntityAutocomplete id="development-module" inputClassName="h-8 text-xs" value={moduleSelection} options={modules.map((module) => ({ id: module.id, label: `${module.code} · ${module.description}`, title: module.code, description: module.description, searchText: `${module.group} ${module.code} ${module.description}` }))} placeholder="Nessun modulo" disabled={!form.productId} invalid={Boolean(moduleSelection.text && !moduleSelection.selectedId)} onChange={(selection) => { setModuleSelection(selection); update('productModuleId', selection.selectedId); }} /></div>
                             <div className="grid grid-cols-2 gap-2">
                                 <div className="space-y-1.5"><Label className="text-xs">Stato</Label><Select value={form.status} onValueChange={(value) => update('status', value as AppTicket['status'])}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{WORKFLOW.map((stage) => <SelectItem key={stage.key} value={stage.key}>{stage.label}</SelectItem>)}</SelectContent></Select></div>
                                 <div className="space-y-1.5"><Label className="text-xs">Priorità</Label><Select value={form.priority} onValueChange={(value) => update('priority', value as AppTicket['priority'])}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(PRIORITIES).map(([key, value]) => <SelectItem key={key} value={key}>{value.label}</SelectItem>)}</SelectContent></Select></div>
                             </div>
-                            <div className="space-y-1.5"><Label className="text-xs">Assegnatario</Label><Select value={form.assigneeId ?? 'none'} onValueChange={(value) => update('assigneeId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Non assegnato</SelectItem>{users.filter((u) => ['admin', 'manager', 'employee'].includes(u.role)).map((person) => <SelectItem key={person.id} value={person.id}>{person.firstName} {person.lastName}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Assegnatario</Label><EntityAutocomplete id="development-assignee" inputClassName="h-8 text-xs" value={assigneeSelection} options={users.filter((person) => person.isActive && ['admin', 'manager', 'employee'].includes(person.role)).map((person) => ({ id: person.id, label: `${person.firstName} ${person.lastName}`, title: `${person.firstName} ${person.lastName}`, description: person.position || person.role, searchText: `${person.firstName} ${person.lastName} ${person.email}` }))} placeholder="Non assegnato" invalid={Boolean(assigneeSelection.text && !assigneeSelection.selectedId)} onChange={(selection) => { setAssigneeSelection(selection); update('assigneeId', selection.selectedId); }} /></div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1.5"><Label className="text-xs">Ore stimate</Label><Input className="h-8 text-xs" type="number" min="0" step="0.5" value={form.estimatedHours ?? ''} onChange={(e) => update('estimatedHours', e.target.value ? Number(e.target.value) : null)} /></div>
                                 <div className="space-y-1.5"><Label className="text-xs">Scadenza</Label><SmartDateInput className="h-8 text-xs" value={form.dueDate ?? ''} onValueChange={(value) => update('dueDate', value || null)} onValidityChange={setDueDateValid} /></div>
                             </div>
-                            <div className="space-y-1.5"><Label className="text-xs">Cliente</Label><Select value={form.clientId ?? 'none'} onValueChange={(value) => update('clientId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Interno</SelectItem>{clients.filter((c) => c.isActive).map((client) => <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>)}</SelectContent></Select></div>
-                            <div className="space-y-1.5"><Label className="text-xs">Commessa</Label><Select value={form.commessaId ?? 'none'} onValueChange={(value) => update('commessaId', value === 'none' ? null : value)}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Nessuna commessa</SelectItem>{commesse.filter((c) => c.status === 'active').map((commessa) => <SelectItem key={commessa.id} value={commessa.id}>{commessa.code} — {commessa.name}</SelectItem>)}</SelectContent></Select></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Cliente</Label><EntityAutocomplete id="development-client" inputClassName="h-8 text-xs" value={clientSelection} options={clients.filter((client) => client.isActive).map((client) => ({ id: client.id, label: client.name, title: client.name, searchText: `${client.name} ${client.vatNumber ?? ''}` }))} placeholder="Interno" invalid={Boolean(clientSelection.text && !clientSelection.selectedId)} onChange={(selection) => { setClientSelection(selection); setCommessaSelection({ text: '', selectedId: null }); update('clientId', selection.selectedId); update('commessaId', null); }} /></div>
+                            <div className="space-y-1.5"><Label className="text-xs">Commessa</Label><EntityAutocomplete id="development-commessa" inputClassName="h-8 text-xs" value={commessaSelection} options={commesse.filter((commessa) => commessa.status === 'active' && (!form.clientId || commessa.clientId === form.clientId)).map((commessa) => ({ id: commessa.id, label: `${commessa.code} · ${commessa.name}`, title: commessa.code, description: commessa.name, searchText: `${commessa.code} ${commessa.name} ${commessa.clientName}` }))} placeholder="Nessuna commessa" invalid={Boolean(commessaSelection.text && !commessaSelection.selectedId)} onChange={(selection) => { setCommessaSelection(selection); update('commessaId', selection.selectedId); }} /></div>
                         </aside>
                     </div>
 
