@@ -78,6 +78,7 @@ export type {
     AppActivityReportRequest,
 } from './dal/activities';
 export type { ActivityInput, ActivityStatus } from './activities/domain';
+export type { LeaveRequestInput, LeaveStatus, LeaveType } from './leave-requests/domain';
 export type { AppTimesheetEntry } from './dal/timesheet';
 export type { AppLeaveRequest } from './dal/leave-requests';
 export type { AppNotification } from './dal/notifications';
@@ -286,6 +287,7 @@ export const deleteTimesheetEntry = (id: string) => del<void>(`/timesheet/${id}`
 
 // ── Leave Requests ────────────────────────────────────────────────────────────
 import type { AppLeaveRequest } from './dal/leave-requests';
+import type { LeaveRequestInput } from './leave-requests/domain';
 
 export const getLeaveRequests = (filters?: { status?: string; requestorId?: string }) => {
     const params = new URLSearchParams();
@@ -293,8 +295,10 @@ export const getLeaveRequests = (filters?: { status?: string; requestorId?: stri
     if (filters?.requestorId) params.set('requestorId', filters.requestorId);
     return get<AppLeaveRequest[]>(`/leave-requests${params.size ? `?${params}` : ''}`);
 };
-export const updateLeaveRequestStatus = (id: string, status: string, approverId: string, rejectionReason?: string) =>
-    patch<void>(`/leave-requests/${id}`, { status, approverId, rejectionReason });
+export const createLeaveRequest = (input: LeaveRequestInput) =>
+    post<AppLeaveRequest>('/leave-requests', input);
+export const updateLeaveRequestStatus = (id: string, status: string, rejectionReason?: string) =>
+    patch<void>(`/leave-requests/${id}`, { status, rejectionReason });
 
 // ── Notifications ─────────────────────────────────────────────────────────────
 import type { AppNotification } from './dal/notifications';

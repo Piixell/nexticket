@@ -23,7 +23,7 @@ export type { AppTicket, AppTicketComment, TicketInput } from './tickets';
 export { getTimesheetEntries, createTimesheetEntry, deleteTimesheetEntry } from './timesheet';
 export type { AppTimesheetEntry } from './timesheet';
 
-export { getLeaveRequests, updateLeaveRequestStatus } from './leave-requests';
+export { createLeaveRequest, getLeaveRequests, updateLeaveRequestStatus } from './leave-requests';
 export type { AppLeaveRequest } from './leave-requests';
 
 export { getNotifications, getUnreadCount, markNotificationAsRead, markAllNotificationsRead, deleteNotification, deleteAllReadNotifications, createNotification, createNotificationSafe } from './notifications';

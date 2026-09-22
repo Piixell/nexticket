@@ -17,6 +17,7 @@ import { it } from 'date-fns/locale';
 import { formatInTimeZone } from 'date-fns-tz';
 import {
     CalendarDays,
+    Check,
     ChevronLeft,
     ChevronRight,
     ClipboardList,
@@ -28,10 +29,12 @@ import {
     Plane,
     Plus,
     UserRound,
+    X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { ActivityFormDialog } from '@/components/activities/activity-form-dialog';
+import { LeaveRequestDialog } from '@/components/calendar/leave-request-dialog';
 import TopBar from '@/components/layout/topbar';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -59,6 +62,7 @@ import {
     getActivities,
     getLeaveRequests,
     getProfiles,
+    updateLeaveRequestStatus,
     type ActivityStatus,
     type AppActivity,
     type AppLeaveRequest,
@@ -116,6 +120,9 @@ export default function CalendarioPage() {
     const [operatorId, setOperatorId] = useState('all');
     const [loading, setLoading] = useState(true);
     const [formOpen, setFormOpen] = useState(false);
+    const [leaveFormOpen, setLeaveFormOpen] = useState(false);
+    const [leaveInitialDate, setLeaveInitialDate] = useState<string>();
+    const [updatingLeaveId, setUpdatingLeaveId] = useState<string | null>(null);
     const [initialDate, setInitialDate] = useState<string>();
     const [editing, setEditing] = useState<AppActivity | null>(null);
     const [selected, setSelected] = useState<AppActivity | null>(null);
@@ -164,6 +171,24 @@ export default function CalendarioPage() {
         setSelected(activity);
     };
 
+    const createLeave = (day = new Date()) => {
+        setLeaveInitialDate(format(day, 'yyyy-MM-dd'));
+        setLeaveFormOpen(true);
+    };
+
+    const manageLeave = async (leaveId: string, status: 'approved' | 'rejected') => {
+        try {
+            setUpdatingLeaveId(leaveId);
+            await updateLeaveRequestStatus(leaveId, status);
+            toast.success(status === 'approved' ? 'Assenza approvata' : 'Richiesta rifiutata');
+            await loadData();
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Errore nell’aggiornamento della richiesta');
+        } finally {
+            setUpdatingLeaveId(null);
+        }
+    };
+
     return (
         <div>
             <TopBar title="Calendario" />
@@ -181,6 +206,7 @@ export default function CalendarioPage() {
                                 <SelectContent><SelectItem value="all">Tutti gli operatori</SelectItem>{operators.filter(item => item.isActive).map(item => <SelectItem key={item.id} value={item.id}>{item.firstName} {item.lastName}</SelectItem>)}</SelectContent>
                             </Select>
                         )}
+                        <Button variant="outline" onClick={() => createLeave()} className="gap-2"><Plane className="h-4 w-4" />Nuova assenza</Button>
                         <Button onClick={() => createOnDay(new Date())} className="gap-2"><Plus className="h-4 w-4" />Nuova attività</Button>
                     </div>
                 </section>
@@ -247,7 +273,8 @@ export default function CalendarioPage() {
                                 {pendingLeaves.length === 0 ? <p className="py-5 text-center text-xs text-muted-foreground">Nessuna richiesta in attesa</p> : pendingLeaves.slice(0, 6).map(leave => {
                                     const config = leaveStyle[leave.type] || leaveStyle.ferie;
                                     const Icon = config.icon;
-                                    return <div key={leave.id} className="rounded-lg border p-2.5"><div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="text-[9px]">{leave.requestorFirstName?.[0]}{leave.requestorLastName?.[0]}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-xs font-medium">{leave.requestorFirstName} {leave.requestorLastName}</p><p className={cn('mt-0.5 flex items-center gap-1 text-[10px]', config.className.split(' ').find(value => value.startsWith('text-')))}><Icon className="h-3 w-3" />{config.label}</p></div></div><p className="mt-2 text-[10px] text-muted-foreground">{format(new Date(`${leave.startDate}T12:00:00`), 'dd MMM', { locale: it })}{leave.endDate !== leave.startDate ? ` – ${format(new Date(`${leave.endDate}T12:00:00`), 'dd MMM', { locale: it })}` : ''}</p></div>;
+                                    const updating = updatingLeaveId === leave.id;
+                                    return <div key={leave.id} className="rounded-lg border p-2.5"><div className="flex items-center gap-2"><Avatar className="h-7 w-7"><AvatarFallback className="text-[9px]">{leave.requestorFirstName?.[0]}{leave.requestorLastName?.[0]}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate text-xs font-medium">{leave.requestorFirstName} {leave.requestorLastName}</p><p className={cn('mt-0.5 flex items-center gap-1 text-[10px]', config.className.split(' ').find(value => value.startsWith('text-')))}><Icon className="h-3 w-3" />{config.label}</p></div></div><p className="mt-2 text-[10px] text-muted-foreground">{format(new Date(`${leave.startDate}T12:00:00`), 'dd MMM', { locale: it })}{leave.endDate !== leave.startDate ? ` – ${format(new Date(`${leave.endDate}T12:00:00`), 'dd MMM', { locale: it })}` : ''}</p>{leave.notes && <p className="mt-1 line-clamp-2 text-[10px] text-muted-foreground">{leave.notes}</p>}{canReadAll && <div className="mt-2 grid grid-cols-2 gap-1"><Button type="button" variant="outline" size="sm" className="h-7 gap-1 px-2 text-[10px] text-destructive hover:text-destructive" disabled={updating} onClick={() => void manageLeave(leave.id, 'rejected')}>{updating ? <Loader2 className="h-3 w-3 animate-spin" /> : <X className="h-3 w-3" />}Rifiuta</Button><Button type="button" size="sm" className="h-7 gap-1 px-2 text-[10px]" disabled={updating} onClick={() => void manageLeave(leave.id, 'approved')}>{updating ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}Approva</Button></div>}</div>;
                                 })}
                             </CardContent>
                         </Card>
@@ -257,6 +284,17 @@ export default function CalendarioPage() {
             </main>
 
             <ActivityFormDialog open={formOpen} onOpenChange={setFormOpen} activity={editing} initialDate={initialDate} onSaved={loadData} />
+            {user && (
+                <LeaveRequestDialog
+                    open={leaveFormOpen}
+                    onOpenChange={setLeaveFormOpen}
+                    currentUser={user}
+                    operators={operators}
+                    canSelectUser={canReadAll}
+                    initialDate={leaveInitialDate}
+                    onSaved={loadData}
+                />
+            )}
 
             <Dialog open={Boolean(selected)} onOpenChange={open => { if (!open) setSelected(null); }}>
                 <DialogContent className="sm:max-w-lg">

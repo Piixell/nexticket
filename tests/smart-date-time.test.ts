@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
     assertSmartFieldsValid,
     commitSmartInput,
+    dateFromSmartValue,
+    smartValueFromDate,
     parseSmartDate,
     parseSmartQuarterTime,
 } from '../src/lib/forms/smart-date-time';
@@ -75,4 +77,20 @@ test('blocca il salvataggio quando un campo smart non è valido', () => {
         () => assertSmartFieldsValid({ 'Data inizio': true, 'Data fine': false }),
         /Controlla il campo Data fine/
     );
+});
+
+test('converte la data scelta dal calendario senza slittamenti di fuso orario', () => {
+    const selected = new Date(2026, 8, 22, 12, 0, 0);
+    assert.equal(smartValueFromDate(selected), '2026-09-22');
+
+    const restored = dateFromSmartValue('2026-09-22');
+    assert.ok(restored);
+    assert.equal(restored.getFullYear(), 2026);
+    assert.equal(restored.getMonth(), 8);
+    assert.equal(restored.getDate(), 22);
+});
+
+test('non apre il calendario su un valore data non canonico', () => {
+    assert.equal(dateFromSmartValue('22/09/2026'), undefined);
+    assert.equal(dateFromSmartValue('2026-02-30'), undefined);
 });

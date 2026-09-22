@@ -94,6 +94,31 @@ export function formatSmartDateValue(value: string): string {
     return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
+export function smartValueFromDate(date: Date): string {
+    const year = String(date.getFullYear()).padStart(4, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+export function dateFromSmartValue(value: string): Date | undefined {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return undefined;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const candidate = new Date(year, month - 1, day, 12, 0, 0);
+    if (
+        candidate.getFullYear() !== year
+        || candidate.getMonth() !== month - 1
+        || candidate.getDate() !== day
+    ) {
+        return undefined;
+    }
+    return candidate;
+}
+
 export function commitSmartInput(
     text: string,
     kind: 'date' | 'quarter-time',
