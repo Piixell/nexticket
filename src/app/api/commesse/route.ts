@@ -14,6 +14,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const body = await request.json();
-    return NextResponse.json(await createCommessa(body), { status: 201 });
+    try {
+        const body = await request.json();
+        return NextResponse.json(await createCommessa(body), { status: 201 });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Impossibile creare la commessa';
+        return NextResponse.json({ error: message }, { status: 400 });
+    }
 }

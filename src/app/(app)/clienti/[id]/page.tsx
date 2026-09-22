@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Separator } from '@/components/ui/separator';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
@@ -33,6 +32,8 @@ import {
     getProducts, getClientProducts, addClientProduct, removeClientProduct,
     type AppProduct,
     getClientModules, addClientModule, removeClientModule, type ClientModulesGroup,
+    getClientContacts, createClientContact, updateClientContact, deactivateClientContact,
+    type AppClientContact, type ClientContactInput,
 } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -51,12 +52,17 @@ export default function ClientDetailPage() {
     const [client, setClient] = useState<AppClient | null>(null);
     const [users, setUsers] = useState<AppUser[]>([]);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
+    const [contacts, setContacts] = useState<AppClientContact[]>([]);
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<ClientInput>({ name: '' });
     const [saving, setSaving] = useState(false);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
     const [deleting, setDeleting] = useState(false);
+    const [contactDialogOpen, setContactDialogOpen] = useState(false);
+    const [editingContact, setEditingContact] = useState<AppClientContact | null>(null);
+    const [contactForm, setContactForm] = useState<ClientContactInput>({ name: '' });
+    const [contactSaving, setContactSaving] = useState(false);
 
     const [allProducts, setAllProducts] = useState<AppProduct[]>([]);
     const [clientProducts, setClientProducts] = useState<AppProduct[]>([]);
@@ -70,18 +76,20 @@ export default function ClientDetailPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [clientData, usersData, commesseData, productsData, cProductsData] = await Promise.all([
+            const [clientData, usersData, commesseData, productsData, cProductsData, contactsData] = await Promise.all([
                 getClientById(clientId),
                 getProfiles(),
                 getCommesse(),
                 getProducts(),
                 getClientProducts(clientId),
+                getClientContacts(clientId, true),
             ]);
             setClient(clientData);
             setUsers(usersData);
             setCommesse(commesseData);
             setAllProducts(productsData);
             setClientProducts(cProductsData);
+            setContacts(contactsData);
         } catch (err) {
             console.error('Error loading client:', err);
             toast.error('Errore nel caricamento dati');
@@ -160,6 +168,56 @@ export default function ClientDetailPage() {
             setEditForm(p => ({ ...p, isActive: !client.isActive }));
         } catch (err: unknown) {
             toast.error(err instanceof Error ? err.message : 'Errore');
+        }
+    };
+
+    const openNewContact = () => {
+        setEditingContact(null);
+        setContactForm({ name: '', role: '', phone: '', email: '' });
+        setContactDialogOpen(true);
+    };
+
+    const openEditContact = (contact: AppClientContact) => {
+        setEditingContact(contact);
+        setContactForm({
+            name: contact.name,
+            role: contact.role || '',
+            phone: contact.phone || '',
+            email: contact.email || '',
+        });
+        setContactDialogOpen(true);
+    };
+
+    const saveContact = async () => {
+        if (!contactForm.name.trim()) {
+            toast.error('Nome del contatto obbligatorio');
+            return;
+        }
+        try {
+            setContactSaving(true);
+            if (editingContact) {
+                await updateClientContact(clientId, editingContact.id, contactForm);
+                toast.success('Contatto aggiornato');
+            } else {
+                await createClientContact(clientId, contactForm);
+                toast.success('Contatto creato');
+            }
+            setContacts(await getClientContacts(clientId, true));
+            setContactDialogOpen(false);
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore nel salvataggio del contatto');
+        } finally {
+            setContactSaving(false);
+        }
+    };
+
+    const removeContact = async (contact: AppClientContact) => {
+        try {
+            await deactivateClientContact(clientId, contact.id);
+            setContacts(await getClientContacts(clientId, true));
+            toast.success('Contatto disattivato');
+        } catch (err: unknown) {
+            toast.error(err instanceof Error ? err.message : 'Errore nella disattivazione del contatto');
         }
     };
 
@@ -371,9 +429,9 @@ export default function ClientDetailPage() {
                         <TabsTrigger value="contatti" className="text-xs gap-1">
                             <Phone className="h-3 w-3" />
                             Contatti
-                            {clientUsers.length > 0 && (
+                            {contacts.length + clientUsers.length > 0 && (
                                 <span className="ml-0.5 text-xs bg-primary/10 text-primary px-1 rounded-full">
-                                    {clientUsers.length}
+                                    {contacts.length + clientUsers.length}
                                 </span>
                             )}
                         </TabsTrigger>
@@ -595,10 +653,73 @@ export default function ClientDetailPage() {
                     {/* ── Tab: Contatti ── */}
                     <TabsContent value="contatti" className="mt-2 space-y-2">
                         <Card>
+                            <CardHeader className="py-2 px-3 flex flex-row items-center justify-between space-y-0">
+                                <CardTitle className="text-sm flex items-center gap-1.5">
+                                    <Mail className="h-3.5 w-3.5" />
+                                    Contatti per rapportini
+                                    <Badge variant="secondary" className="text-[10px] ml-1">{contacts.length}</Badge>
+                                </CardTitle>
+                                {canManage && (
+                                    <Button size="sm" className="h-7 text-xs gap-1" onClick={openNewContact}>
+                                        <Plus className="h-3 w-3" />Nuovo contatto
+                                    </Button>
+                                )}
+                            </CardHeader>
+                            <CardContent className="pt-0 px-3 pb-3">
+                                {contacts.length === 0 ? (
+                                    <div className="flex flex-col items-center justify-center py-8 text-center">
+                                        <Mail className="h-8 w-8 text-muted-foreground/30 mb-2" />
+                                        <p className="text-xs text-muted-foreground">Nessun contatto configurato per i rapportini</p>
+                                        <p className="text-[11px] text-muted-foreground/70 mt-1">In assenza di contatti sarà proposta l&apos;email principale del cliente.</p>
+                                    </div>
+                                ) : (
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Nome</TableHead>
+                                                <TableHead>Ruolo</TableHead>
+                                                <TableHead>Email</TableHead>
+                                                <TableHead>Telefono</TableHead>
+                                                <TableHead>Stato</TableHead>
+                                                {canManage && <TableHead className="w-20 text-right">Azioni</TableHead>}
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {contacts.map(contact => (
+                                                <TableRow key={contact.id} className={cn(!contact.isActive && 'opacity-60')}>
+                                                    <TableCell className="font-medium">{contact.name}</TableCell>
+                                                    <TableCell>{contact.role || '—'}</TableCell>
+                                                    <TableCell>{contact.email || '—'}</TableCell>
+                                                    <TableCell>{contact.phone || '—'}</TableCell>
+                                                    <TableCell>
+                                                        <Badge variant={contact.isActive ? 'default' : 'secondary'} className="text-[10px]">
+                                                            {contact.isActive ? 'Attivo' : 'Disattivato'}
+                                                        </Badge>
+                                                    </TableCell>
+                                                    {canManage && (
+                                                        <TableCell className="text-right">
+                                                            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEditContact(contact)}>
+                                                                <Edit3 className="h-3.5 w-3.5" />
+                                                            </Button>
+                                                            {contact.isActive && (
+                                                                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeContact(contact)}>
+                                                                    <X className="h-3.5 w-3.5" />
+                                                                </Button>
+                                                            )}
+                                                        </TableCell>
+                                                    )}
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                )}
+                            </CardContent>
+                        </Card>
+                        <Card>
                             <CardHeader className="py-2 px-3">
                                 <CardTitle className="text-sm flex items-center gap-1.5">
                                     <Users className="h-3.5 w-3.5" />
-                                    Utenti collegati
+                                    Utenti portale collegati
                                     <Badge variant="secondary" className="text-[10px] ml-1">{clientUsers.length}</Badge>
                                 </CardTitle>
                             </CardHeader>
@@ -757,6 +878,41 @@ export default function ClientDetailPage() {
                     </TabsContent>
                 </Tabs>
             </div>
+
+            <Dialog open={contactDialogOpen} onOpenChange={setContactDialogOpen}>
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{editingContact ? 'Modifica contatto' : 'Nuovo contatto'}</DialogTitle>
+                        <DialogDescription>
+                            L&apos;email è opzionale. Se assente, per il rapportino sarà usata l&apos;email principale del cliente.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-3 py-2">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="contact-name">Nome *</Label>
+                            <Input id="contact-name" value={contactForm.name} onChange={e => setContactForm(p => ({ ...p, name: e.target.value }))} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="contact-role">Ruolo</Label>
+                            <Input id="contact-role" value={contactForm.role || ''} onChange={e => setContactForm(p => ({ ...p, role: e.target.value }))} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="contact-email">Email</Label>
+                            <Input id="contact-email" type="email" value={contactForm.email || ''} onChange={e => setContactForm(p => ({ ...p, email: e.target.value }))} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="contact-phone">Telefono</Label>
+                            <Input id="contact-phone" value={contactForm.phone || ''} onChange={e => setContactForm(p => ({ ...p, phone: e.target.value }))} />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setContactDialogOpen(false)}>Annulla</Button>
+                        <Button onClick={saveContact} disabled={contactSaving || !contactForm.name.trim()}>
+                            {contactSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Salva
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             {/* Delete Confirm Dialog */}
             <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>

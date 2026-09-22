@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
@@ -291,8 +292,7 @@ function NewCommessaDialog({
     const [loading, setLoading] = useState(false);
     const [form, setForm] = useState<CommessaInput>(() => ({
         name: '',
-        clientName: '',
-        clientId: null,
+        clientId: '',
         description: '',
         budgetHours: 0,
         budgetEuro: 0,
@@ -302,11 +302,13 @@ function NewCommessaDialog({
         endDate: format(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
         status: 'active',
         teamId: null,
+        allowsTravel: false,
+        billable: true,
     }));
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!form.name || !form.clientName) return;
+        if (!form.name || !form.clientId) return;
 
         try {
             setLoading(true);
@@ -316,8 +318,7 @@ function NewCommessaDialog({
             // Reset form
             setForm({
                 name: '',
-                clientName: '',
-                clientId: null,
+                clientId: '',
                 description: '',
                 budgetHours: 0,
                 budgetEuro: 0,
@@ -327,6 +328,8 @@ function NewCommessaDialog({
                 endDate: format(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
                 status: 'active',
                 teamId: null,
+                allowsTravel: false,
+                billable: true,
             });
         } catch (err) {
             console.error('Error creating commessa:', err);
@@ -368,24 +371,15 @@ function NewCommessaDialog({
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="clientSelect">Cliente (Anagrafica)</Label>
+                            <Label htmlFor="clientSelect">Cliente *</Label>
                             <Select
-                                value={form.clientId || '_none'}
-                                onValueChange={v => {
-                                    if (v === '_none') {
-                                        updateField('clientId', null);
-                                    } else {
-                                        updateField('clientId', v);
-                                        const client = clients.find(c => c.id === v);
-                                        if (client) updateField('clientName', client.name);
-                                    }
-                                }}
+                                value={form.clientId || undefined}
+                                onValueChange={v => updateField('clientId', v)}
                             >
                                 <SelectTrigger id="clientSelect">
                                     <SelectValue placeholder="Seleziona da anagrafica" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="_none">Nessun cliente</SelectItem>
                                     {clients.map(c => (
                                         <SelectItem key={c.id} value={c.id}>🏢 {c.name}</SelectItem>
                                     ))}
@@ -394,16 +388,21 @@ function NewCommessaDialog({
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <Label htmlFor="clientName">Nome Cliente *</Label>
-                        <Input
-                            id="clientName"
-                            placeholder="Es. Acme Corp"
-                            value={form.clientName}
-                            onChange={e => updateField('clientName', e.target.value)}
-                            required
-                        />
-                        <p className="text-[10px] text-muted-foreground">Compilato automaticamente selezionando un cliente dall&apos;anagrafica, oppure inserisci manualmente.</p>
+                    <div className="grid grid-cols-2 gap-4 rounded-lg border p-4">
+                        <label className="flex items-center gap-3 text-sm">
+                            <Checkbox
+                                checked={form.billable}
+                                onCheckedChange={checked => updateField('billable', checked === true)}
+                            />
+                            Fatturabile
+                        </label>
+                        <label className="flex items-center gap-3 text-sm">
+                            <Checkbox
+                                checked={form.allowsTravel}
+                                onCheckedChange={checked => updateField('allowsTravel', checked === true)}
+                            />
+                            Prevede trasferte
+                        </label>
                     </div>
 
                     <div className="space-y-2">
@@ -521,7 +520,7 @@ function NewCommessaDialog({
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Annulla
                         </Button>
-                        <Button type="submit" disabled={loading || !form.name || !form.clientName} className="gap-2">
+                        <Button type="submit" disabled={loading || !form.name || !form.clientId} className="gap-2">
                             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                             Crea Commessa
                         </Button>

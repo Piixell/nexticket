@@ -8,6 +8,9 @@ export type { AppTeam, ProfileUpdateInput, TeamInput } from './profiles';
 export { getClients, getClientById, createClientCompany, updateClientCompany, deleteClientCompany } from './clients';
 export type { AppClient, ClientInput } from './clients';
 
+export { getClientContacts, createClientContact, updateClientContact, deactivateClientContact } from './client-contacts';
+export type { AppClientContact, ClientContactInput } from './client-contacts';
+
 export { getCommesse, getCommessaById, getAssignmentsByCommessa, getAllAssignments, createCommessa, updateCommessa, deleteCommessa, createAssignment, deleteAssignment, getTicketsByCommessa, getTimesheetByCommessa } from './commesse';
 export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './commesse';
 

@@ -68,6 +68,7 @@ const patch = <T>(path: string, body: unknown) => apiFetch<T>(path, { method: 'P
 export type { AppUser } from './dal/auth';
 export type { AppTeam, ProfileUpdateInput, TeamInput } from './dal/profiles';
 export type { AppClient, ClientInput } from './dal/clients';
+export type { AppClientContact, ClientContactInput } from './dal/client-contacts';
 export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
 export type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
 export type { AppTicketTimeEntry } from './dal/ticket-time-entries';
@@ -98,6 +99,7 @@ export const deleteTeam = (id: string) => del<void>(`/teams/${id}`);
 
 // ── Clients ───────────────────────────────────────────────────────────────────
 import type { AppClient, ClientInput } from './dal/clients';
+import type { AppClientContact, ClientContactInput } from './dal/client-contacts';
 
 export const getClients = (includeInactive?: boolean) =>
     get<AppClient[]>(`/clients${includeInactive ? '?includeInactive=true' : ''}`);
@@ -105,6 +107,19 @@ export const getClientById = (id: string) => get<AppClient>(`/clients/${id}`);
 export const createClientCompany = (data: ClientInput) => post<AppClient>('/clients', data);
 export const updateClientCompany = (id: string, data: Partial<ClientInput>) => patch<AppClient>(`/clients/${id}`, data);
 export const deleteClientCompany = (id: string) => del<void>(`/clients/${id}`);
+export const getClientContacts = (clientId: string, includeInactive = false) =>
+    get<AppClientContact[]>(
+        `/clients/${clientId}/contacts${includeInactive ? '?includeInactive=true' : ''}`
+    );
+export const createClientContact = (clientId: string, data: ClientContactInput) =>
+    post<AppClientContact>(`/clients/${clientId}/contacts`, data);
+export const updateClientContact = (
+    clientId: string,
+    contactId: string,
+    data: Partial<ClientContactInput>
+) => patch<AppClientContact>(`/clients/${clientId}/contacts/${contactId}`, data);
+export const deactivateClientContact = (clientId: string, contactId: string) =>
+    del<void>(`/clients/${clientId}/contacts/${contactId}`);
 
 // ── Products ────────────────────────────────────────────────────────────────
 import type { AppProduct, ProductInput } from './dal/products';

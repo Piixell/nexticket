@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
@@ -43,7 +44,6 @@ import {
     Calendar,
     Clock,
     Euro,
-    TrendingUp,
     AlertTriangle,
     Plus,
     Trash2,
@@ -73,6 +73,7 @@ import {
     type AssignmentInput,
     getProfiles,
     getTeams, type AppTeam,
+    getClients, type AppClient,
 } from '@/lib/api';
 import type { AppUser } from '@/lib/api';
 import { format } from 'date-fns';
@@ -118,6 +119,7 @@ export default function CommessaDetailPage() {
     const [timesheetEntries, setTimesheetEntries] = useState<TimesheetRow[]>([]);
     const [allUsers, setAllUsers] = useState<AppUser[]>([]);
     const [teams, setTeams] = useState<AppTeam[]>([]);
+    const [clients, setClients] = useState<AppClient[]>([]);
 
     const [editMode, setEditMode] = useState(false);
     const [editForm, setEditForm] = useState<Partial<CommessaInput>>({});
@@ -130,13 +132,14 @@ export default function CommessaDetailPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [commData, assignData, ticketData, tsData, usersData, teamsData] = await Promise.all([
+            const [commData, assignData, ticketData, tsData, usersData, teamsData, clientsData] = await Promise.all([
                 getCommessaById(commessaId),
                 getAssignmentsByCommessa(commessaId),
                 getTicketsByCommessa(commessaId),
                 getTimesheetByCommessa(commessaId),
                 getProfiles(),
                 getTeams(),
+                getClients(),
             ]);
             setCommessa(commData);
             setAssignments(assignData);
@@ -144,6 +147,7 @@ export default function CommessaDetailPage() {
             setTimesheetEntries(tsData);
             setAllUsers(usersData);
             setTeams(teamsData);
+            setClients(clientsData);
         } catch (err) {
             console.error('Error loading commessa:', err);
         } finally {
@@ -158,7 +162,7 @@ export default function CommessaDetailPage() {
         if (!commessa) return;
         setEditForm({
             name: commessa.name,
-            clientName: commessa.clientName,
+            clientId: commessa.clientId || '',
             description: commessa.description || '',
             budgetHours: commessa.budgetHours,
             budgetEuro: commessa.budgetEuro,
@@ -169,6 +173,8 @@ export default function CommessaDetailPage() {
             status: commessa.status,
             progress: commessa.progress,
             teamId: commessa.teamId,
+            allowsTravel: commessa.allowsTravel,
+            billable: commessa.billable,
         });
         setEditMode(true);
     };
@@ -328,13 +334,47 @@ export default function CommessaDetailPage() {
                                 <h1 className="text-xl font-bold">{commessa.name}</h1>
                             )}
                             {editMode ? (
-                                <Input
-                                    className="text-sm h-auto py-0.5 px-2 -ml-2 mt-1"
-                                    value={editForm.clientName}
-                                    onChange={e => setEditForm(p => ({ ...p, clientName: e.target.value }))}
-                                />
+                                <div className="mt-2 space-y-2">
+                                    <Select
+                                        value={editForm.clientId || undefined}
+                                        onValueChange={clientId => setEditForm(p => ({ ...p, clientId }))}
+                                    >
+                                        <SelectTrigger className="h-8 min-w-64">
+                                            <SelectValue placeholder="Seleziona cliente" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {clients.map(client => (
+                                                <SelectItem key={client.id} value={client.id}>{client.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <div className="flex gap-4 text-xs">
+                                        <label className="flex items-center gap-2">
+                                            <Checkbox
+                                                checked={editForm.billable === true}
+                                                onCheckedChange={checked => setEditForm(p => ({ ...p, billable: checked === true }))}
+                                            />
+                                            Fatturabile
+                                        </label>
+                                        <label className="flex items-center gap-2">
+                                            <Checkbox
+                                                checked={editForm.allowsTravel === true}
+                                                onCheckedChange={checked => setEditForm(p => ({ ...p, allowsTravel: checked === true }))}
+                                            />
+                                            Prevede trasferte
+                                        </label>
+                                    </div>
+                                </div>
                             ) : (
-                                <p className="text-sm text-muted-foreground mt-0.5">{commessa.clientName}</p>
+                                <div className="mt-0.5 flex items-center gap-2">
+                                    <p className="text-sm text-muted-foreground">{commessa.clientName}</p>
+                                    <Badge variant="secondary" className="text-[10px]">
+                                        {commessa.billable ? 'Fatturabile' : 'Non fatturabile'}
+                                    </Badge>
+                                    {commessa.allowsTravel && (
+                                        <Badge variant="secondary" className="text-[10px]">Trasferte</Badge>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </div>

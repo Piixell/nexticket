@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { getCommessaById, updateCommessa, deleteCommessa, getAssignmentsByCommessa, getTicketsByCommessa, getTimesheetByCommessa } from '@/lib/dal/commesse';
+import { getCommessaById, updateCommessa, deleteCommessa } from '@/lib/dal/commesse';
 
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -13,8 +13,13 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const body = await request.json();
-    return NextResponse.json(await updateCommessa((await params).id, body));
+    try {
+        const body = await request.json();
+        return NextResponse.json(await updateCommessa((await params).id, body));
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Impossibile aggiornare la commessa';
+        return NextResponse.json({ error: message }, { status: 400 });
+    }
 }
 
 export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {

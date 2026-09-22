@@ -1,6 +1,7 @@
 /* eslint-disable */
 import { prisma } from '@/lib/prisma';
 import type { CommessaStatus } from '@prisma/client';
+import { validateCommessaInput } from '@/lib/commesse/domain';
 
 export interface AppCommessa {
     id: string;
@@ -18,6 +19,9 @@ export interface AppCommessa {
     status: 'active' | 'completed' | 'on_hold' | 'cancelled';
     progress: number;
     teamId: string | null;
+    allowsTravel: boolean;
+    billable: boolean;
+    needsReview: boolean;
     createdAt: string;
     updatedAt: string;
     hoursConsumed?: number;
@@ -41,6 +45,9 @@ function rowToCommessa(row: any): AppCommessa {
         status: row.status as AppCommessa['status'],
         progress: Number(row.progress),
         teamId: row.teamId,
+        allowsTravel: row.allowsTravel,
+        billable: row.billable,
+        needsReview: row.needsReview,
         createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
         updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
     };
@@ -140,8 +147,8 @@ export async function getAllAssignments(): Promise<AppAssignment[]> {
 
 export interface CommessaInput {
     name: string;
-    clientName: string;
-    clientId?: string | null;
+    clientName?: string;
+    clientId: string;
     description?: string;
     budgetHours: number;
     budgetEuro: number;
@@ -152,6 +159,8 @@ export interface CommessaInput {
     status?: 'active' | 'completed' | 'on_hold' | 'cancelled';
     progress?: number;
     teamId?: string | null;
+    allowsTravel: boolean;
+    billable: boolean;
 }
 
 async function getNextCommessaCode(): Promise<string> {
@@ -172,13 +181,20 @@ async function getNextCommessaCode(): Promise<string> {
 // getNextTicketCode is imported from tickets.ts
 
 export async function createCommessa(input: CommessaInput): Promise<AppCommessa> {
+    const core = validateCommessaInput(input);
+    const client = await prisma.client.findFirst({
+        where: { id: core.clientId, isActive: true, deletedAt: null },
+        select: { id: true, name: true },
+    });
+    if (!client) throw new Error('Cliente non trovato o non attivo');
+
     const code = await getNextCommessaCode();
     const commessa = await prisma.commessa.create({
         data: {
             code,
-            name: input.name,
-            clientName: input.clientName,
-            clientId: input.clientId || null,
+            name: core.name,
+            clientName: client.name,
+            clientId: client.id,
             description: input.description ?? null,
             budgetHours: input.budgetHours,
             budgetEuro: input.budgetEuro,
@@ -189,6 +205,9 @@ export async function createCommessa(input: CommessaInput): Promise<AppCommessa>
             status: (input.status ?? 'active') as CommessaStatus,
             progress: input.progress ?? 0,
             teamId: input.teamId || null,
+            allowsTravel: core.allowsTravel,
+            billable: core.billable,
+            needsReview: false,
         },
     });
     return rowToCommessa(commessa);
@@ -197,8 +216,18 @@ export async function createCommessa(input: CommessaInput): Promise<AppCommessa>
 export async function updateCommessa(id: string, input: Partial<CommessaInput>): Promise<AppCommessa> {
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) data.name = input.name;
-    if (input.clientName !== undefined) data.clientName = input.clientName;
-    if (input.clientId !== undefined) data.clientId = input.clientId || null;
+    if (input.clientId !== undefined) {
+        const clientId = input.clientId.trim();
+        if (!clientId) throw new Error('Il cliente è obbligatorio');
+        const client = await prisma.client.findFirst({
+            where: { id: clientId, isActive: true, deletedAt: null },
+            select: { id: true, name: true },
+        });
+        if (!client) throw new Error('Cliente non trovato o non attivo');
+        data.clientId = client.id;
+        data.clientName = client.name;
+        data.needsReview = false;
+    }
     if (input.description !== undefined) data.description = input.description;
     if (input.budgetHours !== undefined) data.budgetHours = input.budgetHours;
     if (input.budgetEuro !== undefined) data.budgetEuro = input.budgetEuro;
@@ -209,6 +238,8 @@ export async function updateCommessa(id: string, input: Partial<CommessaInput>):
     if (input.status !== undefined) data.status = input.status as CommessaStatus;
     if (input.progress !== undefined) data.progress = input.progress;
     if (input.teamId !== undefined) data.teamId = input.teamId || null;
+    if (input.allowsTravel !== undefined) data.allowsTravel = input.allowsTravel;
+    if (input.billable !== undefined) data.billable = input.billable;
 
     const commessa = await prisma.commessa.update({ where: { id }, data });
     return rowToCommessa(commessa);
