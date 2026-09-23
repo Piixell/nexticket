@@ -26,13 +26,18 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'La password deve essere di almeno 6 caratteri' }, { status: 400 });
         }
 
-        // client_admin can ONLY create 'client' users for their own clientId
+        // client_admin can only create client users for their own company,
+        // without assigning internal teams or departments.
         let actualRole = role ?? 'employee';
         let actualClientId = clientId ?? null;
+        let actualDepartment = department ?? null;
+        let actualTeamId = teamId ?? null;
 
         if (sessionUser.role === 'client_admin') {
             actualRole = 'client';
             actualClientId = sessionUser.clientId;
+            actualDepartment = null;
+            actualTeamId = null;
         }
 
         const newUser = await createProfile({
@@ -43,8 +48,8 @@ export async function POST(request: NextRequest) {
             role: actualRole,
             phone: phone ?? null,
             position: position ?? null,
-            department: department ?? null,
-            teamId: teamId ?? null,
+            department: actualDepartment,
+            teamId: actualTeamId,
             clientId: actualClientId,
         });
 

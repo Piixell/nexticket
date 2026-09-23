@@ -41,8 +41,8 @@ const roleConfig: Record<string, { label: string; color: string; icon: string }>
 };
 
 // ──────────────── Create User Dialog ────────────────
-function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdminOrManager }: {
-    open: boolean; onOpenChange: (o: boolean) => void; onCreated: () => void; teams: AppTeam[]; clients: AppClient[]; isAdminOrManager: boolean;
+function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdminOrManager, isClientAdmin }: {
+    open: boolean; onOpenChange: (o: boolean) => void; onCreated: () => void; teams: AppTeam[]; clients: AppClient[]; isAdminOrManager: boolean; isClientAdmin: boolean;
 }) {
     const [saving, setSaving] = useState(false);
     const [showPwd, setShowPwd] = useState(false);
@@ -50,9 +50,16 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
     const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
     const [form, setForm] = useState({
         email: '', password: '', firstName: '', lastName: '',
-        role: 'employee', phone: '', position: '', department: '', teamId: '', clientId: '',
+        role: isClientAdmin ? 'client' : 'employee', phone: '', position: '', department: '', teamId: '', clientId: '',
     });
     const set = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
+
+    useEffect(() => {
+        if (!isClientAdmin) return;
+        setForm(previous => ({ ...previous, role: 'client', department: '', teamId: '', clientId: '' }));
+        setTeamSelection({ text: '', selectedId: null });
+        setClientSelection({ text: '', selectedId: null });
+    }, [isClientAdmin]);
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
@@ -65,8 +72,10 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     ...form,
-                    teamId: form.teamId || null,
-                    clientId: (form.role === 'client' || form.role === 'client_admin')
+                    role: isClientAdmin ? 'client' : form.role,
+                    department: isClientAdmin ? null : form.department,
+                    teamId: isClientAdmin ? null : form.teamId || null,
+                    clientId: (!isClientAdmin && (form.role === 'client' || form.role === 'client_admin'))
                         ? form.clientId || null
                         : null,
                 }),
@@ -76,7 +85,7 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
             toast.success('Utente creato con successo');
             onCreated();
             onOpenChange(false);
-            setForm({ email: '', password: '', firstName: '', lastName: '', role: 'employee', phone: '', position: '', department: '', teamId: '', clientId: '' });
+            setForm({ email: '', password: '', firstName: '', lastName: '', role: isClientAdmin ? 'client' : 'employee', phone: '', position: '', department: '', teamId: '', clientId: '' });
             setTeamSelection({ text: '', selectedId: null });
             setClientSelection({ text: '', selectedId: null });
         } catch (err: unknown) {
@@ -106,10 +115,10 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
                             </Button>
                         </div>
                     </div>
-                    <div className={`grid gap-3 ${form.role === 'client_admin' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                    <div className={`grid gap-3 ${isClientAdmin || form.role === 'client_admin' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                         <div>
                             <Label className="text-xs mb-1.5">Ruolo</Label>
-                            <Select value={form.role} onValueChange={v => {
+                            <Select value={form.role} disabled={isClientAdmin} onValueChange={v => {
                                 set('role', v);
                                 if (v === 'client_admin') {
                                     setTeamSelection({ text: '', selectedId: null });
@@ -126,7 +135,7 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
                                 </SelectContent>
                             </Select>
                         </div>
-                        {form.role !== 'client_admin' && (
+                        {!isClientAdmin && form.role !== 'client_admin' && (
                             <div>
                                 <Label className="text-xs mb-1.5">Team</Label>
                                 <EntityAutocomplete
@@ -170,9 +179,9 @@ function CreateUserDialog({ open, onOpenChange, onCreated, teams, clients, isAdm
                         </div>
                     )}
                     {form.role !== 'client_admin' && (
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className={cn('grid gap-3', isClientAdmin ? 'grid-cols-1' : 'grid-cols-2')}>
                             <div><Label className="text-xs mb-1.5">Posizione</Label><Input value={form.position} onChange={e => set('position', e.target.value)} placeholder="Developer" /></div>
-                            <div><Label className="text-xs mb-1.5">Dipartimento</Label><Input value={form.department} onChange={e => set('department', e.target.value)} placeholder="Engineering" /></div>
+                            {!isClientAdmin && <div><Label className="text-xs mb-1.5">Dipartimento</Label><Input value={form.department} onChange={e => set('department', e.target.value)} placeholder="Engineering" /></div>}
                         </div>
                     )}
                     <div><Label className="text-xs mb-1.5">Telefono</Label><Input value={form.phone} onChange={e => set('phone', e.target.value)} placeholder="+39 333 1234567" /></div>
@@ -513,6 +522,7 @@ export default function UtentiPage() {
     const isAdmin = currentUser?.role === 'admin';
     const isAdminOrManager = currentUser?.role === 'admin' || currentUser?.role === 'manager';
     const isClientAdmin = currentUser?.role === 'client_admin';
+    const isClientUser = currentUser?.role === 'client' || isClientAdmin;
 
     const [search, setSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState<string>('all');
@@ -603,7 +613,7 @@ export default function UtentiPage() {
             <div className="p-6 space-y-6 animate-fade-in">
 
                 {/* KPI Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                {!isClientUser && <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
                     <Card className="cursor-pointer hover:shadow-md transition-all" onClick={() => { setRoleFilter('all'); setStatusFilter('active'); }}>
                         <CardContent className="p-4 flex items-center gap-3">
                             <div className="p-2 rounded-lg bg-primary/10"><Users className="h-5 w-5 text-primary" /></div>
@@ -621,13 +631,13 @@ export default function UtentiPage() {
                             </Card>
                         );
                     })}
-                </div>
+                </div>}
 
                 {/* Tabs */}
                 <Tabs defaultValue="users">
                     <TabsList>
                         <TabsTrigger value="users" className="gap-1.5"><Users className="h-3.5 w-3.5" />Utenti</TabsTrigger>
-                        <TabsTrigger value="teams" className="gap-1.5"><Building2 className="h-3.5 w-3.5" />Team</TabsTrigger>
+                        {!isClientUser && <TabsTrigger value="teams" className="gap-1.5"><Building2 className="h-3.5 w-3.5" />Team</TabsTrigger>}
                     </TabsList>
 
                     {/* ── USERS TAB ── */}
@@ -739,7 +749,7 @@ export default function UtentiPage() {
                     </TabsContent>
 
                     {/* ── TEAMS TAB ── */}
-                    <TabsContent value="teams" className="space-y-4 mt-4">
+                    {!isClientUser && <TabsContent value="teams" className="space-y-4 mt-4">
                         <div className="flex items-center justify-between">
                             <p className="text-sm text-muted-foreground">{teams.length} team configurati</p>
                             {isAdminOrManager && (
@@ -815,12 +825,12 @@ export default function UtentiPage() {
                                 );
                             })}
                         </div>
-                    </TabsContent>
+                    </TabsContent>}
                 </Tabs>
             </div>
 
             {/* Dialogs */}
-            <CreateUserDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={loadData} teams={teams} clients={clients} isAdminOrManager={isAdminOrManager || isAdmin} />
+            <CreateUserDialog open={createOpen} onOpenChange={setCreateOpen} onCreated={loadData} teams={teams} clients={clients} isAdminOrManager={isAdminOrManager} isClientAdmin={isClientAdmin} />
             <EditUserDialog open={editOpen} onOpenChange={setEditOpen} user={editUser} onSaved={loadData} teams={teams} clients={clients} />
             <TeamDialog open={teamDialogOpen} onOpenChange={setTeamDialogOpen} team={editTeam} onSaved={loadData} managers={managers} />
             <ConfirmDeleteDialog open={deleteOpen} onOpenChange={setDeleteOpen}

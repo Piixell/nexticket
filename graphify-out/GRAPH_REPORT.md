@@ -1,16 +1,16 @@
-# Graph Report - nexticket  (2026-09-22)
+# Graph Report - nexticket  (2026-09-23)
 
 ## Corpus Check
-- 205 files · ~124,813 words
+- 207 files · ~125,209 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 1058 nodes · 2398 edges · 84 communities detected
-- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 217 edges (avg confidence: 0.81)
+- 1062 nodes · 2422 edges · 86 communities detected
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 225 edges (avg confidence: 0.81)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8dd7d5d4`
+- Built from commit: `2fd1a01b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -66,11 +66,11 @@
 - [[_COMMUNITY_Community 48|Community 48]]
 - [[_COMMUNITY_Community 49|Community 49]]
 - [[_COMMUNITY_Community 50|Community 50]]
-- [[_COMMUNITY_Community 54|Community 54]]
-- [[_COMMUNITY_Community 55|Community 55]]
+- [[_COMMUNITY_Community 51|Community 51]]
+- [[_COMMUNITY_Community 52|Community 52]]
 - [[_COMMUNITY_Community 56|Community 56]]
-- [[_COMMUNITY_Community 80|Community 80]]
-- [[_COMMUNITY_Community 81|Community 81]]
+- [[_COMMUNITY_Community 57|Community 57]]
+- [[_COMMUNITY_Community 58|Community 58]]
 - [[_COMMUNITY_Community 82|Community 82]]
 - [[_COMMUNITY_Community 83|Community 83]]
 - [[_COMMUNITY_Community 84|Community 84]]
@@ -99,13 +99,15 @@
 - [[_COMMUNITY_Community 107|Community 107]]
 - [[_COMMUNITY_Community 108|Community 108]]
 - [[_COMMUNITY_Community 109|Community 109]]
+- [[_COMMUNITY_Community 110|Community 110]]
+- [[_COMMUNITY_Community 111|Community 111]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `auth()` - 125 edges
 2. `cn()` - 75 edges
 3. `get()` - 35 edges
-4. `Badge()` - 27 edges
-5. `PATCH()` - 25 edges
+4. `PATCH()` - 28 edges
+5. `Badge()` - 27 edges
 6. `canAccessTicket()` - 24 edges
 7. `DELETE()` - 23 edges
 8. `Label()` - 23 edges
@@ -131,215 +133,207 @@
 - **Notification Delivery Pipeline** — dal_notifications_createnotification, dal_notifications_createnotificationsafe, dal_notifications_sendemailnotification [INFERRED 0.85]
 - **Ticket Mutation Triggers Notification** — dal_tickets_createticketcomment, dal_tickets_updateticketstatus, dal_tickets_updateticket, dal_notifications_createnotificationsafe [INFERRED 0.85]
 
-## Communities (110 total, 37 thin omitted)
+## Communities (112 total, 41 thin omitted)
 
 ### Community 0 - "Community 0"
+Cohesion: 0.05
+Nodes (61): activityHoursFromMinutes(), getActivityReportTotals(), groupActivitiesByCommessa(), groupActivitiesByDay(), groupActivitiesByOperator(), groupActivitiesByTicket(), emptyForm(), submit() (+53 more)
+
+### Community 1 - "Community 1"
 Cohesion: 0.07
 Nodes (42): GET(), DAL Barrel Export, AppNotification Interface, createNotification(), createNotificationSafe(), deleteAllReadNotifications(), deleteNotification(), getNotifications() (+34 more)
 
-### Community 1 - "Community 1"
-Cohesion: 0.11
-Nodes (49): AppTicket Interface, addClientModule(), addClientProduct(), apiFetch(), createActivity(), createAssignment(), createClientCompany(), createCommessa() (+41 more)
-
 ### Community 2 - "Community 2"
-Cohesion: 0.07
-Nodes (38): buildActivityTiming(), canMutateActivity(), canReadAllActivities(), cleanEmail(), localInstant(), normalizeTravelDetails(), resolveReportRecipient(), validateActivityRelations() (+30 more)
-
-### Community 3 - "Community 3"
 Cohesion: 0.08
 Nodes (46): Activity Log Table, App Settings Table, Auto Code Generation Pattern, Auto updated_at Trigger Pattern, Budget Warning System, check_budget_warning Trigger, Clients Table, Commessa Assignments Table (+38 more)
 
+### Community 3 - "Community 3"
+Cohesion: 0.11
+Nodes (30): changeClientText(), changeCommessaText(), emptyForm(), load(), save(), validActivityFields(), changeActivityClientSelection(), changeActivityCommessaSelection() (+22 more)
+
 ### Community 4 - "Community 4"
+Cohesion: 0.1
+Nodes (30): buildActivityTiming(), canMutateActivity(), canReadAllActivities(), cleanEmail(), localInstant(), normalizeTravelDetails(), resolveReportRecipient(), validateActivityRelations() (+22 more)
+
+### Community 5 - "Community 5"
 Cohesion: 0.1
 Nodes (34): getInboundBotProfileId(), appendComment(), claimInboundEmail(), detectSkipReason(), extractBody(), extractEmailFromSmtpFrom(), findThreadTicketId(), notifyOperators() (+26 more)
 
-### Community 5 - "Community 5"
-Cohesion: 0.07
-Nodes (10): cn(), cn(), cn(), cn(), useChart(), Checkbox(), cn(), cn() (+2 more)
-
 ### Community 6 - "Community 6"
-Cohesion: 0.1
-Nodes (26): submit(), assertSmartFieldsValid(), commitSmartInput(), dateFromSmartValue(), formatSmartDateValue(), parseSmartDate(), parseSmartQuarterTime(), smartValueFromDate() (+18 more)
+Cohesion: 0.08
+Nodes (7): cn(), cn(), cn(), Checkbox(), cn(), cn(), PopoverDescription()
 
 ### Community 7 - "Community 7"
-Cohesion: 0.17
-Nodes (21): changeClientText(), changeCommessaText(), emptyForm(), load(), save(), validActivityFields(), changeActivityClientSelection(), changeActivityCommessaSelection() (+13 more)
+Cohesion: 0.13
+Nodes (27): confirm(), addClientProduct(), apiFetch(), createActivity(), createActivityReportRequest(), createClientContact(), createCommessa(), createDevelopmentCategory() (+19 more)
 
 ### Community 8 - "Community 8"
-Cohesion: 0.14
-Nodes (18): DELETE(), GET(), POST(), createTicketAttachment(), deleteTicketAttachment(), getTicketAttachments(), mapRow(), storeTicketAttachment() (+10 more)
+Cohesion: 0.13
+Nodes (21): createAssignment(), deleteAssignment(), deleteCommessa(), get(), getAssignmentsByCommessa(), getClientById(), getClientModules(), getClientProducts() (+13 more)
 
 ### Community 9 - "Community 9"
+Cohesion: 0.15
+Nodes (13): getTicketsByCommessa(), deleteStandaloneActivity(), updateStandaloneActivity(), AppTicket Interface, activityError(), DELETE(), GET(), PATCH() (+5 more)
+
+### Community 10 - "Community 10"
+Cohesion: 0.12
+Nodes (17): AppLayoutInner(), DashboardLayout(), AppProvider Context, playNotificationSound, sessionUserToAppUser Converter, AppUser Interface, useNotifications(), useRealtime() (+9 more)
+
+### Community 11 - "Community 11"
 Cohesion: 0.09
 Nodes (26): Middleware Route Matcher, Protected Route Paths, Proxy Middleware, ClientDetailPage, ClientiPage (Client Listing), ColumnFilter (Header Filter Popover), CreateUserDialog, EditUserDialog (+18 more)
 
-### Community 10 - "Community 10"
-Cohesion: 0.13
-Nodes (14): GET(), POST(), GET(), POST(), GET(), POST(), getCommesse(), getTimesheetByCommessa() (+6 more)
-
-### Community 11 - "Community 11"
-Cohesion: 0.14
-Nodes (11): getClients(), getProfiles(), getTeams(), updateProfile(), cn(), DropdownMenuPortal(), DropdownMenuTrigger(), Tabs() (+3 more)
-
 ### Community 12 - "Community 12"
-Cohesion: 0.19
-Nodes (13): createProfile(), createTeam(), deleteProfile(), deleteTeam(), getProfiles(), getTeams(), updateTeam(), GET() (+5 more)
+Cohesion: 0.15
+Nodes (17): GET(), POST(), createTicketAttachment(), deleteTicketAttachment(), getTicketAttachments(), mapRow(), storeTicketAttachment(), getSupabaseBrowserClient() (+9 more)
 
 ### Community 13 - "Community 13"
+Cohesion: 0.13
+Nodes (16): GET(), POST(), validateCommessaInput(), GET(), POST(), createAssignment(), createCommessa(), deleteCommessa() (+8 more)
+
+### Community 14 - "Community 14"
 Cohesion: 0.16
 Nodes (13): addClientModule(), getClientModules(), removeClientModule(), createProductModule(), deleteProductModule(), getProductModules(), mapModuleRow(), updateProductModule() (+5 more)
 
-### Community 14 - "Community 14"
-Cohesion: 0.14
-Nodes (13): AppLayoutInner(), DashboardLayout(), AppProvider Context, playNotificationSound, sessionUserToAppUser Converter, AppUser Interface, useNotifications(), useRealtime() (+5 more)
-
 ### Community 15 - "Community 15"
 Cohesion: 0.13
-Nodes (16): setClientProducts(), handleAddModule(), handleAddProduct(), handleRemoveModule(), handleRemoveProduct(), handleTabChange(), handleToggleActive(), loadModules() (+8 more)
+Nodes (17): setClientProducts(), handleAddModule(), handleAddProduct(), handleRemoveModule(), handleRemoveProduct(), handleTabChange(), handleToggleActive(), loadModules() (+9 more)
 
 ### Community 16 - "Community 16"
-Cohesion: 0.17
-Nodes (13): GET(), POST(), validateCommessaInput(), createAssignment(), createCommessa(), deleteCommessa(), getAllAssignments(), getAssignmentsByCommessa() (+5 more)
+Cohesion: 0.19
+Nodes (13): createProfile(), createTeam(), deleteProfile(), deleteTeam(), getProfiles(), getTeams(), updateTeam(), GET() (+5 more)
 
 ### Community 17 - "Community 17"
-Cohesion: 0.15
-Nodes (6): groupActivitiesByDay(), getAllTicketTimeEntries(), cn(), Table(), TableBody(), TableHeader()
-
-### Community 18 - "Community 18"
-Cohesion: 0.16
-Nodes (11): useIsMobile(), handleLogout(), cn(), handleKeyDown(), SidebarMenu(), SidebarMenuButton(), SidebarMenuItem(), useSidebar() (+3 more)
-
-### Community 19 - "Community 19"
 Cohesion: 0.19
 Nodes (13): addClientProduct(), getClientProducts(), removeClientProduct(), AppProduct Interface, createProduct(), deleteProduct(), getProductById(), getProducts() (+5 more)
 
+### Community 18 - "Community 18"
+Cohesion: 0.15
+Nodes (11): calculateHours(), handleEndTimeChange(), handleOpenDialog(), handleSave(), handleStartTimeChange(), resetForm(), filterActivities(), getActivitySaveTarget() (+3 more)
+
+### Community 19 - "Community 19"
+Cohesion: 0.15
+Nodes (11): GET(), POST(), canManage(), GET(), POST(), deleteAssignment(), createDevelopmentCategory(), getDevelopmentCategories() (+3 more)
+
 ### Community 20 - "Community 20"
-Cohesion: 0.18
-Nodes (12): GET(), POST(), getTicketsByCommessa(), canAccessTicket(), canDeleteTicket(), isClientRole(), isInternalRole(), PATCH() (+4 more)
+Cohesion: 0.15
+Nodes (12): GET(), POST(), listActivities(), createStandaloneActivity(), createTicketTimeEntry(), deleteTicketTimeEntry(), getAllTicketTimeEntries(), getTicketTimeEntries() (+4 more)
 
 ### Community 21 - "Community 21"
-Cohesion: 0.16
-Nodes (10): cn(), handleNotificationClick(), handleViewAll(), toggleTheme(), cn(), groupByDate(), Badge(), ScrollArea() (+2 more)
+Cohesion: 0.23
+Nodes (11): getTimesheetByCommessa(), approveTimesheetEntry(), bulkApproveTimesheetEntries(), createTimesheetEntry(), dateStr(), deleteTimesheetEntry(), getTimesheetEntries(), getTimesheetEntryById() (+3 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.18
-Nodes (16): approveTimesheetEntry(), createTimesheetEntry(), deleteTimesheetEntry(), getAppSettings(), getCommesse(), getTickets(), getTimesheetEntries(), updateTimesheetEntry() (+8 more)
+Cohesion: 0.2
+Nodes (12): createLeaveRequest(), dateStr(), getLeaveRequests(), mapLeaveRequest(), updateLeaveRequestStatus(), canManageLeaveRequests(), isValidIsoDate(), normalizeLeaveRequestInput() (+4 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.19
-Nodes (17): addEditTag(), async(), cancelEdit(), formatFileSize(), getFileIcon(), handleDeleteAttachment(), handleFileUpload(), handleStatusChange() (+9 more)
+Cohesion: 0.21
+Nodes (16): addEditTag(), async(), cancelEdit(), formatFileSize(), getFileIcon(), handleDeleteAttachment(), handleFileUpload(), handleStatusChange() (+8 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.18
-Nodes (10): GET(), POST(), listActivities(), createStandaloneActivity(), createTicketTimeEntry(), getAllTicketTimeEntries(), getTicketTimeEntries(), getTimeEntrySummaryByOperator() (+2 more)
-
-### Community 25 - "Community 25"
-Cohesion: 0.19
-Nodes (7): deleteAssignment(), updateLeaveRequestStatus(), deleteStandaloneActivity(), activityError(), DELETE(), GET(), PATCH()
-
-### Community 26 - "Community 26"
-Cohesion: 0.21
-Nodes (14): canManage(), DELETE(), PATCH(), canManage(), GET(), POST(), createClientContact(), deactivateClientContact() (+6 more)
-
-### Community 27 - "Community 27"
-Cohesion: 0.12
-Nodes (15): get(), getAllAssignments(), getAssignmentsByCommessa(), getCommessaById(), getDashboardData(), getDevelopmentCategories(), getLeaveRequests(), getNotifications() (+7 more)
-
-### Community 28 - "Community 28"
-Cohesion: 0.21
-Nodes (11): createLeaveRequest(), dateStr(), getLeaveRequests(), mapLeaveRequest(), canManageLeaveRequests(), isValidIsoDate(), normalizeLeaveRequestInput(), normalizeLeaveStatusUpdate() (+3 more)
-
-### Community 29 - "Community 29"
 Cohesion: 0.25
 Nodes (7): getCurrentUserProfile(), getProfileById(), profileToAppUser(), getProfileById(), updateProfile(), PATCH(), POST()
 
+### Community 25 - "Community 25"
+Cohesion: 0.23
+Nodes (8): useIsMobile(), cn(), handleKeyDown(), SidebarMenu(), SidebarMenuButton(), SidebarMenuItem(), useSidebar(), Skeleton()
+
+### Community 26 - "Community 26"
+Cohesion: 0.32
+Nodes (8): GET(), POST(), createClientCompany(), deleteClientCompany(), getClientById(), getClients(), rowToClient(), updateClientCompany()
+
+### Community 27 - "Community 27"
+Cohesion: 0.21
+Nodes (7): createLeave(), createOnDay(), format(), getLeaveRequests(), updateLeaveRequestStatus(), activityOccursOnCalendarDay(), buildCalendarEvents()
+
+### Community 28 - "Community 28"
+Cohesion: 0.28
+Nodes (11): canManage(), DELETE(), PATCH(), createClientContact(), deactivateClientContact(), getClientContacts(), mapContact(), normalizeEmail() (+3 more)
+
+### Community 29 - "Community 29"
+Cohesion: 0.29
+Nodes (10): createTeam(), deleteTeam(), getClients(), getProfiles(), getTeams(), updateTeam(), DropdownMenuTrigger(), handleDeleteConfirm() (+2 more)
+
 ### Community 30 - "Community 30"
-Cohesion: 0.22
-Nodes (10): CompanyTab(), CardDescription(), CardFooter(), cn(), SelectItem(), SelectLabel(), SelectScrollDownButton(), SelectScrollUpButton() (+2 more)
+Cohesion: 0.18
+Nodes (7): createTicket(), getDevelopmentCategories(), uploadTicketAttachment(), addTag(), reset(), submit(), update()
 
 ### Community 31 - "Community 31"
-Cohesion: 0.32
-Nodes (9): approveTimesheetEntry(), bulkApproveTimesheetEntries(), createTimesheetEntry(), dateStr(), deleteTimesheetEntry(), getTimesheetEntries(), getTimesheetEntryById(), updateTimesheetEntry() (+1 more)
+Cohesion: 0.31
+Nodes (8): DELETE(), GET(), POST(), canAccessTicket(), canDeleteTicket(), isInternalRole(), PATCH(), DevelopmentLayout()
 
 ### Community 32 - "Community 32"
-Cohesion: 0.21
-Nodes (6): calculateHours(), handleEndTimeChange(), handleOpenDialog(), handleSave(), handleStartTimeChange(), resetForm()
-
-### Community 33 - "Community 33"
-Cohesion: 0.23
-Nodes (11): addModule(), cancelEditModule(), handleDelete(), handleDeleteModule(), handleSave(), saveModule(), startEditModule(), getProductById() (+3 more)
-
-### Community 34 - "Community 34"
-Cohesion: 0.23
-Nodes (6): createLeave(), createOnDay(), format(), getActivities(), activityOccursOnCalendarDay(), buildCalendarEvents()
-
-### Community 35 - "Community 35"
-Cohesion: 0.31
-Nodes (6): chooseLegacyCommessa(), mapLegacyTimeEntry(), chunks(), matchesLegacyTimesheet(), migrateActivities(), summarizeMigration()
-
-### Community 36 - "Community 36"
-Cohesion: 0.22
-Nodes (6): emptyForm(), userLabel(), handleDelete(), handleSubmit(), Label(), SmartDateInput()
-
-### Community 37 - "Community 37"
 Cohesion: 0.33
 Nodes (9): generateTimesheetEntries(), getCommessaById(), getLeavesByUser(), getNotificationsByUser(), getTicketsByCommessa(), getTimesheetByCommessa(), getTimesheetByUser(), getUnreadNotificationsCount() (+1 more)
 
-### Community 38 - "Community 38"
-Cohesion: 0.47
-Nodes (6): createClientCompany(), deleteClientCompany(), getClientById(), getClients(), rowToClient(), updateClientCompany()
+### Community 33 - "Community 33"
+Cohesion: 0.31
+Nodes (6): chooseLegacyCommessa(), mapLegacyTimeEntry(), chunks(), matchesLegacyTimesheet(), migrateActivities(), summarizeMigration()
 
-### Community 39 - "Community 39"
-Cohesion: 0.24
-Nodes (4): addTag(), reset(), submit(), update()
+### Community 34 - "Community 34"
+Cohesion: 0.31
+Nodes (6): cn(), handleNotificationClick(), handleViewAll(), toggleTheme(), ScrollArea(), ScrollBar()
 
-### Community 40 - "Community 40"
-Cohesion: 0.38
-Nodes (7): getNotificationPreferences(), getOrCreateNotificationPreferences(), mapPreference(), updateAllNotificationPreferences(), updateNotificationPreference(), GET(), PUT()
-
-### Community 41 - "Community 41"
+### Community 35 - "Community 35"
 Cohesion: 0.47
 Nodes (6): createDefaultAppSettings(), getAppSettings(), mapRow(), updateAppSettings(), GET(), POST()
 
-### Community 42 - "Community 42"
+### Community 36 - "Community 36"
+Cohesion: 0.38
+Nodes (7): getNotificationPreferences(), getOrCreateNotificationPreferences(), mapPreference(), updateAllNotificationPreferences(), updateNotificationPreference(), GET(), PUT()
+
+### Community 37 - "Community 37"
+Cohesion: 0.39
+Nodes (7): getClientCommesse(), getClientUsers(), handleDelete(), handleSubmit(), set(), createClientCompany(), deleteClientCompany()
+
+### Community 38 - "Community 38"
+Cohesion: 0.39
+Nodes (7): addModule(), cancelEditModule(), handleDelete(), handleDeleteModule(), handleSave(), saveModule(), startEditModule()
+
+### Community 39 - "Community 39"
 Cohesion: 0.46
 Nodes (4): filterEntityOptions(), normalize(), resolveEntityOption(), updateEntityAutocompleteText()
 
-### Community 43 - "Community 43"
-Cohesion: 0.48
-Nodes (5): getClientCommesse(), getClientUsers(), handleDelete(), handleSubmit(), set()
+### Community 40 - "Community 40"
+Cohesion: 0.38
+Nodes (3): cn(), groupByDate(), Separator()
 
-### Community 44 - "Community 44"
-Cohesion: 0.6
-Nodes (3): filterActivities(), getActivitySaveTarget(), getActivityTotals()
+### Community 41 - "Community 41"
+Cohesion: 0.38
+Nodes (3): handleLogout(), TooltipContent(), TooltipProvider()
 
-### Community 46 - "Community 46"
+### Community 42 - "Community 42"
+Cohesion: 0.33
+Nodes (5): createProduct(), deleteProduct(), getProducts(), handleDelete(), handleSubmit()
+
+### Community 48 - "Community 48"
 Cohesion: 0.5
 Nodes (4): CreateProductDialog, ProdottiPage (Product Catalog), ProductDetailPage, GET /api/products/[id]/modules
 
-### Community 50 - "Community 50"
+### Community 52 - "Community 52"
 Cohesion: 0.67
 Nodes (3): useApp Hook, NexTicket Platform, AppSidebar Component
 
 ## Knowledge Gaps
-- **70 isolated node(s):** `SkipInboundError`, `ResendApiError`, `Activity Log Table`, `App Settings Table`, `Ticket Attachments Table` (+65 more)
+- **69 isolated node(s):** `SkipInboundError`, `ResendApiError`, `Activity Log Table`, `App Settings Table`, `Ticket Attachments Table` (+64 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `auth()` connect `Community 10` to `Community 0`, `Community 2`, `Community 38`, `Community 8`, `Community 41`, `Community 12`, `Community 13`, `Community 16`, `Community 19`, `Community 20`, `Community 24`, `Community 25`, `Community 26`, `Community 28`, `Community 29`, `Community 31`?**
-  _High betweenness centrality (0.204) - this node is a cross-community bridge._
-- **Why does `Boolean()` connect `Community 2` to `Community 16`, `Community 34`, `Community 20`, `Community 4`?**
-  _High betweenness centrality (0.161) - this node is a cross-community bridge._
-- **Why does `cn()` connect `Community 5` to `Community 32`, `Community 34`, `Community 36`, `Community 6`, `Community 39`, `Community 7`, `Community 42`, `Community 43`, `Community 11`, `Community 14`, `Community 15`, `Community 17`, `Community 18`, `Community 21`, `Community 22`, `Community 23`, `Community 30`?**
-  _High betweenness centrality (0.140) - this node is a cross-community bridge._
+- **Why does `auth()` connect `Community 19` to `Community 1`, `Community 35`, `Community 4`, `Community 9`, `Community 12`, `Community 13`, `Community 14`, `Community 16`, `Community 17`, `Community 20`, `Community 21`, `Community 22`, `Community 24`, `Community 26`, `Community 28`, `Community 31`?**
+  _High betweenness centrality (0.197) - this node is a cross-community bridge._
+- **Why does `Boolean()` connect `Community 4` to `Community 5`, `Community 27`, `Community 13`, `Community 31`?**
+  _High betweenness centrality (0.151) - this node is a cross-community bridge._
+- **Why does `cn()` connect `Community 6` to `Community 0`, `Community 3`, `Community 10`, `Community 15`, `Community 18`, `Community 23`, `Community 25`, `Community 27`, `Community 29`, `Community 30`, `Community 34`, `Community 37`, `Community 39`, `Community 40`, `Community 41`, `Community 42`, `Community 44`, `Community 45`, `Community 46`, `Community 47`, `Community 50`?**
+  _High betweenness centrality (0.139) - this node is a cross-community bridge._
 - **Are the 56 inferred relationships involving `auth()` (e.g. with `DevelopmentLayout()` and `GET()`) actually correct?**
   _`auth()` has 56 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 5 inferred relationships involving `PATCH()` (e.g. with `auth()` and `normalizeLeaveStatusUpdate()`) actually correct?**
-  _`PATCH()` has 5 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 8 inferred relationships involving `PATCH()` (e.g. with `auth()` and `normalizeLeaveStatusUpdate()`) actually correct?**
+  _`PATCH()` has 8 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `SkipInboundError`, `ResendApiError`, `Activity Log Table` to the rest of the system?**
-  _70 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _69 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.07 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05 - nodes in this community are weakly interconnected._
