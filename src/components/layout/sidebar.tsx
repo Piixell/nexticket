@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
@@ -34,7 +33,7 @@ import {
     TooltipProvider,
 } from '@/components/ui/tooltip';
 import { Separator } from '@/components/ui/separator';
-import nexviaLogo from '@/app/nexvia_logo_sidebar.svg';
+import { BrandLogo } from '@/components/brand-logo';
 
 const navItems = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'manager'] },
@@ -80,17 +79,8 @@ export default function AppSidebar() {
             >
                 {/* Logo */}
                 <div className={cn('flex items-center h-16 border-b border-sidebar-border', sidebarOpen ? 'px-4' : 'justify-center px-3')}>
-                    <Link href={userRole === 'admin' || userRole === 'manager' ? '/dashboard' : '/tickets'} className="flex items-center min-w-0">
-                        {sidebarOpen ? (
-                            <Image
-                                src={nexviaLogo}
-                                alt="Nexvia"
-                                priority
-                                className="h-auto w-[136px] animate-fade-in"
-                            />
-                        ) : (
-                            <Image src="/icon.svg" alt="Nexvia" width={36} height={36} priority />
-                        )}
+                    <Link href={userRole === 'admin' || userRole === 'manager' ? '/dashboard' : '/tickets'} className="min-w-0">
+                        <BrandLogo compact={!sidebarOpen} className={cn(sidebarOpen && 'animate-fade-in')} />
                     </Link>
                 </div>
 

@@ -3,7 +3,8 @@
 import { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
-import { Eye, EyeOff, Zap, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight, Loader2, Mail, Lock } from 'lucide-react';
+import { BrandLogo } from '@/components/brand-logo';
 
 function LoginForm() {
     const searchParams = useSearchParams();
@@ -40,13 +41,7 @@ function LoginForm() {
         <div className="min-h-screen flex items-center justify-center p-8 bg-[var(--color-surface)]">
             <div className="w-full max-w-md">
                 {/* Logo */}
-                <div className="flex items-center gap-3 mb-8 justify-center">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center"
-                        style={{ background: 'var(--color-accent)' }}>
-                        <Zap size={24} style={{ color: 'var(--color-primary)' }} />
-                    </div>
-                    <span className="text-2xl font-bold" style={{ color: 'var(--color-primary)' }}>NexTicket</span>
-                </div>
+                <BrandLogo tone="dark" className="mb-8 justify-center" />
 
                 <div className="mb-8 text-center">
                     <h2 className="text-3xl font-bold mb-2" style={{ color: 'var(--color-text-primary)' }}>
@@ -146,7 +141,7 @@ function LoginForm() {
 
                 {/* Footer */}
                 <div className="mt-8 text-center text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                    © 2026 NexTicket
+                    © 2026 Nexvia
                 </div>
             </div>
         </div>
