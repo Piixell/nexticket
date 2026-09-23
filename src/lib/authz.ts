@@ -59,5 +59,5 @@ export async function canDeleteTicket(
         return actor.role === 'admin' || actor.role === 'manager';
     }
 
-    return canAccessTicket(ticketId, actor);
+    return isInternalRole(actor.role) && canAccessTicket(ticketId, actor);
 }

@@ -123,6 +123,7 @@ export default function TicketDetailPage() {
     const ticketId = params.id as string;
 
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState<string | null>(null);
     const [ticket, setTicket] = useState<AppTicket | null>(null);
     const [comments, setComments] = useState<AppTicketComment[]>([]);
     const [commesse, setCommesse] = useState<AppCommessa[]>([]);
@@ -158,14 +159,14 @@ export default function TicketDetailPage() {
     const [timeEntryDialogOpen, setTimeEntryDialogOpen] = useState(false);
     const [editingActivity, setEditingActivity] = useState<AppActivity | null>(null);
 
-    const isOperator = user?.role !== 'client' && user?.role !== 'client_admin';
-    const canEdit = isOperator && (
-        ticket?.type === 'development' || user?.role === 'admin' || user?.role === 'manager' ||
-        user?.id === ticket?.assigneeId || user?.id === ticket?.creatorId
+    const isOperator = !!user && user.role !== 'client' && user.role !== 'client_admin';
+    const canEdit = isOperator && !!ticket && (
+        ticket.type === 'development' || user.role === 'admin' || user.role === 'manager' ||
+        user.id === ticket.assigneeId || user.id === ticket.creatorId
     );
     const canDelete =
-        user?.role === 'admin' ||
-        (ticket?.type === 'development' && user?.role === 'manager');
+        isOperator && (user?.role === 'admin' ||
+        (ticket?.type === 'development' && user?.role === 'manager'));
 
     const timeSummary = useMemo<TicketTimeSummary[]>(() => {
         const grouped = new Map<string, TicketTimeSummary>();
@@ -192,16 +193,17 @@ export default function TicketDetailPage() {
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
+            setLoadError(null);
             const [ticketData, commentsData, commData, usersData, timeEntriesData, attachmentsData, productsData, categoriesData, clientsData] = await Promise.all([
                 getTicketById(ticketId),
                 getTicketComments(ticketId),
-                getCommesse(),
-                getProfiles(),
-                getActivities({ ticketId }),
+                isOperator ? getCommesse() : Promise.resolve([]),
+                isOperator ? getProfiles() : Promise.resolve([]),
+                isOperator ? getActivities({ ticketId }) : Promise.resolve([]),
                 getTicketAttachments(ticketId),
-                getProducts(),
-                getDevelopmentCategories(),
-                getClients(),
+                isOperator ? getProducts() : Promise.resolve([]),
+                isOperator ? getDevelopmentCategories() : Promise.resolve([]),
+                isOperator ? getClients() : Promise.resolve([]),
             ]);
             setTicket(ticketData);
             setComments(commentsData);
@@ -214,10 +216,11 @@ export default function TicketDetailPage() {
             setClients(clientsData);
         } catch (err) {
             console.error('Error loading ticket:', err);
+            setLoadError(err instanceof Error ? err.message : 'Errore imprevisto');
         } finally {
             setLoading(false);
         }
-    }, [ticketId]);
+    }, [ticketId, isOperator]);
 
     const handleFileUpload = async (files: FileList | File[]) => {
         const arr = Array.from(files);
@@ -253,16 +256,16 @@ export default function TicketDetailPage() {
         return FileIcon;
     };
 
-    useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => { if (user) loadData(); }, [loadData, user]);
 
     useEffect(() => {
         const productId = editForm.productId ?? ticket?.productId;
-        if (!productId) {
+        if (!isOperator || !productId) {
             setProductModules([]);
             return;
         }
         getProductModules(productId).then(setProductModules).catch(() => setProductModules([]));
-    }, [editForm.productId, ticket?.productId]);
+    }, [editForm.productId, ticket?.productId, isOperator]);
 
     useEffect(() => {
         if (ticket && canEdit && !editMode) {
@@ -418,10 +421,12 @@ export default function TicketDetailPage() {
     if (!ticket) {
         return (
             <div>
-                <TopBar title="Ticket non trovato" />
+                <TopBar title={loadError ? 'Errore nel caricamento' : 'Ticket non trovato'} />
                 <div className="flex flex-col items-center justify-center h-[60vh] gap-4">
                     <Ticket className="h-16 w-16 text-muted-foreground/30" />
-                    <p className="text-lg font-medium text-muted-foreground">Ticket non trovato</p>
+                    <p className="text-lg font-medium text-muted-foreground">
+                        {loadError ? `Impossibile caricare il ticket: ${loadError}` : 'Ticket non trovato'}
+                    </p>
                     <Button variant="outline" onClick={() => router.push('/tickets')} className="gap-2">
                         <ArrowLeft className="h-4 w-4" />
                         Torna ai Tickets
@@ -470,12 +475,12 @@ export default function TicketDetailPage() {
                                         <StatusIcon className="h-2.5 w-2.5 mr-0.5" />
                                         {status.label}
                                     </Badge>
-                                    {isOverdue && (
+                                    {isOperator && isOverdue && (
                                         <Badge variant="outline" className="text-xs py-0.5 h-5 bg-red-500/10 text-red-600 border-red-200">
                                             Scaduto
                                         </Badge>
                                     )}
-                                    {isOverHours && (
+                                    {isOperator && isOverHours && (
                                         <Badge variant="outline" className="text-xs py-0.5 h-5 bg-amber-500/10 text-amber-600 border-amber-200">
                                             Ore superate
                                         </Badge>
@@ -542,16 +547,18 @@ export default function TicketDetailPage() {
                                 <span className="font-mono text-xs">{ticket.productModuleCode}</span>
                             </>
                         )}
-                        <span className="text-muted-foreground/30">|</span>
-                        <span className="flex items-center gap-1">
-                            <Clock className={cn('h-3 w-3', isOverHours ? 'text-amber-500' : 'text-primary')} />
-                            {ticket.actualHours}h
-                            {ticket.estimatedHours ? <span className="text-muted-foreground/70">/ {ticket.estimatedHours}h</span> : null}
-                            {ticket.estimatedHours && ticket.estimatedHours > 0 && (
-                                <span className={cn('font-medium', isOverHours ? 'text-amber-500' : 'text-primary')}>{hoursPercent}%</span>
-                            )}
-                        </span>
-                        {ticket.dueDate && (
+                        {isOperator && <>
+                            <span className="text-muted-foreground/30">|</span>
+                            <span className="flex items-center gap-1">
+                                <Clock className={cn('h-3 w-3', isOverHours ? 'text-amber-500' : 'text-primary')} />
+                                {ticket.actualHours}h
+                                {ticket.estimatedHours ? <span className="text-muted-foreground/70">/ {ticket.estimatedHours}h</span> : null}
+                                {ticket.estimatedHours && ticket.estimatedHours > 0 && (
+                                    <span className={cn('font-medium', isOverHours ? 'text-amber-500' : 'text-primary')}>{hoursPercent}%</span>
+                                )}
+                            </span>
+                        </>}
+                        {isOperator && ticket.dueDate && (
                             <span className={cn('flex items-center gap-1', isOverdue && 'text-red-500')}>
                                 <Calendar className="h-3 w-3" />
                                 Scade {format(new Date(ticket.dueDate), 'dd MMM yyyy', { locale: it })}
@@ -776,14 +783,16 @@ export default function TicketDetailPage() {
                                                                         <Download className="h-3 w-3" />
                                                                     </a>
                                                                 </Button>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className="h-6 w-6 hover:text-destructive"
-                                                                    onClick={() => handleDeleteAttachment(att.id)}
-                                                                >
-                                                                    <X className="h-3 w-3" />
-                                                                </Button>
+                                                                {isOperator && (
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        className="h-6 w-6 hover:text-destructive"
+                                                                        onClick={() => handleDeleteAttachment(att.id)}
+                                                                    >
+                                                                        <X className="h-3 w-3" />
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     );
@@ -921,7 +930,7 @@ export default function TicketDetailPage() {
                             <CardContent className="space-y-2 px-0 pb-3 pt-0">
                                 <div className="space-y-1.5">
                                     <Label className="text-xs">Prodotto</Label>
-                                    {editMode ? (
+                                    {editMode && isOperator ? (
                                         <EntityAutocomplete
                                             id="ticket-edit-product"
                                             inputClassName="h-8 text-xs"
@@ -1008,7 +1017,7 @@ export default function TicketDetailPage() {
                                 <div className="flex items-center gap-4">
                                     <div className="flex-1">
                                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Assegnato a</p>
-                                        {editMode ? (
+                                        {editMode && isOperator ? (
                                             <EntityAutocomplete
                                                 id="ticket-edit-assignee"
                                                 inputClassName="h-7 text-xs"
@@ -1053,12 +1062,10 @@ export default function TicketDetailPage() {
                                     </div>
                                 </div>
 
-                                {isOperator && (
-                                    <>
-                                        <Separator />
+                                <Separator />
                                         <div>
                                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Cliente</p>
-                                            {editMode ? (
+                                            {editMode && isOperator ? (
                                                 <EntityAutocomplete
                                                     id="ticket-edit-client"
                                                     inputClassName="h-8 text-xs"
@@ -1087,15 +1094,10 @@ export default function TicketDetailPage() {
                                                 </div>
                                             )}
                                         </div>
-                                    </>
-                                )}
-
-                                {isOperator && (
-                                    <>
-                                        <Separator />
+                                <Separator />
                                         <div>
                                             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-0.5">Commessa</p>
-                                            {editMode ? (
+                                            {editMode && isOperator ? (
                                                 <EntityAutocomplete
                                                     id="ticket-edit-commessa"
                                                     inputClassName="h-7 text-xs"
@@ -1119,8 +1121,8 @@ export default function TicketDetailPage() {
                                             ) : (
                                                 ticket.commessaId ? (
                                                     <div
-                                                        className="p-2 rounded-md bg-secondary/30 hover:bg-secondary/50 transition-colors cursor-pointer group"
-                                                        onClick={() => commessa && router.push(`/commesse/${commessa.id}`)}
+                                                        className={cn('p-2 rounded-md bg-secondary/30', isOperator && 'hover:bg-secondary/50 transition-colors cursor-pointer group')}
+                                                        onClick={() => { if (isOperator && commessa) router.push(`/commesse/${commessa.id}`); }}
                                                     >
                                                         <div className="flex items-center justify-between">
                                                             <div>
@@ -1148,9 +1150,6 @@ export default function TicketDetailPage() {
                                                 )
                                             )}
                                         </div>
-                                    </>
-                                )}
-
                                 {isOperator && (
                                     <>
                                         <Separator />
@@ -1210,7 +1209,7 @@ export default function TicketDetailPage() {
                         </Card>
 
                         {/* Card 2: Metriche */}
-                        <Card className="border-0 bg-transparent shadow-none">
+                        {isOperator && <Card className="border-0 bg-transparent shadow-none">
                             <CardHeader className="px-0 py-2">
                                 <CardTitle className="text-xs">Metriche</CardTitle>
                             </CardHeader>
@@ -1355,7 +1354,7 @@ export default function TicketDetailPage() {
                                     </div>
                                 )}
                             </CardContent>
-                        </Card>
+                        </Card>}
                     </aside>
                 </div>
             </div>

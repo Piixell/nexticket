@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { deleteTicketAttachment } from '@/lib/dal/ticket-attachments';
 import { auth } from '@/lib/auth';
-import { canAccessTicket } from '@/lib/authz';
+import { canAccessTicket, isInternalRole } from '@/lib/authz';
 
 export async function DELETE(
     _: NextRequest,
@@ -12,7 +12,7 @@ export async function DELETE(
         if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
 
         const { id, attachmentId } = await params;
-        if (!(await canAccessTicket(id, session.user))) {
+        if (!isInternalRole(session.user.role) || !(await canAccessTicket(id, session.user))) {
             return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
         }
         await deleteTicketAttachment(attachmentId, id);

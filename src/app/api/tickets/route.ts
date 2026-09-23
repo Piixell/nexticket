@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { getTickets, getTicketsForClient, createTicket } from '@/lib/dal/tickets';
 import { isClientRole, isInternalRole } from '@/lib/authz';
+import { presentTicketToClient } from '@/lib/tickets/client-access';
 
 export async function GET(request: NextRequest) {
     const session = await auth();
@@ -11,7 +12,8 @@ export async function GET(request: NextRequest) {
         if (!session.user.clientId) {
             return NextResponse.json([], { status: 200 });
         }
-        return NextResponse.json(await getTicketsForClient(session.user.clientId));
+        const tickets = await getTicketsForClient(session.user.clientId);
+        return NextResponse.json(tickets.map(presentTicketToClient));
     }
 
     const type = request.nextUrl.searchParams.get('type');
@@ -41,13 +43,24 @@ export async function POST(request: NextRequest) {
         body.type = 'support';
         body.clientId = session.user.clientId ?? null;
         body.assigneeId = null;
+        body.status = 'open';
+        body.estimatedHours = null;
+        body.dueDate = null;
+        body.tags = [];
+        body.commessaId = null;
+        body.developmentCategoryId = null;
+        body.productModuleId = null;
     } else {
         body.type = requestedType;
     }
     body.creatorId = session.user.id;
 
     try {
-        return NextResponse.json(await createTicket(body), { status: 201 });
+        const ticket = await createTicket(body);
+        return NextResponse.json(
+            isClientRole(session.user.role) ? presentTicketToClient(ticket) : ticket,
+            { status: 201 }
+        );
     } catch (error) {
         return NextResponse.json(
             { error: (error as Error).message || 'Dati ticket non validi' },

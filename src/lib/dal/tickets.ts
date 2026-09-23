@@ -73,7 +73,7 @@ export interface AppTicketComment {
 }
 
 const ticketInclude = {
-    commessa: { select: { code: true, name: true } },
+    commessa: { select: { code: true, name: true, client: { select: { name: true } } } },
     client: { select: { id: true, name: true } },
     product: { select: { id: true, name: true } },
     productModule: { select: { id: true, code: true, description: true } },
@@ -109,7 +109,7 @@ function mapTicketRow(r: TicketRow): AppTicket {
         creatorFirstName: r.creator?.firstName,
         creatorLastName: r.creator?.lastName,
         clientId: r.clientId,
-        clientName: r.client?.name,
+        clientName: r.client?.name ?? r.commessa?.client?.name,
         productId: r.productId,
         productName: r.product?.name,
         source: (r.source ?? 'web') as AppTicket['source'],
