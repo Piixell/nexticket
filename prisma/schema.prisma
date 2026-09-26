@@ -120,6 +120,8 @@ model Profile {
   approvedTimesheets       TimesheetEntry[]         @relation("TimesheetApprover")
   timesheetEntries         TimesheetEntry[]         @relation("TimesheetUser")
   activities               Activity[]               @relation("ActivityCreator")
+  createdCommessaTasks      CommessaTask[]            @relation("CommessaTaskCreator")
+  commessaTaskComments      CommessaTaskComment[]
   requestedActivityReports ActivityReportRequest[]  @relation("ActivityReportRequester")
 
   @@map("profiles")
@@ -147,6 +149,7 @@ model Commessa {
   clientName       String               @map("client_name")
   clientId         String?              @map("client_id")
   description      String?
+  publicDescription String?             @map("public_description")
   budgetHours      Decimal              @default(0) @map("budget_hours") @db.Decimal(10, 2)
   budgetEuro       Decimal              @default(0) @map("budget_euro") @db.Decimal(12, 2)
   hourlyRate       Decimal              @default(0) @map("hourly_rate") @db.Decimal(8, 2)
@@ -168,6 +171,7 @@ model Commessa {
   tickets          Ticket[]
   timesheetEntries TimesheetEntry[]
   activities       Activity[]
+  tasks            CommessaTask[]
 
   @@map("commesse")
 }
@@ -178,6 +182,7 @@ model CommessaAssignment {
   commessaId     String   @map("commessa_id")
   role           String   @default("developer")
   hoursAllocated Decimal  @default(0) @map("hours_allocated") @db.Decimal(8, 2)
+  isPublicContact Boolean @default(false) @map("is_public_contact")
   startDate      DateTime @map("start_date") @db.Date
   endDate        DateTime @map("end_date") @db.Date
   createdAt      DateTime @default(now()) @map("created_at")
@@ -186,6 +191,56 @@ model CommessaAssignment {
 
   @@unique([userId, commessaId])
   @@map("commessa_assignments")
+}
+
+model CommessaTask {
+  id               String                    @id @default(uuid())
+  commessaId       String                    @map("commessa_id")
+  creatorId        String                    @map("creator_id")
+  title            String
+  description      String?
+  startDate        DateTime                  @map("start_date") @db.Date
+  endDate          DateTime                  @map("end_date") @db.Date
+  status           CommessaTaskStatus        @default(todo)
+  progress         Int                       @default(0)
+  responsibleParty TaskResponsibleParty      @default(nexvia) @map("responsible_party")
+  sortOrder        Int                       @default(0) @map("sort_order")
+  deletedAt        DateTime?                 @map("deleted_at")
+  createdAt        DateTime                  @default(now()) @map("created_at")
+  updatedAt        DateTime                  @updatedAt @map("updated_at")
+  commessa         Commessa                  @relation(fields: [commessaId], references: [id], onDelete: Cascade)
+  creator          Profile                   @relation("CommessaTaskCreator", fields: [creatorId], references: [id], onDelete: Restrict)
+  comments         CommessaTaskComment[]
+  predecessors     CommessaTaskDependency[]  @relation("TaskSuccessors")
+  successors       CommessaTaskDependency[]  @relation("TaskPredecessors")
+
+  @@index([commessaId, sortOrder])
+  @@index([commessaId, deletedAt])
+  @@map("commessa_tasks")
+}
+
+model CommessaTaskDependency {
+  predecessorId String       @map("predecessor_id")
+  successorId   String       @map("successor_id")
+  predecessor   CommessaTask @relation("TaskPredecessors", fields: [predecessorId], references: [id], onDelete: Cascade)
+  successor     CommessaTask @relation("TaskSuccessors", fields: [successorId], references: [id], onDelete: Cascade)
+
+  @@id([predecessorId, successorId])
+  @@map("commessa_task_dependencies")
+}
+
+model CommessaTaskComment {
+  id        String       @id @default(uuid())
+  taskId    String       @map("task_id")
+  authorId  String       @map("author_id")
+  content   String
+  deletedAt DateTime?    @map("deleted_at")
+  createdAt DateTime     @default(now()) @map("created_at")
+  task      CommessaTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author    Profile      @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@map("commessa_task_comments")
 }
 
 model Ticket {
@@ -573,6 +628,19 @@ enum CommessaStatus {
   completed
   on_hold
   cancelled
+}
+
+enum CommessaTaskStatus {
+  todo
+  in_progress
+  waiting_client
+  blocked
+  done
+}
+
+enum TaskResponsibleParty {
+  nexvia
+  client
 }
 
 enum ActivityStatus {
