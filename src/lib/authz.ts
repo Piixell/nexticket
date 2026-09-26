@@ -2,6 +2,8 @@ import 'server-only';
 
 import { prisma } from '@/lib/prisma';
 import type { UserRole } from '@prisma/client';
+import { clientCommessaWhere } from '@/lib/commesse/client-view';
+import { canManageCommessa } from '@/lib/commesse/permissions';
 
 export type SessionActor = {
     id?: string | null;
@@ -17,6 +19,19 @@ export function isInternalRole(role: string | null | undefined): boolean {
 
 export function isClientRole(role: string | null | undefined): boolean {
     return role === 'client' || role === 'client_admin';
+}
+
+export { canManageCommessa };
+
+export async function canReadCommessa(commessaId: string, actor: SessionActor): Promise<boolean> {
+    if (!actor.id || !actor.role) return false;
+    if (isInternalRole(actor.role)) return true;
+    if (!isClientRole(actor.role) || !actor.clientId) return false;
+    const row = await prisma.commessa.findFirst({
+        where: { id: commessaId, ...clientCommessaWhere(actor.clientId) },
+        select: { id: true },
+    });
+    return Boolean(row);
 }
 
 export async function canAccessTicket(

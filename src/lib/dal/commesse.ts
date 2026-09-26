@@ -1,7 +1,8 @@
 /* eslint-disable */
 import { prisma } from '@/lib/prisma';
-import type { CommessaStatus } from '@prisma/client';
+import type { CommessaStatus, UserRole } from '@prisma/client';
 import { validateCommessaInput } from '@/lib/commesse/domain';
+import { clientCommessaWhere, presentCommessaToClient, type AppClientCommessa } from '@/lib/commesse/client-view';
 
 export interface AppCommessa {
     id: string;
@@ -10,6 +11,7 @@ export interface AppCommessa {
     clientName: string;
     clientId: string | null;
     description: string | null;
+    publicDescription: string | null;
     budgetHours: number;
     budgetEuro: number;
     hourlyRate: number;
@@ -36,6 +38,7 @@ function rowToCommessa(row: any): AppCommessa {
         clientName: row.clientName,
         clientId: row.clientId,
         description: row.description,
+        publicDescription: row.publicDescription,
         budgetHours: Number(row.budgetHours),
         budgetEuro: Number(row.budgetEuro),
         hourlyRate: Number(row.hourlyRate),
@@ -51,6 +54,41 @@ function rowToCommessa(row: any): AppCommessa {
         createdAt: row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt,
         updatedAt: row.updatedAt instanceof Date ? row.updatedAt.toISOString() : row.updatedAt,
     };
+}
+
+const clientCommessaSelect = {
+    id: true,
+    code: true,
+    name: true,
+    publicDescription: true,
+    startDate: true,
+    endDate: true,
+    status: true,
+    progress: true,
+    assignments: {
+        where: {
+            isPublicContact: true,
+            user: { isActive: true, role: { in: ['admin', 'manager', 'employee'] as UserRole[] } },
+        },
+        select: { user: { select: { firstName: true, lastName: true } } },
+    },
+} as const;
+
+export async function listClientCommesse(clientId: string): Promise<AppClientCommessa[]> {
+    const rows = await prisma.commessa.findMany({
+        where: clientCommessaWhere(clientId),
+        select: clientCommessaSelect,
+        orderBy: { createdAt: 'desc' },
+    });
+    return rows.map(presentCommessaToClient);
+}
+
+export async function getClientCommessaById(id: string, clientId: string): Promise<AppClientCommessa | null> {
+    const row = await prisma.commessa.findFirst({
+        where: { id, ...clientCommessaWhere(clientId) },
+        select: clientCommessaSelect,
+    });
+    return row ? presentCommessaToClient(row) : null;
 }
 
 export async function getCommesse(status?: CommessaStatus): Promise<AppCommessa[]> {
@@ -96,6 +134,7 @@ export interface AppAssignment {
     userId: string;
     commessaId: string;
     role: string;
+    isPublicContact: boolean;
     hoursAllocated: number;
     startDate: string;
     endDate: string;
@@ -114,6 +153,7 @@ function rowToAssignment(r: any): AppAssignment {
         userId: r.userId,
         commessaId: r.commessaId,
         role: r.role,
+        isPublicContact: r.isPublicContact,
         hoursAllocated: Number(r.hoursAllocated),
         startDate: r.startDate instanceof Date ? r.startDate.toISOString().split('T')[0] : r.startDate,
         endDate: r.endDate instanceof Date ? r.endDate.toISOString().split('T')[0] : r.endDate,
@@ -149,6 +189,7 @@ export interface CommessaInput {
     clientName?: string;
     clientId: string;
     description?: string;
+    publicDescription?: string | null;
     budgetHours: number;
     budgetEuro: number;
     hourlyRate: number;
@@ -195,6 +236,7 @@ export async function createCommessa(input: CommessaInput): Promise<AppCommessa>
             clientName: client.name,
             clientId: client.id,
             description: input.description ?? null,
+            publicDescription: input.publicDescription ?? null,
             budgetHours: input.budgetHours,
             budgetEuro: input.budgetEuro,
             hourlyRate: input.hourlyRate,
@@ -228,6 +270,7 @@ export async function updateCommessa(id: string, input: Partial<CommessaInput>):
         data.needsReview = false;
     }
     if (input.description !== undefined) data.description = input.description;
+    if (input.publicDescription !== undefined) data.publicDescription = input.publicDescription;
     if (input.budgetHours !== undefined) data.budgetHours = input.budgetHours;
     if (input.budgetEuro !== undefined) data.budgetEuro = input.budgetEuro;
     if (input.hourlyRate !== undefined) data.hourlyRate = input.hourlyRate;

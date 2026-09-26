@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { deleteAssignment } from '@/lib/dal/commesse';
+import { canManageCommessa } from '@/lib/authz';
 
 export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+    if (!canManageCommessa(session.user.role)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
     await deleteAssignment((await params).id);
     return NextResponse.json({ success: true });
 }

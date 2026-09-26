@@ -1,11 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { getCommessaById, updateCommessa, deleteCommessa } from '@/lib/dal/commesse';
+import { getCommessaById, getClientCommessaById, updateCommessa, deleteCommessa } from '@/lib/dal/commesse';
+import { canManageCommessa, isClientRole, isInternalRole } from '@/lib/authz';
 
 export async function GET(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const commessa = await getCommessaById((await params).id);
+    const id = (await params).id;
+    if (isClientRole(session.user.role)) {
+        const commessa = session.user.clientId
+            ? await getClientCommessaById(id, session.user.clientId)
+            : null;
+        return commessa
+            ? NextResponse.json(commessa)
+            : NextResponse.json({ error: 'Non trovato' }, { status: 404 });
+    }
+    if (!isInternalRole(session.user.role)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+    const commessa = await getCommessaById(id);
     if (!commessa) return NextResponse.json({ error: 'Non trovato' }, { status: 404 });
     return NextResponse.json(commessa);
 }
@@ -13,6 +24,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+    if (!canManageCommessa(session.user.role)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
     try {
         const body = await request.json();
         return NextResponse.json(await updateCommessa((await params).id, body));
@@ -25,6 +37,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 export async function DELETE(_: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+    if (!canManageCommessa(session.user.role)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
     await deleteCommessa((await params).id);
     return NextResponse.json({ success: true });
 }

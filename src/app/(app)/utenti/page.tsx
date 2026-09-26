@@ -545,9 +545,14 @@ export default function UtentiPage() {
     const [resetUser, setResetUser] = useState<AppUser | null>(null);
 
     const loadData = useCallback(async (signal?: AbortSignal) => {
+        if (!currentUser) return;
         try {
             setLoading(true);
-            const [usersData, teamsData, clientsData] = await Promise.all([getProfiles(), getTeams(), getClients()]);
+            const [usersData, teamsData, clientsData] = await Promise.all([
+                getProfiles(),
+                isClientAdmin ? Promise.resolve([] as AppTeam[]) : getTeams(),
+                getClients(),
+            ]);
 
             if (signal?.aborted) return;
 
@@ -561,7 +566,7 @@ export default function UtentiPage() {
         } finally {
             if (!signal?.aborted) setLoading(false);
         }
-    }, []);
+    }, [currentUser, isClientAdmin]);
 
     useEffect(() => {
         const controller = new AbortController();

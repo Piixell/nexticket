@@ -14,6 +14,14 @@ export async function getProfiles(): Promise<AppUser[]> {
     return profiles.map(profileToAppUser);
 }
 
+export async function getProfilesForClient(clientId: string): Promise<AppUser[]> {
+    const profiles = await prisma.profile.findMany({
+        where: { clientId, deletedAt: null, role: { in: ['client', 'client_admin'] } },
+        orderBy: { firstName: 'asc' },
+    });
+    return profiles.map(profileToAppUser);
+}
+
 export async function getProfileById(id: string): Promise<AppUser | null> {
     const profile = await prisma.profile.findUnique({ where: { id } });
     if (!profile) return null;
