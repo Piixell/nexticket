@@ -25,7 +25,11 @@ export { canManageCommessa };
 
 export async function canReadCommessa(commessaId: string, actor: SessionActor): Promise<boolean> {
     if (!actor.id || !actor.role) return false;
-    if (isInternalRole(actor.role)) return true;
+    if (isInternalRole(actor.role)) {
+        return Boolean(await prisma.commessa.findUnique({
+            where: { id: commessaId }, select: { id: true },
+        }));
+    }
     if (!isClientRole(actor.role) || !actor.clientId) return false;
     const row = await prisma.commessa.findFirst({
         where: { id: commessaId, ...clientCommessaWhere(actor.clientId) },

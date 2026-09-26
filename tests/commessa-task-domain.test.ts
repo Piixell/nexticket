@@ -3,10 +3,16 @@ import test from 'node:test';
 
 import {
     averageTaskProgress,
+    buildTaskDependencyEdges,
+    validateTaskGraph,
     findDateConflicts,
     normalizeTaskInput,
     wouldCreateCycle,
 } from '../src/lib/commesse/task-domain';
+
+test('un ripristino non può reintrodurre un ciclo di dipendenze', () => {
+    assert.throws(() => validateTaskGraph(['a', 'b', 'c'], [['a', 'b'], ['b', 'c'], ['c', 'a']]), /ciclo/i);
+});
 
 const input = {
     title: ' Analisi ', description: ' Definire requisiti ',
@@ -42,6 +48,13 @@ test('rileva auto dipendenze e cicli', () => {
     assert.equal(wouldCreateCycle(edges, 'c', 'a'), true);
     assert.equal(wouldCreateCycle(edges, 'c', 'd'), false);
     assert.equal(wouldCreateCycle(edges, 'a', 'a'), true);
+});
+
+test('rifiuta dipendenze fuori commessa, cancellate e cicliche', () => {
+    const active = ['a', 'b', 'c'];
+    assert.throws(() => buildTaskDependencyEdges(active, [], 'b', ['esterna']), /dipendenz/i);
+    assert.throws(() => buildTaskDependencyEdges(active, [['a', 'b'], ['b', 'c']], 'a', ['c']), /ciclo/i);
+    assert.deepEqual(buildTaskDependencyEdges(active, [['a', 'b']], 'c', ['b']), [['a', 'b'], ['b', 'c']]);
 });
 
 test('segnala sovrapposizioni senza modificare le date', () => {

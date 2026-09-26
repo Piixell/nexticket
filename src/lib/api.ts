@@ -70,6 +70,8 @@ export type { AppTeam, ProfileUpdateInput, TeamInput } from './dal/profiles';
 export type { AppClient, ClientInput } from './dal/clients';
 export type { AppClientContact, ClientContactInput } from './dal/client-contacts';
 export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
+export type { AppClientCommessa } from './commesse/client-view';
+export type { AppCommessaTask, TaskMutationInput } from './dal/commessa-tasks';
 export type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
 export type {
     AppActivity,
@@ -158,10 +160,14 @@ export const removeClientModule = (clientId: string, moduleId: string) => del<vo
 
 // ── Commesse ──────────────────────────────────────────────────────────────────
 import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
+import type { AppClientCommessa } from './commesse/client-view';
+import type { AppCommessaTask, TaskMutationInput } from './dal/commessa-tasks';
 
 export const getCommesse = (status?: string) =>
     get<AppCommessa[]>(`/commesse${status ? `?status=${status}` : ''}`);
 export const getCommessaById = (id: string) => get<AppCommessa>(`/commesse/${id}`);
+export const getClientCommesse = () => get<AppClientCommessa[]>('/commesse');
+export const getClientCommessaById = (id: string) => get<AppClientCommessa>(`/commesse/${id}`);
 export const createCommessa = (data: CommessaInput) => post<AppCommessa>('/commesse', data);
 export const updateCommessa = (id: string, data: Partial<CommessaInput>) => patch<AppCommessa>(`/commesse/${id}`, data);
 export const deleteCommessa = (id: string) => del<void>(`/commesse/${id}`);
@@ -171,6 +177,15 @@ export const createAssignment = (data: AssignmentInput) => post<AppAssignment>('
 export const deleteAssignment = (id: string) => del<void>(`/assignments/${id}`);
 export const getTicketsByCommessa = (commessaId: string) => get<AppTicket[]>(`/commesse/${commessaId}/tickets`);
 export const getTimesheetByCommessa = (commessaId: string) => get<AppTimesheetEntry[]>(`/commesse/${commessaId}/timesheet`);
+export const getCommessaTasks = (commessaId: string) => get<AppCommessaTask[]>(`/commesse/${commessaId}/tasks`);
+export const createCommessaTask = (commessaId: string, data: TaskMutationInput) =>
+    post<AppCommessaTask>(`/commesse/${commessaId}/tasks`, data);
+export const updateCommessaTask = (commessaId: string, taskId: string, data: Partial<TaskMutationInput>) =>
+    patch<AppCommessaTask>(`/commesse/${commessaId}/tasks/${taskId}`, data);
+export const deleteCommessaTask = (commessaId: string, taskId: string) =>
+    del<void>(`/commesse/${commessaId}/tasks/${taskId}`);
+export const restoreCommessaTask = (commessaId: string, taskId: string) =>
+    post<AppCommessaTask>(`/commesse/${commessaId}/tasks/${taskId}/restore`, {});
 
 // ── Tickets ───────────────────────────────────────────────────────────────────
 import type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';

@@ -255,6 +255,10 @@ export async function createCommessa(input: CommessaInput): Promise<AppCommessa>
 }
 
 export async function updateCommessa(id: string, input: Partial<CommessaInput>): Promise<AppCommessa> {
+    if (input.progress !== undefined) {
+        const activeTasks = await prisma.commessaTask.count({ where: { commessaId: id, deletedAt: null } });
+        if (activeTasks > 0) throw new Error('L’avanzamento è calcolato dalle Task attive');
+    }
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) data.name = input.name;
     if (input.clientId !== undefined) {

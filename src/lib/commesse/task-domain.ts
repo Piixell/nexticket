@@ -85,6 +85,41 @@ export function wouldCreateCycle(edges: Array<[string, string]>, from: string, t
     return false;
 }
 
+export function buildTaskDependencyEdges(
+    activeTaskIds: string[],
+    existingEdges: Array<[string, string]>,
+    successorId: string,
+    predecessorIds: string[]
+): Array<[string, string]> {
+    const active = new Set(activeTaskIds);
+    if (!active.has(successorId) || predecessorIds.some(id => !active.has(id))) {
+        throw new Error('Dipendenze Task non valide per questa commessa');
+    }
+    if (new Set(predecessorIds).size !== predecessorIds.length) {
+        throw new Error('Dipendenze Task duplicate');
+    }
+    const edges = existingEdges.filter(([from, to]) =>
+        to !== successorId && active.has(from) && active.has(to)
+    );
+    for (const predecessorId of predecessorIds) {
+        if (wouldCreateCycle(edges, predecessorId, successorId)) {
+            throw new Error('La dipendenza crea un ciclo');
+        }
+        edges.push([predecessorId, successorId]);
+    }
+    return edges;
+}
+
+export function validateTaskGraph(activeTaskIds: string[], edges: Array<[string, string]>): void {
+    const active = new Set(activeTaskIds);
+    const accepted: Array<[string, string]> = [];
+    for (const [from, to] of edges) {
+        if (!active.has(from) || !active.has(to)) throw new Error('Dipendenze Task non valide');
+        if (wouldCreateCycle(accepted, from, to)) throw new Error('La dipendenza crea un ciclo');
+        accepted.push([from, to]);
+    }
+}
+
 export function findDateConflicts(
     tasks: Array<{ id: string; startDate: string; endDate: string }>,
     edges: Array<[string, string]>
