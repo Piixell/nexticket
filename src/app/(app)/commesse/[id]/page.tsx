@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import TopBar from '@/components/layout/topbar';
 import { useApp } from '@/lib/context';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -86,6 +86,7 @@ import { it } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { ClientCommessaDetail } from '@/components/commesse/client-commessa-detail';
 import { TaskPanel } from '@/components/commesse/task-panel';
+import { taskIdFromSearch } from '@/lib/commesse/task-domain';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
     active: { label: 'Attiva', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200', icon: CheckCircle2 },
@@ -115,6 +116,7 @@ type TicketRow = any;
 
 function InternalCommessaDetailPage() {
     const params = useParams();
+    const searchParams = useSearchParams();
     const router = useRouter();
     const { user } = useApp();
     const commessaId = params.id as string;
@@ -172,8 +174,8 @@ function InternalCommessaDetailPage() {
 
     useEffect(() => { loadData(); }, [loadData]);
     useEffect(() => {
-        if (new URLSearchParams(window.location.search).has('task')) setActiveTab('tasks');
-    }, []);
+        if (taskIdFromSearch(searchParams.toString())) setActiveTab('tasks');
+    }, [searchParams, commessaId]);
 
     // ── Edit Functions ──
     const startEdit = () => {

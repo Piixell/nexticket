@@ -120,6 +120,34 @@ export function validateTaskGraph(activeTaskIds: string[], edges: Array<[string,
     }
 }
 
+export function restoredActiveEdges(
+    activeTaskIds: string[], allEdges: Array<[string, string]>
+): Array<[string, string]> {
+    const active = new Set(activeTaskIds);
+    const edges = allEdges.filter(([from, to]) => active.has(from) && active.has(to));
+    validateTaskGraph(activeTaskIds, edges);
+    return edges;
+}
+
+export function taskFormConflicts(
+    draft: { id: string; startDate: string; endDate: string; predecessorIds: string[] },
+    otherTasks: Array<{ id: string; title: string; startDate: string; endDate: string; predecessorIds?: string[] }>
+): string[] {
+    const edges = [
+        ...draft.predecessorIds.map(id => [id, draft.id] as [string, string]),
+        ...otherTasks.filter(task => task.predecessorIds?.includes(draft.id))
+            .map(task => [draft.id, task.id] as [string, string]),
+    ];
+    const conflicts = findDateConflicts([...otherTasks, draft], edges);
+    const byId = new Map(otherTasks.map(task => [task.id, task.title]));
+    return conflicts.map(([from, to]) => byId.get(from === draft.id ? to : from) ?? 'Task collegata');
+}
+
+export function taskIdFromSearch(search: string): string | null {
+    const value = new URLSearchParams(search).get('task')?.trim();
+    return value || null;
+}
+
 export function findDateConflicts(
     tasks: Array<{ id: string; startDate: string; endDate: string }>,
     edges: Array<[string, string]>

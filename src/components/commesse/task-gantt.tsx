@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { AppCommessaTask } from '@/lib/api';
 import { findDateConflicts } from '@/lib/commesse/task-domain';
+import { ganttWindow } from '@/lib/commesse/gantt-domain';
 
 const DAY_MS = 86_400_000;
 const ROW_HEIGHT = 54;
@@ -17,6 +18,7 @@ export function TaskGantt({ tasks, onOpenTask }: {
     onOpenTask: (taskId: string) => void;
 }) {
     const [zoom, setZoom] = useState<'week' | 'month'>('week');
+    const [offset, setOffset] = useState(0);
     const scrollRef = useRef<HTMLDivElement>(null);
     const dayWidth = zoom === 'week' ? 32 : 12;
     const ordered = useMemo(() => [...tasks].sort((a, b) => a.sortOrder - b.sortOrder ||
@@ -27,13 +29,17 @@ export function TaskGantt({ tasks, onOpenTask }: {
 
     if (tasks.length === 0) return <p className="text-sm text-muted-foreground">Il Gantt apparirà quando saranno create le Task.</p>;
 
-    const first = Math.min(...ordered.map(task => utcDay(task.startDate))) - 3;
-    const last = Math.max(...ordered.map(task => utcDay(task.endDate))) + 7;
-    const days = last - first + 1;
+    const firstDate = ordered.reduce((minimum, task) => task.startDate < minimum ? task.startDate : minimum,
+        ordered[0].startDate);
+    const lastDate = ordered.reduce((maximum, task) => task.endDate > maximum ? task.endDate : maximum,
+        ordered[0].endDate);
+    const window = ganttWindow(firstDate, lastDate, zoom, offset);
+    const { first, last, days } = window;
+    const visibleRows = ordered.filter(task => utcDay(task.endDate) >= first && utcDay(task.startDate) <= last);
     const timelineWidth = days * dayWidth;
-    const height = HEADER_HEIGHT + ordered.length * ROW_HEIGHT;
-    const rowById = new Map(ordered.map((task, index) => [task.id, index]));
-    const taskById = new Map(ordered.map(task => [task.id, task]));
+    const height = HEADER_HEIGHT + visibleRows.length * ROW_HEIGHT;
+    const rowById = new Map(visibleRows.map((task, index) => [task.id, index]));
+    const taskById = new Map(visibleRows.map(task => [task.id, task]));
     const labels = Array.from({ length: days }, (_, index) => {
         const date = dateAt(first + index);
         return {
@@ -49,6 +55,11 @@ export function TaskGantt({ tasks, onOpenTask }: {
         if (previous?.label === label.month) previous.count++;
         else monthGroups.push({ label: label.month, start: index, count: 1 });
     });
+    const move = (direction: -1 | 1) => {
+        const step = zoom === 'week' ? 90 : 365;
+        setOffset(Math.min(window.maxOffset, Math.max(0, window.offset + direction * step)));
+        scrollRef.current?.scrollTo({ left: 0 });
+    };
 
     return <section aria-label="Diagramma di Gantt" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,9 +67,9 @@ export function TaskGantt({ tasks, onOpenTask }: {
                 <p className="text-xs text-muted-foreground">Seleziona una barra per aprire la Task. Le date si modificano nel modulo Task.</p></div>
             <div className="flex items-center gap-1">
                 <Button type="button" variant="outline" size="sm" aria-label="Periodo precedente"
-                    onClick={() => scrollRef.current?.scrollBy({ left: -350, behavior: 'smooth' })}>←</Button>
+                    disabled={window.offset === 0} onClick={() => move(-1)}>←</Button>
                 <Button type="button" variant="outline" size="sm" aria-label="Periodo successivo"
-                    onClick={() => scrollRef.current?.scrollBy({ left: 350, behavior: 'smooth' })}>→</Button>
+                    disabled={window.offset === window.maxOffset} onClick={() => move(1)}>→</Button>
                 <Button type="button" size="sm" variant={zoom === 'week' ? 'default' : 'outline'}
                     aria-pressed={zoom === 'week'} onClick={() => setZoom('week')}>Settimane</Button>
                 <Button type="button" size="sm" variant={zoom === 'month' ? 'default' : 'outline'}
@@ -104,9 +115,9 @@ export function TaskGantt({ tasks, onOpenTask }: {
                             strokeDasharray={conflict ? '4 3' : undefined} />;
                     })}
                 </svg>
-                {ordered.map((task, index) => {
-                    const left = (utcDay(task.startDate) - first) * dayWidth;
-                    const width = (utcDay(task.endDate) - utcDay(task.startDate) + 1) * dayWidth;
+                {visibleRows.map((task, index) => {
+                    const left = Math.max(0, utcDay(task.startDate) - first) * dayWidth;
+                    const width = (Math.min(last, utcDay(task.endDate)) - Math.max(first, utcDay(task.startDate)) + 1) * dayWidth;
                     return <div key={task.id} className="absolute left-0 right-0 border-b"
                         style={{ top: HEADER_HEIGHT + index * ROW_HEIGHT, height: ROW_HEIGHT }}>
                         <button type="button" onClick={() => onOpenTask(task.id)}
@@ -120,6 +131,7 @@ export function TaskGantt({ tasks, onOpenTask }: {
                 })}
             </div>
         </div>
+        {visibleRows.length === 0 && <p className="text-xs text-muted-foreground">Nessuna Task in questo periodo.</p>}
         {conflicts.size > 0 && <p className="text-xs text-destructive" role="status">
             Alcune Task iniziano prima che finiscano le attività da cui dipendono.</p>}
     </section>;

@@ -11,6 +11,7 @@ import {
     createCommessaTask, updateCommessaTask,
     type AppCommessaTask, type TaskMutationInput,
 } from '@/lib/api';
+import { taskFormConflicts } from '@/lib/commesse/task-domain';
 
 const statusLabels = {
     todo: 'Da fare', in_progress: 'In corso', waiting_client: 'In attesa del cliente',
@@ -49,6 +50,12 @@ export function TaskForm({ commessaId, task, tasks, onSaved, onCancel }: {
 
     const update = <K extends keyof TaskMutationInput>(key: K, value: TaskMutationInput[K]) =>
         setForm(current => ({ ...current, [key]: value }));
+    const conflictingPredecessors = taskFormConflicts({
+        id: task?.id ?? '__nuova__',
+        startDate: form.startDate,
+        endDate: form.endDate,
+        predecessorIds: form.predecessorIds ?? [],
+    }, tasks.filter(candidate => candidate.id !== task?.id));
 
     async function save(event: FormEvent) {
         event.preventDefault();
@@ -114,6 +121,9 @@ export function TaskForm({ commessaId, task, tasks, onSaved, onCancel }: {
                     </label>)}
             </div>
         </fieldset>}
+        {conflictingPredecessors.length > 0 && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            Date in conflitto con le Task collegate: {conflictingPredecessors.join(', ')}.
+        </p>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onCancel}>Annulla</Button>
             <Button type="submit" disabled={saving}>{saving ? 'Salvataggio…' : 'Salva Task'}</Button></div>

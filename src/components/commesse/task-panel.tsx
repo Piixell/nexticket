@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
@@ -10,6 +11,7 @@ import {
 import { TaskComments } from './task-comments';
 import { TaskForm } from './task-form';
 import { TaskGantt } from './task-gantt';
+import { taskIdFromSearch } from '@/lib/commesse/task-domain';
 
 const statusLabels: Record<AppCommessaTask['status'], string> = {
     todo: 'Da fare', in_progress: 'In corso', waiting_client: 'In attesa del cliente',
@@ -29,6 +31,7 @@ export function TaskPanel({ commessaId, canManage, onChanged }: {
     const [filter, setFilter] = useState('all');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const searchParams = useSearchParams();
 
     const refresh = useCallback(async () => {
         try {
@@ -42,9 +45,10 @@ export function TaskPanel({ commessaId, canManage, onChanged }: {
     }, [commessaId]);
     useEffect(() => { void refresh(); }, [refresh]);
     useEffect(() => {
-        const requested = new URLSearchParams(window.location.search).get('task');
-        if (requested) { setSelectedId(requested); setView('list'); }
-    }, []);
+        const requested = taskIdFromSearch(searchParams.toString());
+        setSelectedId(requested);
+        if (requested) setView('list');
+    }, [searchParams, commessaId]);
 
     const selected = tasks.find(task => task.id === selectedId) ?? null;
     const visible = tasks.filter(task => filter === 'all' || task.status === filter);

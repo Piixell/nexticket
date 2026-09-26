@@ -7,7 +7,7 @@ import {
     averageTaskProgress,
     buildTaskDependencyEdges,
     normalizeTaskInput,
-    validateTaskGraph,
+    restoredActiveEdges,
     type TaskInput,
 } from '@/lib/commesse/task-domain';
 import { prisma } from '@/lib/prisma';
@@ -270,23 +270,16 @@ export async function restoreCommessaTask(commessaId: string, taskId: string, ac
     return inSerializableTransaction(async tx => {
         const task = await tx.commessaTask.findFirst({ where: { id: taskId, commessaId, deletedAt: { not: null } } });
         if (!task) throw new CommessaTaskError('Task non trovata', 404);
-        const links = await tx.commessaTaskDependency.findMany({
-            where: { OR: [{ predecessorId: taskId }, { successorId: taskId }] },
-            select: { predecessorId: true, successorId: true },
-        });
         const active = await tx.commessaTask.findMany({
             where: { commessaId, OR: [{ deletedAt: null }, { id: taskId }] }, select: { id: true },
         });
         const activeIds = new Set(active.map(item => item.id));
-        if (links.some(link => !activeIds.has(link.predecessorId) || !activeIds.has(link.successorId))) {
-            throw new CommessaTaskError('Ripristinare prima le Task collegate', 400);
-        }
         const allLinks = await tx.commessaTaskDependency.findMany({
-            where: { predecessorId: { in: [...activeIds] }, successorId: { in: [...activeIds] } },
+            where: { predecessor: { commessaId }, successor: { commessaId } },
             select: { predecessorId: true, successorId: true },
         });
         try {
-            validateTaskGraph([...activeIds], allLinks.map(link => [link.predecessorId, link.successorId]));
+            restoredActiveEdges([...activeIds], allLinks.map(link => [link.predecessorId, link.successorId]));
         } catch (error) {
             throw new CommessaTaskError(error instanceof Error ? error.message : 'Dipendenze Task non valide', 400);
         }
@@ -308,21 +301,23 @@ async function assertActiveTask(commessaId: string, taskId: string, actor: TaskA
 }
 
 function toCommentDto(
-    row: { id: string; taskId: string; content: string; authorId: string; createdAt: Date;
-        author: { firstName: string; lastName: string; role: string } },
+    row: { id: string; taskId: string; content: string; authorId: string | null; createdAt: Date;
+        author: { firstName: string; lastName: string; role: string } | null },
     actor: TaskActor,
     publicIds: Set<string>
 ): AppCommessaTaskComment {
-    const fullName = `${row.author.firstName} ${row.author.lastName}`.trim();
+    const fullName = row.author
+        ? `${row.author.firstName} ${row.author.lastName}`.trim()
+        : 'Utente rimosso';
     return {
         id: row.id,
         taskId: row.taskId,
         content: row.content,
-        authorName: isClientRole(actor.role) && !isClientRole(row.author.role)
+        authorName: row.author && isClientRole(actor.role) && !isClientRole(row.author.role)
             ? clientAuthorLabel({
                 firstName: row.author.firstName,
                 lastName: row.author.lastName,
-                isPublicContact: publicIds.has(row.authorId),
+                isPublicContact: row.authorId !== null && publicIds.has(row.authorId),
             })
             : fullName,
         isOwn: row.authorId === actor.id,

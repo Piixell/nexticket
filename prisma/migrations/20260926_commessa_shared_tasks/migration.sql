@@ -14,7 +14,7 @@ ALTER TABLE "commessa_assignments" ADD COLUMN     "is_public_contact" BOOLEAN NO
 CREATE TABLE "commessa_tasks" (
     "id" TEXT NOT NULL,
     "commessa_id" TEXT NOT NULL,
-    "creator_id" TEXT NOT NULL,
+    "creator_id" TEXT,
     "title" TEXT NOT NULL,
     "description" TEXT,
     "start_date" DATE NOT NULL,
@@ -42,7 +42,7 @@ CREATE TABLE "commessa_task_dependencies" (
 CREATE TABLE "commessa_task_comments" (
     "id" TEXT NOT NULL,
     "task_id" TEXT NOT NULL,
-    "author_id" TEXT NOT NULL,
+    "author_id" TEXT,
     "content" TEXT NOT NULL,
     "deleted_at" TIMESTAMP(3),
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -63,7 +63,7 @@ CREATE INDEX "commessa_task_comments_task_id_created_at_idx" ON "commessa_task_c
 ALTER TABLE "commessa_tasks" ADD CONSTRAINT "commessa_tasks_commessa_id_fkey" FOREIGN KEY ("commessa_id") REFERENCES "commesse"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "commessa_tasks" ADD CONSTRAINT "commessa_tasks_creator_id_fkey" FOREIGN KEY ("creator_id") REFERENCES "profiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "commessa_tasks" ADD CONSTRAINT "commessa_tasks_creator_id_fkey" FOREIGN KEY ("creator_id") REFERENCES "profiles"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "commessa_task_dependencies" ADD CONSTRAINT "commessa_task_dependencies_predecessor_id_fkey" FOREIGN KEY ("predecessor_id") REFERENCES "commessa_tasks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -75,4 +75,4 @@ ALTER TABLE "commessa_task_dependencies" ADD CONSTRAINT "commessa_task_dependenc
 ALTER TABLE "commessa_task_comments" ADD CONSTRAINT "commessa_task_comments_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "commessa_tasks"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "commessa_task_comments" ADD CONSTRAINT "commessa_task_comments_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "profiles"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "commessa_task_comments" ADD CONSTRAINT "commessa_task_comments_author_id_fkey" FOREIGN KEY ("author_id") REFERENCES "profiles"("id") ON DELETE SET NULL ON UPDATE CASCADE;
