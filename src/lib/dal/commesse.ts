@@ -1,6 +1,6 @@
 /* eslint-disable */
 import { prisma } from '@/lib/prisma';
-import type { CommessaStatus, UserRole } from '@prisma/client';
+import { Prisma, type CommessaStatus, type UserRole } from '@prisma/client';
 import { validateCommessaInput } from '@/lib/commesse/domain';
 import { clientCommessaWhere, presentCommessaToClient, type AppClientCommessa } from '@/lib/commesse/client-view';
 
@@ -255,10 +255,6 @@ export async function createCommessa(input: CommessaInput): Promise<AppCommessa>
 }
 
 export async function updateCommessa(id: string, input: Partial<CommessaInput>): Promise<AppCommessa> {
-    if (input.progress !== undefined) {
-        const activeTasks = await prisma.commessaTask.count({ where: { commessaId: id, deletedAt: null } });
-        if (activeTasks > 0) throw new Error('L’avanzamento è calcolato dalle Task attive');
-    }
     const data: Record<string, unknown> = {};
     if (input.name !== undefined) data.name = input.name;
     if (input.clientId !== undefined) {
@@ -287,8 +283,24 @@ export async function updateCommessa(id: string, input: Partial<CommessaInput>):
     if (input.allowsTravel !== undefined) data.allowsTravel = input.allowsTravel;
     if (input.billable !== undefined) data.billable = input.billable;
 
-    const commessa = await prisma.commessa.update({ where: { id }, data });
-    return rowToCommessa(commessa);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+            const commessa = await prisma.$transaction(async tx => {
+                if (input.progress !== undefined) {
+                    const activeTasks = await tx.commessaTask.count({ where: { commessaId: id, deletedAt: null } });
+                    if (activeTasks > 0) throw new Error('L’avanzamento è calcolato dalle Task attive');
+                }
+                return tx.commessa.update({ where: { id }, data });
+            }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+            return rowToCommessa(commessa);
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034' && attempt < 2) {
+                continue;
+            }
+            throw error;
+        }
+    }
+    throw new Error('Impossibile aggiornare la commessa');
 }
 
 export async function deleteCommessa(id: string): Promise<void> {

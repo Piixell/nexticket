@@ -69,6 +69,8 @@ import {
     deleteCommessa,
     createAssignment,
     deleteAssignment,
+    getCommessaTasks,
+    setPublicReferent,
     type AppCommessa,
     type AppAssignment,
     type CommessaInput,
@@ -81,6 +83,9 @@ import type { AppUser } from '@/lib/api';
 import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
+import { toast } from 'sonner';
+import { ClientCommessaDetail } from '@/components/commesse/client-commessa-detail';
+import { TaskPanel } from '@/components/commesse/task-panel';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
     active: { label: 'Attiva', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200', icon: CheckCircle2 },
@@ -108,7 +113,7 @@ type TimesheetRow = any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type TicketRow = any;
 
-export default function CommessaDetailPage() {
+function InternalCommessaDetailPage() {
     const params = useParams();
     const router = useRouter();
     const { user } = useApp();
@@ -132,13 +137,15 @@ export default function CommessaDetailPage() {
     const [saving, setSaving] = useState(false);
     const [addMemberOpen, setAddMemberOpen] = useState(false);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+    const [taskCount, setTaskCount] = useState(0);
+    const [activeTab, setActiveTab] = useState('overview');
 
     const canEdit = user?.role === 'admin' || user?.role === 'manager';
 
     const loadData = useCallback(async () => {
         try {
             setLoading(true);
-            const [commData, assignData, ticketData, tsData, usersData, teamsData, clientsData] = await Promise.all([
+            const [commData, assignData, ticketData, tsData, usersData, teamsData, clientsData, taskData] = await Promise.all([
                 getCommessaById(commessaId),
                 getAssignmentsByCommessa(commessaId),
                 getTicketsByCommessa(commessaId),
@@ -146,6 +153,7 @@ export default function CommessaDetailPage() {
                 getProfiles(),
                 getTeams(),
                 getClients(),
+                getCommessaTasks(commessaId),
             ]);
             setCommessa(commData);
             setAssignments(assignData);
@@ -154,6 +162,7 @@ export default function CommessaDetailPage() {
             setAllUsers(usersData);
             setTeams(teamsData);
             setClients(clientsData);
+            setTaskCount(taskData.length);
         } catch (err) {
             console.error('Error loading commessa:', err);
         } finally {
@@ -162,6 +171,9 @@ export default function CommessaDetailPage() {
     }, [commessaId]);
 
     useEffect(() => { loadData(); }, [loadData]);
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).has('task')) setActiveTab('tasks');
+    }, []);
 
     // ── Edit Functions ──
     const startEdit = () => {
@@ -170,6 +182,7 @@ export default function CommessaDetailPage() {
             name: commessa.name,
             clientId: commessa.clientId || '',
             description: commessa.description || '',
+            publicDescription: commessa.publicDescription || '',
             budgetHours: commessa.budgetHours,
             budgetEuro: commessa.budgetEuro,
             hourlyRate: commessa.hourlyRate,
@@ -177,7 +190,7 @@ export default function CommessaDetailPage() {
             startDate: commessa.startDate,
             endDate: commessa.endDate,
             status: commessa.status,
-            progress: commessa.progress,
+            ...(taskCount === 0 ? { progress: commessa.progress } : {}),
             teamId: commessa.teamId,
             allowsTravel: commessa.allowsTravel,
             billable: commessa.billable,
@@ -197,7 +210,9 @@ export default function CommessaDetailPage() {
                 'Data fine': dateValidity.endDate,
             });
             setSaving(true);
-            const updated = await updateCommessa(commessa.id, editForm);
+            const { progress: manualProgress, ...otherFields } = editForm;
+            const updated = await updateCommessa(commessa.id,
+                taskCount > 0 ? otherFields : { ...otherFields, progress: manualProgress });
             setCommessa(prev => prev ? { ...prev, ...updated } : updated);
             setEditMode(false);
         } catch (err) {
@@ -242,6 +257,23 @@ export default function CommessaDetailPage() {
         } catch (err) {
             console.error('Error removing member:', err);
         }
+    };
+
+    const handlePublicReferent = async (assignmentId: string, enabled: boolean) => {
+        try {
+            const updated = await setPublicReferent(assignmentId, enabled);
+            setAssignments(previous => previous.map(item => item.id === assignmentId ? updated : item));
+        } catch (err) {
+            toast.error(err instanceof Error ? err.message : 'Impossibile modificare il referente');
+        }
+    };
+
+    const refreshPlanProgress = async () => {
+        const [updated, tasks] = await Promise.all([
+            getCommessaById(commessaId), getCommessaTasks(commessaId),
+        ]);
+        setCommessa(updated);
+        setTaskCount(tasks.length);
     };
 
     const handleStatusChange = async (status: AppCommessa['status']) => {
@@ -456,7 +488,7 @@ export default function CommessaDetailPage() {
                                 <Target className="h-4 w-4 text-primary" />
                             </div>
                             <div className="flex items-baseline gap-2">
-                                {editMode ? (
+                                {editMode && taskCount === 0 ? (
                                     <Input
                                         type="number"
                                         min={0}
@@ -469,7 +501,8 @@ export default function CommessaDetailPage() {
                                     <span className="text-2xl font-bold">{commessa.progress}%</span>
                                 )}
                             </div>
-                            <Progress value={editMode ? (editForm.progress || 0) : commessa.progress} className="h-2" />
+                            <Progress value={editMode && taskCount === 0 ? (editForm.progress || 0) : commessa.progress} className="h-2" />
+                            {taskCount > 0 && <p className="text-xs text-muted-foreground">Calcolato dalla media delle Task attive.</p>}
                         </CardContent>
                     </Card>
 
@@ -541,8 +574,8 @@ export default function CommessaDetailPage() {
                 </div>
 
                 {/* ── Tabs ── */}
-                <Tabs defaultValue="overview" className="space-y-4">
-                    <TabsList>
+                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
+                    <TabsList className="max-w-full justify-start overflow-x-auto">
                         <TabsTrigger value="overview" className="gap-2 text-xs">
                             <BarChart3 className="h-3.5 w-3.5" />
                             Overview
@@ -558,6 +591,10 @@ export default function CommessaDetailPage() {
                         <TabsTrigger value="timesheet" className="gap-2 text-xs">
                             <Clock className="h-3.5 w-3.5" />
                             Timesheet ({timesheetEntries.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="tasks" className="gap-2 text-xs">
+                            <Target className="h-3.5 w-3.5" />
+                            Task ({taskCount})
                         </TabsTrigger>
                     </TabsList>
 
@@ -579,6 +616,11 @@ export default function CommessaDetailPage() {
                                                     onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))}
                                                     rows={4}
                                                 />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <Label>Descrizione visibile al cliente</Label>
+                                                <Textarea value={editForm.publicDescription ?? ''} rows={3}
+                                                    onChange={event => setEditForm(previous => ({ ...previous, publicDescription: event.target.value }))} />
                                             </div>
                                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                                                 <div className="space-y-2">
@@ -664,6 +706,10 @@ export default function CommessaDetailPage() {
                                             {!commessa.description && (
                                                 <p className="text-sm text-muted-foreground/50 italic">Nessuna descrizione</p>
                                             )}
+                                            <div className="rounded-lg border p-3">
+                                                <p className="text-xs font-medium text-muted-foreground">Descrizione visibile al cliente</p>
+                                                <p className="mt-1 whitespace-pre-wrap text-sm">{commessa.publicDescription || 'Nessuna descrizione condivisa'}</p>
+                                            </div>
                                             <Separator />
                                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-6 text-sm">
                                                 <div>
@@ -861,6 +907,11 @@ export default function CommessaDetailPage() {
                                                     </p>
                                                     <p className="text-xs text-muted-foreground capitalize">{asgn.role}</p>
                                                 </div>
+                                                {canEdit && <label className="flex items-center gap-2 text-xs">
+                                                    <Checkbox checked={asgn.isPublicContact}
+                                                        onCheckedChange={checked => void handlePublicReferent(asgn.id, checked === true)} />
+                                                    Referente visibile al cliente
+                                                </label>}
                                                 <div className="text-right">
                                                     <p className="text-sm font-semibold">{asgn.hoursAllocated}h</p>
                                                     <p className="text-[10px] text-muted-foreground">allocate</p>
@@ -884,6 +935,12 @@ export default function CommessaDetailPage() {
                                 )}
                             </CardContent>
                         </Card>
+                    </TabsContent>
+
+                    <TabsContent value="tasks" className="space-y-4">
+                        <Card><CardContent className="pt-6">
+                            <TaskPanel commessaId={commessaId} canManage onChanged={refreshPlanProgress} />
+                        </CardContent></Card>
                     </TabsContent>
 
                     {/* ── Timesheet Tab ── */}
@@ -995,6 +1052,15 @@ export default function CommessaDetailPage() {
             </Dialog>
         </div>
     );
+}
+
+export default function CommessaDetailPage() {
+    const { user } = useApp();
+    const params = useParams();
+    if (!user) return null;
+    return user.role === 'client' || user.role === 'client_admin'
+        ? <ClientCommessaDetail id={params.id as string} />
+        : <InternalCommessaDetailPage />;
 }
 
 // ──────────────── Add Member Dialog ────────────────

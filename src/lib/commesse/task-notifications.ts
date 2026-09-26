@@ -28,3 +28,14 @@ export function taskCommentNotice(commessaId: string, code: string, taskId: stri
         metadata: { commessa_id: commessaId, task_id: taskId, notification_origin: 'commessa_task' },
     };
 }
+
+export function notificationEmailHeaders(
+    origin: string | undefined,
+    defaultFrom: string,
+    inboundAddress: string
+): { from: string; replyTo?: string } {
+    if (origin === 'commessa_task') {
+        return { from: 'NexTicket <noreply@nexvia.cloud>', replyTo: 'noreply@nexvia.cloud' };
+    }
+    return { from: defaultFrom, ...(inboundAddress ? { replyTo: inboundAddress } : {}) };
+}

@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { prisma } from '@/lib/prisma';
 import type { NotificationType } from '@prisma/client';
+import { notificationEmailHeaders } from '@/lib/commesse/task-notifications';
 
 const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -216,13 +217,10 @@ export async function sendNotificationEmail(
             : `[NexTicket] ${data.title}`;
 
         await transporter.sendMail({
-            from: data.origin === 'commessa_task' ? 'NexTicket <noreply@nexvia.cloud>' : SMTP_FROM,
+            ...notificationEmailHeaders(data.origin, SMTP_FROM, INBOUND_ADDRESS),
             to,
             subject,
             html,
-            ...(data.origin === 'commessa_task'
-                ? { replyTo: 'noreply@nexvia.cloud' }
-                : INBOUND_ADDRESS ? { replyTo: INBOUND_ADDRESS } : {}),
         });
 
         console.log(`Email sent to ${to} for notification type: ${data.type}`);

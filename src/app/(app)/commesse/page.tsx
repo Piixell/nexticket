@@ -59,6 +59,7 @@ import {
 } from '@/lib/api';
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
+import { ClientCommessePage } from '@/components/commesse/client-commesse-page';
 
 const statusConfig: Record<string, { label: string; color: string; bg: string }> = {
     active: { label: 'Attiva', color: 'bg-emerald-500/10 text-emerald-600 border-emerald-200', bg: 'from-emerald-500 to-emerald-600' },
@@ -406,6 +407,7 @@ function NewCommessaDialog({
         name: '',
         clientId: '',
         description: '',
+        publicDescription: '',
         budgetHours: 0,
         budgetEuro: 0,
         hourlyRate: 80,
@@ -436,6 +438,7 @@ function NewCommessaDialog({
                 name: '',
                 clientId: '',
                 description: '',
+                publicDescription: '',
                 budgetHours: 0,
                 budgetEuro: 0,
                 hourlyRate: 80,
@@ -539,6 +542,13 @@ function NewCommessaDialog({
                             onChange={e => updateField('description', e.target.value)}
                             rows={3}
                         />
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="publicDescription">Descrizione visibile al cliente</Label>
+                        <Textarea id="publicDescription" value={form.publicDescription ?? ''} rows={3}
+                            placeholder="Descrivi il progetto con informazioni condivisibili"
+                            onChange={event => updateField('publicDescription', event.target.value)} />
                     </div>
 
                     {/* Budget */}
@@ -661,7 +671,7 @@ function NewCommessaDialog({
 }
 
 // ──────────────── Main Page ────────────────
-export default function CommessePage() {
+function InternalCommessePage() {
     const router = useRouter();
     const { user } = useApp();
     const [search, setSearch] = useState('');
@@ -986,4 +996,11 @@ export default function CommessePage() {
             />
         </div>
     );
+}
+
+export default function CommessePage() {
+    const { user } = useApp();
+    if (!user) return null;
+    return user.role === 'client' || user.role === 'client_admin'
+        ? <ClientCommessePage /> : <InternalCommessePage />;
 }

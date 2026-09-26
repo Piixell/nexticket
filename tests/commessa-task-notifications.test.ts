@@ -4,6 +4,7 @@ import {
     clientAuthorLabel,
     taskCommentNotice,
     taskCommentRecipients,
+    notificationEmailHeaders,
 } from '../src/lib/commesse/task-notifications';
 
 test('il commento cliente raggiunge i referenti o i responsabili di riserva', () => {
@@ -25,4 +26,10 @@ test('la notifica contiene un link alla Task e nessun testo del commento', () =>
     assert.equal(notice.link, '/commesse/commessa-1?task=task-1');
     assert.equal(notice.metadata.notification_origin, 'commessa_task');
     assert.equal(JSON.stringify(notice).includes('corpo riservato'), false);
+});
+
+test('le email Task non rispondono alla casella di ingestione ticket', () => {
+    const headers = notificationEmailHeaders('commessa_task', 'Supporto <support@nexvia.cloud>', 'support@ticket.nexvia.cloud');
+    assert.equal(headers.replyTo, 'noreply@nexvia.cloud');
+    assert.equal(headers.from, 'NexTicket <noreply@nexvia.cloud>');
 });

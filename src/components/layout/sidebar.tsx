@@ -37,7 +37,7 @@ import { BrandLogo } from '@/components/brand-logo';
 
 const navItems = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, roles: ['admin', 'manager'] },
-    { title: 'Commesse', href: '/commesse', icon: Briefcase, roles: ['admin', 'manager', 'employee'] },
+    { title: 'Commesse', href: '/commesse', icon: Briefcase, roles: ['admin', 'manager', 'employee', 'client', 'client_admin'] },
     { title: 'Tickets', href: '/tickets', icon: Ticket, roles: ['admin', 'manager', 'employee', 'client', 'client_admin'] },
     { title: 'Sviluppo', href: '/sviluppo', icon: Code2, roles: ['admin', 'manager', 'employee'] },
     { title: 'Timesheet', href: '/timesheet', icon: Clock, roles: ['admin', 'manager', 'employee'] },
