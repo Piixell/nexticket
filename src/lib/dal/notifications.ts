@@ -159,6 +159,7 @@ async function sendEmailNotification(data: {
     if (!user?.email) return;
 
     const ticketCode = data.metadata?.ticket_code;
+    const origin = data.metadata?.notification_origin;
 
     const sent = await sendNotificationEmail(user.email, {
         title: data.title,
@@ -166,6 +167,7 @@ async function sendEmailNotification(data: {
         link: data.link,
         type: data.type,
         ticketCode: typeof ticketCode === 'string' ? ticketCode : undefined,
+        origin: origin === 'commessa_task' ? 'commessa_task' : undefined,
     });
 
     if (sent) {

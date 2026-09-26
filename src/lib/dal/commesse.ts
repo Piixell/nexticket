@@ -323,6 +323,22 @@ export async function deleteAssignment(id: string): Promise<void> {
     await prisma.commessaAssignment.delete({ where: { id } });
 }
 
+export async function setPublicReferent(id: string, enabled: boolean): Promise<AppAssignment> {
+    const assignment = await prisma.commessaAssignment.findUnique({
+        where: { id },
+        include: { user: { select: { id: true, firstName: true, lastName: true,
+            avatarUrl: true, isActive: true, role: true } } },
+    });
+    if (!assignment || !assignment.user.isActive || !['admin', 'manager', 'employee'].includes(assignment.user.role)) {
+        throw new Error('Assegnazione Nexvia non trovata');
+    }
+    const updated = await prisma.commessaAssignment.update({
+        where: { id }, data: { isPublicContact: enabled },
+        include: { user: { select: { id: true, firstName: true, lastName: true, avatarUrl: true } } },
+    });
+    return rowToAssignment(updated);
+}
+
 export async function getTicketsByCommessa(commessaId: string) {
     const tickets = await prisma.ticket.findMany({
         where: { commessaId },

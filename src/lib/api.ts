@@ -71,7 +71,7 @@ export type { AppClient, ClientInput } from './dal/clients';
 export type { AppClientContact, ClientContactInput } from './dal/client-contacts';
 export type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
 export type { AppClientCommessa } from './commesse/client-view';
-export type { AppCommessaTask, TaskMutationInput } from './dal/commessa-tasks';
+export type { AppCommessaTask, AppCommessaTaskComment, TaskMutationInput } from './dal/commessa-tasks';
 export type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
 export type {
     AppActivity,
@@ -161,7 +161,7 @@ export const removeClientModule = (clientId: string, moduleId: string) => del<vo
 // ── Commesse ──────────────────────────────────────────────────────────────────
 import type { AppCommessa, AppAssignment, CommessaInput, AssignmentInput } from './dal/commesse';
 import type { AppClientCommessa } from './commesse/client-view';
-import type { AppCommessaTask, TaskMutationInput } from './dal/commessa-tasks';
+import type { AppCommessaTask, AppCommessaTaskComment, TaskMutationInput } from './dal/commessa-tasks';
 
 export const getCommesse = (status?: string) =>
     get<AppCommessa[]>(`/commesse${status ? `?status=${status}` : ''}`);
@@ -186,6 +186,14 @@ export const deleteCommessaTask = (commessaId: string, taskId: string) =>
     del<void>(`/commesse/${commessaId}/tasks/${taskId}`);
 export const restoreCommessaTask = (commessaId: string, taskId: string) =>
     post<AppCommessaTask>(`/commesse/${commessaId}/tasks/${taskId}/restore`, {});
+export const getTaskComments = (commessaId: string, taskId: string) =>
+    get<AppCommessaTaskComment[]>(`/commesse/${commessaId}/tasks/${taskId}/comments`);
+export const addTaskComment = (commessaId: string, taskId: string, content: string) =>
+    post<AppCommessaTaskComment>(`/commesse/${commessaId}/tasks/${taskId}/comments`, { content });
+export const hideTaskComment = (commessaId: string, taskId: string, commentId: string) =>
+    del<void>(`/commesse/${commessaId}/tasks/${taskId}/comments/${commentId}`);
+export const setPublicReferent = (assignmentId: string, enabled: boolean) =>
+    patch<AppAssignment>(`/assignments/${assignmentId}/public-contact`, { enabled });
 
 // ── Tickets ───────────────────────────────────────────────────────────────────
 import type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';

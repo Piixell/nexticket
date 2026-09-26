@@ -11,6 +11,11 @@ import {
     type TaskInput,
 } from '@/lib/commesse/task-domain';
 import { prisma } from '@/lib/prisma';
+import { isClientRole } from '@/lib/authz';
+import { createNotificationSafe } from '@/lib/dal/notifications';
+import {
+    clientAuthorLabel, taskCommentNotice, taskCommentRecipients,
+} from '@/lib/commesse/task-notifications';
 
 export type TaskActor = { id: string; role: string; clientId?: string | null };
 export type TaskMutationInput = TaskInput & { sortOrder?: number };
@@ -44,6 +49,15 @@ export interface AppCommessaTask {
     predecessorIds: string[];
     createdAt: string;
     updatedAt: string;
+}
+
+export interface AppCommessaTaskComment {
+    id: string;
+    taskId: string;
+    content: string;
+    authorName: string;
+    isOwn: boolean;
+    createdAt: string;
 }
 
 function toAppTask(row: TaskRow): AppCommessaTask {
@@ -281,4 +295,125 @@ export async function restoreCommessaTask(commessaId: string, taskId: string, ac
         const row = await tx.commessaTask.findUniqueOrThrow({ where: { id: taskId }, include: taskInclude });
         return toAppTask(row);
     });
+}
+
+async function assertActiveTask(commessaId: string, taskId: string, actor: TaskActor) {
+    await assertReadable(commessaId, actor);
+    const task = await prisma.commessaTask.findFirst({
+        where: { id: taskId, commessaId, deletedAt: null },
+        select: { id: true, title: true },
+    });
+    if (!task) throw new CommessaTaskError('Task non trovata', 404);
+    return task;
+}
+
+function toCommentDto(
+    row: { id: string; taskId: string; content: string; authorId: string; createdAt: Date;
+        author: { firstName: string; lastName: string; role: string } },
+    actor: TaskActor,
+    publicIds: Set<string>
+): AppCommessaTaskComment {
+    const fullName = `${row.author.firstName} ${row.author.lastName}`.trim();
+    return {
+        id: row.id,
+        taskId: row.taskId,
+        content: row.content,
+        authorName: isClientRole(actor.role) && !isClientRole(row.author.role)
+            ? clientAuthorLabel({
+                firstName: row.author.firstName,
+                lastName: row.author.lastName,
+                isPublicContact: publicIds.has(row.authorId),
+            })
+            : fullName,
+        isOwn: row.authorId === actor.id,
+        createdAt: row.createdAt.toISOString(),
+    };
+}
+
+async function publicReferentIds(commessaId: string): Promise<Set<string>> {
+    const rows = await prisma.commessaAssignment.findMany({
+        where: { commessaId, isPublicContact: true, user: { isActive: true } },
+        select: { userId: true },
+    });
+    return new Set(rows.map(row => row.userId));
+}
+
+export async function listTaskComments(
+    commessaId: string, taskId: string, actor: TaskActor
+): Promise<AppCommessaTaskComment[]> {
+    await assertActiveTask(commessaId, taskId, actor);
+    const rows = await prisma.commessaTaskComment.findMany({
+        where: { taskId, deletedAt: null },
+        include: { author: { select: { firstName: true, lastName: true, role: true } } },
+        orderBy: { createdAt: 'asc' },
+    });
+    const publicIds = isClientRole(actor.role) ? await publicReferentIds(commessaId) : new Set<string>();
+    return rows.map(row => toCommentDto(row, actor, publicIds));
+}
+
+export async function addTaskComment(
+    commessaId: string, taskId: string, actor: TaskActor, rawContent: unknown
+): Promise<AppCommessaTaskComment> {
+    const task = await assertActiveTask(commessaId, taskId, actor);
+    const content = typeof rawContent === 'string' ? rawContent.trim() : '';
+    if (!content || content.length > 5000) throw new CommessaTaskError('Commento non valido', 400);
+    const row = await prisma.commessaTaskComment.create({
+        data: { taskId, authorId: actor.id, content },
+        include: { author: { select: { firstName: true, lastName: true, role: true } } },
+    });
+    try {
+        await notifyTaskComment(commessaId, task.id, task.title, actor);
+    } catch (error) {
+        console.error('Notifica commento Task non riuscita', error);
+    }
+    const publicIds = isClientRole(actor.role) ? await publicReferentIds(commessaId) : new Set<string>();
+    return toCommentDto(row, actor, publicIds);
+}
+
+export async function hideTaskComment(
+    commessaId: string, taskId: string, commentId: string, actor: TaskActor
+): Promise<void> {
+    await assertActiveTask(commessaId, taskId, actor);
+    const comment = await prisma.commessaTaskComment.findFirst({
+        where: { id: commentId, taskId, deletedAt: null }, select: { authorId: true },
+    });
+    if (!comment) throw new CommessaTaskError('Commento non trovato', 404);
+    if (comment.authorId !== actor.id && !canManageCommessaComment(actor.role)) {
+        throw new CommessaTaskError('Non autorizzato', 403);
+    }
+    await prisma.commessaTaskComment.update({ where: { id: commentId }, data: { deletedAt: new Date() } });
+}
+
+function canManageCommessaComment(role: string): boolean {
+    return role === 'admin' || role === 'manager';
+}
+
+async function notifyTaskComment(commessaId: string, taskId: string, title: string, actor: TaskActor) {
+    const commessa = await prisma.commessa.findUnique({
+        where: { id: commessaId }, select: { id: true, code: true, clientId: true, needsReview: true },
+    });
+    if (!commessa) return;
+    const [referents, clientUsers, managers] = await Promise.all([
+        prisma.commessaAssignment.findMany({
+            where: { commessaId, isPublicContact: true,
+                user: { isActive: true, role: { in: ['admin', 'manager', 'employee'] } } },
+            select: { userId: true },
+        }),
+        commessa.clientId && !commessa.needsReview
+            ? prisma.profile.findMany({
+                where: { clientId: commessa.clientId, isActive: true,
+                    role: { in: ['client', 'client_admin'] } },
+                select: { id: true },
+            })
+            : Promise.resolve([]),
+        prisma.profile.findMany({
+            where: { isActive: true, role: { in: ['admin', 'manager'] } }, select: { id: true },
+        }),
+    ]);
+    const recipients = taskCommentRecipients(
+        actor.role, actor.id, referents.map(row => row.userId),
+        clientUsers.map(row => row.id), managers.map(row => row.id)
+    );
+    const notice = taskCommentNotice(commessa.id, commessa.code, taskId, title);
+    await Promise.all(recipients.map(userId => createNotificationSafe({ userId, ...notice })));
 }

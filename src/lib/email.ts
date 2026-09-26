@@ -25,6 +25,13 @@ interface EmailTemplateData {
     type: NotificationType;
     /** Se valorizzato, viene messo in oggetto per agganciare le risposte al ticket. */
     ticketCode?: string;
+    origin?: 'commessa_task';
+}
+
+function escapeHtml(value: string): string {
+    return value.replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character] ?? character);
 }
 
 const notificationTypeLabels: Record<NotificationType, string> = {
@@ -39,7 +46,7 @@ const notificationTypeLabels: Record<NotificationType, string> = {
 };
 
 function getEmailTemplate(data: EmailTemplateData): string {
-    const fullLink = data.link ? `${APP_URL}${data.link}` : APP_URL;
+    const fullLink = escapeHtml(data.link ? `${APP_URL}${data.link}` : APP_URL);
     const typeLabel = notificationTypeLabels[data.type] || 'Notifica';
 
     return `
@@ -48,7 +55,7 @@ function getEmailTemplate(data: EmailTemplateData): string {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>${data.title}</title>
+    <title>${escapeHtml(data.title)}</title>
     <style>
         body {
             margin: 0;
@@ -154,8 +161,8 @@ function getEmailTemplate(data: EmailTemplateData): string {
                 <div class="badge">${typeLabel}</div>
             </div>
             <div class="content">
-                <h2 class="title">${data.title}</h2>
-                <p class="message">${data.message}</p>
+                <h2 class="title">${escapeHtml(data.title)}</h2>
+                <p class="message">${escapeHtml(data.message)}</p>
                 ${data.link ? `
                 <div class="button-container">
                     <a href="${fullLink}" class="button">Visualizza Risorsa</a>
@@ -209,11 +216,13 @@ export async function sendNotificationEmail(
             : `[NexTicket] ${data.title}`;
 
         await transporter.sendMail({
-            from: SMTP_FROM,
+            from: data.origin === 'commessa_task' ? 'NexTicket <noreply@nexvia.cloud>' : SMTP_FROM,
             to,
             subject,
             html,
-            ...(INBOUND_ADDRESS ? { replyTo: INBOUND_ADDRESS } : {}),
+            ...(data.origin === 'commessa_task'
+                ? { replyTo: 'noreply@nexvia.cloud' }
+                : INBOUND_ADDRESS ? { replyTo: INBOUND_ADDRESS } : {}),
         });
 
         console.log(`Email sent to ${to} for notification type: ${data.type}`);
