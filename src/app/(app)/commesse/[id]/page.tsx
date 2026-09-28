@@ -577,28 +577,30 @@ function InternalCommessaDetailPage() {
 
                 {/* ── Tabs ── */}
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-                    <TabsList className="max-w-full justify-start overflow-x-auto">
-                        <TabsTrigger value="overview" className="gap-2 text-xs">
-                            <BarChart3 className="h-3.5 w-3.5" />
-                            Overview
-                        </TabsTrigger>
-                        <TabsTrigger value="tickets" className="gap-2 text-xs">
-                            <Ticket className="h-3.5 w-3.5" />
-                            Ticket ({tickets.length})
-                        </TabsTrigger>
-                        <TabsTrigger value="team" className="gap-2 text-xs">
-                            <Users className="h-3.5 w-3.5" />
-                            Risorse ({assignments.length})
-                        </TabsTrigger>
-                        <TabsTrigger value="timesheet" className="gap-2 text-xs">
-                            <Clock className="h-3.5 w-3.5" />
-                            Timesheet ({timesheetEntries.length})
-                        </TabsTrigger>
-                        <TabsTrigger value="tasks" className="gap-2 text-xs">
-                            <Target className="h-3.5 w-3.5" />
-                            Task ({taskCount})
-                        </TabsTrigger>
-                    </TabsList>
+                    <div className="min-w-0 max-w-full overflow-x-auto">
+                        <TabsList className="justify-start align-top">
+                            <TabsTrigger value="overview" className="gap-2 text-xs">
+                                <BarChart3 className="h-3.5 w-3.5" />
+                                Overview
+                            </TabsTrigger>
+                            <TabsTrigger value="tickets" className="gap-2 text-xs">
+                                <Ticket className="h-3.5 w-3.5" />
+                                Ticket ({tickets.length})
+                            </TabsTrigger>
+                            <TabsTrigger value="team" className="gap-2 text-xs">
+                                <Users className="h-3.5 w-3.5" />
+                                Risorse ({assignments.length})
+                            </TabsTrigger>
+                            <TabsTrigger value="timesheet" className="gap-2 text-xs">
+                                <Clock className="h-3.5 w-3.5" />
+                                Timesheet ({timesheetEntries.length})
+                            </TabsTrigger>
+                            <TabsTrigger value="tasks" className="gap-2 text-xs">
+                                <Target className="h-3.5 w-3.5" />
+                                Task ({taskCount})
+                            </TabsTrigger>
+                        </TabsList>
+                    </div>
 
                     {/* ── Overview Tab ── */}
                     <TabsContent value="overview" className="space-y-6">
