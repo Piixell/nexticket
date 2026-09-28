@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { createNotificationSafe } from '@/lib/dal/notifications';
-import { sendTicketReceivedEmail } from '@/lib/email';
+import { sendTicketCommentEmail, sendTicketReceivedEmail } from '@/lib/email';
 import type {
     TicketStatus,
     TicketPriority,
@@ -228,7 +228,8 @@ export async function getTicketComments(ticketId: string): Promise<AppTicketComm
 export async function createTicketComment(
     ticketId: string,
     authorId: string,
-    content: string
+    content: string,
+    options?: { externalSenderEmail?: string; externalSenderName?: string }
 ): Promise<string> {
     const comment = await prisma.ticketComment.create({
         data: { ticketId, authorId, content },
@@ -237,17 +238,27 @@ export async function createTicketComment(
     // Notifiche (migrato da Trigger Supabase)
     const ticket = await prisma.ticket.findUnique({
         where: { id: ticketId },
+        include: {
+            client: { select: { email: true } },
+            commessa: { select: { client: { select: { email: true } } } },
+        },
     });
     const author = await prisma.profile.findUnique({ where: { id: authorId } });
 
     if (ticket && author) {
-        let authName = `${author.firstName || ''} ${author.lastName || ''}`.trim() || 'Un utente';
-        if (author.role === 'client' || author.role === 'client_admin') {
+        let authName = options?.externalSenderName || `${author.firstName || ''} ${author.lastName || ''}`.trim() || 'Un utente';
+        if (!options?.externalSenderEmail && (author.role === 'client' || author.role === 'client_admin')) {
             authName = `Il Cliente ${authName}`;
         }
 
         const message = `${authName} ha risposto: ${content.substring(0, 100)}${content.length > 100 ? '...' : ''}`;
-        const metadata = { ticket_id: ticket.id, ticket_code: ticket.code, comment_id: comment.id, author_id: authorId };
+        const metadata = {
+            ticket_id: ticket.id,
+            ticket_code: ticket.code,
+            comment_id: comment.id,
+            author_id: authorId,
+            skip_email: true,
+        };
 
         if (ticket.assigneeId && ticket.assigneeId !== authorId) {
             await createNotificationSafe({
@@ -269,6 +280,44 @@ export async function createTicketComment(
                 link: ticketLink(ticket),
                 metadata: { ...metadata, ticket_type: ticket.type },
             });
+        }
+
+        try {
+            const participantIds = [...new Set([ticket.assigneeId, ticket.creatorId]
+                .filter((id): id is string => Boolean(id) && id !== authorId))];
+            const participants = await prisma.profile.findMany({
+                where: { id: { in: participantIds }, isActive: true, deletedAt: null },
+                select: { email: true, role: true },
+            });
+            const authorEmail = (options?.externalSenderEmail || author.email).trim().toLowerCase();
+            const recipients = new Map<string, string>();
+            const addRecipient = (email: string | null | undefined) => {
+                const address = email?.trim();
+                if (address && address.toLowerCase() !== authorEmail) {
+                    recipients.set(address.toLowerCase(), address);
+                }
+            };
+            const fromClient = Boolean(options?.externalSenderEmail)
+                || author.role === 'client'
+                || author.role === 'client_admin';
+
+            participants.forEach(participant => addRecipient(participant.email));
+            if (ticket.type === 'support') {
+                addRecipient(ticket.senderEmail);
+                if (fromClient) {
+                    addRecipient('support@nexvia.cloud');
+                } else if (!ticket.senderEmail && !participants.some(participant =>
+                    participant.role === 'client' || participant.role === 'client_admin'
+                )) {
+                    addRecipient(ticket.client?.email ?? ticket.commessa?.client?.email);
+                }
+            }
+
+            await Promise.all([...recipients.values()].map(recipient =>
+                sendTicketCommentEmail(ticket, recipient, authName, content)
+            ));
+        } catch (error) {
+            console.error(`[email] Avvisi per il commento su ${ticket.code} non riusciti:`, error);
         }
     }
 

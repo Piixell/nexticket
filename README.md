@@ -97,6 +97,7 @@ SMTP_FROM="NexTicket <noreply@nexvia.cloud>"
 
 # URL pubblica
 NEXT_PUBLIC_APP_URL=https://tuo-dominio.it
+EMAIL_APP_URL=https://ticket.nexvia.cloud
 
 # Ingestione email → ticket (Resend Inbound)
 RESEND_API_KEY=re_...

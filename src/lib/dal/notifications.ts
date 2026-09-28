@@ -1,7 +1,8 @@
 import { prisma } from '@/lib/prisma';
 import { createServiceRoleClient } from '@/lib/supabase/server';
 import { shouldSendEmail, sendNotificationEmail, logEmailSent } from '@/lib/email';
-import type { NotificationType } from '@prisma/client';
+import type { Notification, NotificationType } from '@prisma/client';
+import type { Json } from '@/lib/supabase/database.types';
 
 export type NotificationTypeEnum = NotificationType;
 
@@ -17,7 +18,7 @@ export interface AppNotification {
     createdAt: string;
 }
 
-function mapNotification(n: any): AppNotification {
+function mapNotification(n: Notification): AppNotification {
     return {
         id: n.id,
         userId: n.userId,
@@ -95,7 +96,7 @@ export async function createNotification(data: {
             title: data.title,
             message: data.message,
             link: data.link ?? null,
-            metadata: (data.metadata ?? {}) as any,
+            metadata: (data.metadata ?? {}) as Json,
         })
         .select()
         .single();
@@ -148,6 +149,7 @@ async function sendEmailNotification(data: {
     link?: string;
     metadata?: Record<string, unknown>;
 }): Promise<void> {
+    if (data.metadata?.skip_email === true) return;
     const canSend = await shouldSendEmail(data.userId, data.type);
     if (!canSend) return;
 

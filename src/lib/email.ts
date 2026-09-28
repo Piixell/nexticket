@@ -73,6 +73,43 @@ export async function sendTicketReceivedEmail(ticket: AppTicket): Promise<boolea
     }
 }
 
+/** Avvisa un partecipante quando viene aggiunto un commento a un ticket. */
+export async function sendTicketCommentEmail(
+    ticket: Pick<AppTicket, 'id' | 'code' | 'title' | 'type'>,
+    recipient: string,
+    authorName: string,
+    content: string
+): Promise<boolean> {
+    const path = ticket.type === 'development' ? 'sviluppo' : 'tickets';
+    const url = `${APP_URL.replace(/\/$/, '')}/${path}/${encodeURIComponent(ticket.id)}`;
+    const subject = `[NexTicket] [${ticket.code}] Nuova risposta: ${ticket.title}`;
+    const text = `Nuova risposta al ticket ${ticket.code}\n\nTitolo: ${ticket.title}\nDa: ${authorName}\n\n${content}\n\nApri il ticket: ${url}`;
+
+    try {
+        const result = await transporter.sendMail({
+            from: 'NexTicket <noreply@nexvia.cloud>',
+            to: recipient,
+            subject,
+            text,
+            html: `<p>Nuova risposta al ticket <strong>${escapeHtml(ticket.code)}</strong></p>
+<p><strong>Titolo:</strong> ${escapeHtml(ticket.title)}<br>
+<strong>Da:</strong> ${escapeHtml(authorName)}</p>
+<p>${escapeHtml(content).replace(/\r?\n/g, '<br>')}</p>
+<p><a href="${escapeHtml(url)}">Apri il ticket</a></p>`,
+            headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
+        });
+        console.info(`[email] Risposta a ${ticket.code} elaborata dal server SMTP`, {
+            messageId: result.messageId,
+            accepted: result.accepted.length,
+            rejected: result.rejected.length,
+        });
+        return result.accepted.length > 0 && result.rejected.length === 0;
+    } catch (error) {
+        console.error(`[email] Invio risposta a ${ticket.code} fallito:`, error);
+        return false;
+    }
+}
+
 const notificationTypeLabels: Record<NotificationType, string> = {
     ticket_assigned: 'Ticket Assegnato',
     ticket_updated: 'Ticket Aggiornato',

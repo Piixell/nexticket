@@ -263,7 +263,12 @@ async function appendComment(
         ? body || '(messaggio senza testo)'
         : `**Email da ${senderLabel(email)}**\n\n${body || '(messaggio senza testo)'}`;
 
-    const commentId = await createTicketComment(ticket.id, authorId, content);
+    const commentId = await createTicketComment(ticket.id, authorId, content,
+        sender.profileId ? undefined : {
+            externalSenderEmail: email.fromEmail,
+            externalSenderName: senderLabel(email),
+        }
+    );
 
     await saveAttachments(email, ticket.id, authorId);
 
