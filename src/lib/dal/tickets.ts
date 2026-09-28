@@ -240,7 +240,7 @@ export async function createTicketComment(
         where: { id: ticketId },
         include: {
             client: { select: { email: true } },
-            commessa: { select: { client: { select: { email: true } } } },
+            commessa: { select: { clientId: true, client: { select: { email: true } } } },
         },
     });
     const author = await prisma.profile.findUnique({ where: { id: authorId } });
@@ -309,7 +309,25 @@ export async function createTicketComment(
                 } else if (!ticket.senderEmail && !participants.some(participant =>
                     participant.role === 'client' || participant.role === 'client_admin'
                 )) {
-                    addRecipient(ticket.client?.email ?? ticket.commessa?.client?.email);
+                    const clientEmail = ticket.client?.email ?? ticket.commessa?.client?.email;
+                    if (clientEmail) {
+                        addRecipient(clientEmail);
+                    } else {
+                        const clientId = ticket.clientId ?? ticket.commessa?.clientId;
+                        if (clientId) {
+                            const clientUsers = await prisma.profile.findMany({
+                                where: {
+                                    clientId,
+                                    role: { in: ['client_admin', 'client'] },
+                                    isActive: true,
+                                    deletedAt: null,
+                                },
+                                select: { email: true, role: true },
+                            });
+                            const admins = clientUsers.filter(user => user.role === 'client_admin');
+                            (admins.length ? admins : clientUsers).forEach(user => addRecipient(user.email));
+                        }
+                    }
                 }
             }
 
