@@ -452,6 +452,41 @@ function formatTicketCode(seq: number, type: AppTicket['type']): string {
 
 const CODE_MAX_ATTEMPTS = 5;
 
+async function notifyInternalUsersOfNewTicket(ticket: AppTicket): Promise<void> {
+    try {
+        const users = await prisma.profile.findMany({
+            where: {
+                role: { in: ['employee', 'manager', 'admin'] },
+                isActive: true,
+                deletedAt: null,
+                id: { not: ticket.creatorId },
+            },
+            select: { id: true },
+        });
+        const sender = ticket.senderEmail
+            ? ticket.senderName || ticket.senderEmail
+            : `${ticket.creatorFirstName || ''} ${ticket.creatorLastName || ''}`.trim() || 'Un utente';
+
+        await Promise.all(users.map(user => createNotificationSafe({
+            userId: user.id,
+            type: 'ticket_updated',
+            title: `Nuovo ticket: ${ticket.code}`,
+            message: `${sender} ha aperto ${ticket.code} — ${ticket.title}`,
+            link: ticketLink(ticket),
+            metadata: {
+                ticket_id: ticket.id,
+                ticket_code: ticket.code,
+                ticket_type: ticket.type,
+                source: ticket.source,
+                creator_id: ticket.creatorId,
+                skip_email: true,
+            },
+        })));
+    } catch (error) {
+        console.error(`[notifications] Avvisi per il nuovo ticket ${ticket.code} non riusciti:`, error);
+    }
+}
+
 export async function createTicket(input: TicketInput): Promise<AppTicket> {
     const type = input.type ?? 'support';
     if (!input.title.trim()) throw new Error('Il titolo è obbligatorio');
@@ -508,6 +543,7 @@ export async function createTicket(input: TicketInput): Promise<AppTicket> {
                 // L'invio è atteso qui: una funzione serverless potrebbe terminare subito dopo la risposta.
                 await sendTicketReceivedEmail(created);
             }
+            await notifyInternalUsersOfNewTicket(created);
             return created;
         } catch (error) {
             const errCode = (error as { code?: string })?.code;

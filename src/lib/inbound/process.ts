@@ -1,7 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { createTicket, createTicketComment, updateTicketStatus } from '@/lib/dal/tickets';
 import { storeTicketAttachment } from '@/lib/dal/ticket-attachments';
-import { createNotificationSafe } from '@/lib/dal/notifications';
 import { getInboundBotProfileId } from './bot';
 import { cleanSubject, extractTicketCode, htmlToText, stripQuotedReply, truncate } from './text';
 import type { IngestOutcome, NormalizedInboundEmail } from './types';
@@ -183,45 +182,6 @@ async function saveAttachments(
     }
 }
 
-// ── Notifica agli operatori ───────────────────────────────────────────────
-
-async function notifyOperators(params: {
-    ticketId: string;
-    ticketCode: string;
-    title: string;
-    sender: string;
-}): Promise<void> {
-    const roles = (process.env.INBOUND_NOTIFY_ROLES || 'admin,manager')
-        .split(',')
-        .map(role => role.trim())
-        .filter(Boolean) as ('admin' | 'manager' | 'employee' | 'client' | 'client_admin')[];
-
-    if (roles.length === 0) return;
-
-    const recipients = await prisma.profile.findMany({
-        where: { role: { in: roles }, isActive: true, deletedAt: null },
-        select: { id: true },
-    });
-
-    for (const recipient of recipients) {
-        await createNotificationSafe({
-            userId: recipient.id,
-            // L'enum NotificationType non prevede un tipo "ticket creato":
-            // si riusa ticket_updated per non alterare l'enum a database.
-            type: 'ticket_updated',
-            title: `Nuovo ticket da email: ${params.ticketCode}`,
-            message: `${params.sender} ha aperto ${params.ticketCode} — ${params.title}`,
-            link: `/tickets/${params.ticketId}`,
-            metadata: {
-                ticket_id: params.ticketId,
-                ticket_code: params.ticketCode,
-                source: 'email',
-                sender: params.sender,
-            },
-        });
-    }
-}
-
 // ── Rami principali ───────────────────────────────────────────────────────
 
 async function appendComment(
@@ -332,13 +292,6 @@ async function openTicket(
     });
 
     await saveAttachments(email, ticket.id, creatorId);
-
-    await notifyOperators({
-        ticketId: ticket.id,
-        ticketCode: ticket.code,
-        title,
-        sender: senderLabel(email),
-    });
 
     return { status: 'ticket_created', ticketId: ticket.id, ticketCode: ticket.code };
 }

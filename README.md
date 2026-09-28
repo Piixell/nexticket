@@ -104,7 +104,6 @@ RESEND_API_KEY=re_...
 RESEND_WEBHOOK_SECRET=whsec_...
 INBOUND_SUPPORT_ADDRESS=support@nexvia.cloud
 INBOUND_BOT_EMAIL=bot@nexvia.cloud
-INBOUND_NOTIFY_ROLES=admin,manager
 SUPABASE_ATTACHMENTS_BUCKET=ticket-attachments
 ```
 
