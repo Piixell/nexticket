@@ -47,7 +47,8 @@ export async function sendTicketReceivedEmail(ticket: AppTicket): Promise<boolea
     const text = `Nuovo ticket di assistenza ${ticket.code}\n\nTitolo: ${ticket.title}\nDa: ${sender}\nCanale: ${ticket.source === 'email' ? 'Email' : 'Portale'}\n\nApri il ticket: ${url}`;
 
     try {
-        await transporter.sendMail({
+        console.info(`[email] Avvio invio avviso per ${ticket.code}`);
+        const result = await transporter.sendMail({
             from: 'NexTicket <noreply@nexvia.cloud>',
             to: recipient,
             subject,
@@ -59,6 +60,12 @@ export async function sendTicketReceivedEmail(ticket: AppTicket): Promise<boolea
 <p><a href="${escapeHtml(url)}">Apri il ticket</a></p>`,
             headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
         });
+        console.info(`[email] Avviso per ${ticket.code} elaborato dal server SMTP`, {
+            messageId: result.messageId,
+            accepted: result.accepted.length,
+            rejected: result.rejected.length,
+        });
+        if (result.rejected.length > 0) return false;
         return true;
     } catch (error) {
         console.error(`[email] Invio avviso per ${ticket.code} fallito:`, error);
