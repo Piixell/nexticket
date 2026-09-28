@@ -99,6 +99,24 @@ const statusConfig: Record<string, { label: string; color: string; bgColor: stri
     cancelled: { label: 'Annullato', color: 'text-zinc-600', bgColor: 'bg-zinc-500/10 border-zinc-200', icon: PauseCircle, gradient: 'from-zinc-500 to-zinc-600' },
 };
 
+const supportStatusOptions = [
+    { value: 'open', label: 'Aperto' },
+    { value: 'in_progress', label: 'In corso' },
+    { value: 'waiting', label: 'In attesa' },
+    { value: 'closed', label: 'Chiuso' },
+];
+
+const developmentStatusOptions = [
+    { value: 'backlog', label: 'Backlog' },
+    { value: 'ready', label: 'Preso in carico' },
+    { value: 'in_progress', label: 'In sviluppo' },
+    { value: 'review', label: 'Revisione' },
+    { value: 'testing', label: 'Test' },
+    { value: 'blocked', label: 'Bloccato' },
+    { value: 'done', label: 'Completato' },
+    { value: 'cancelled', label: 'Annullato' },
+];
+
 const priorityConfig: Record<string, { label: string; color: string; dot: string }> = {
     low: { label: 'Bassa', color: 'bg-gray-100 text-gray-600', dot: 'bg-gray-400' },
     medium: { label: 'Media', color: 'bg-blue-100 text-blue-700', dot: 'bg-blue-500' },
@@ -437,8 +455,17 @@ export default function TicketDetailPage() {
     }
 
     const status = statusConfig[ticket.status] || statusConfig.open;
+    const selectedStatus = statusConfig[editForm.status || ticket.status] || status;
     const priority = priorityConfig[ticket.priority] || priorityConfig.medium;
     const StatusIcon = status.icon;
+    const hasReferences = Boolean(
+        (editMode ? editForm.productId : ticket.productId) ||
+        (editMode ? editForm.developmentCategoryId : ticket.developmentCategoryId) ||
+        (editMode ? editForm.productModuleId : ticket.productModuleId) ||
+        (editMode ? editForm.clientId : ticket.clientId) ||
+        (editMode ? editForm.commessaId : ticket.commessaId)
+    );
+    const hasMetrics = ticket.actualHours > 0 || (editMode ? editForm.estimatedHours ?? 0 : ticket.estimatedHours ?? 0) > 0 || comments.length > 0 || attachments.length > 0;
 
     const hoursPercent = ticket.estimatedHours && ticket.estimatedHours > 0
         ? Math.round((ticket.actualHours / ticket.estimatedHours) * 100)
@@ -920,14 +947,16 @@ export default function TicketDetailPage() {
                     </div>
 
                     {/* Right: Sidebar Info */}
-                    <aside className="h-fit space-y-1 rounded-xl border bg-secondary/20 p-4 lg:sticky lg:top-4">
+                    <aside className="h-fit space-y-3 rounded-xl border bg-secondary/20 p-4 lg:sticky lg:top-4">
                         <p className="mb-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Proprietà</p>
                         {/* Card 1: Riferimenti */}
-                        <Card className="border-0 bg-transparent shadow-none">
-                            <CardHeader className="px-0 py-2">
-                                <CardTitle className="text-xs">Riferimenti</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2 px-0 pb-3 pt-0">
+                        <Card className="gap-2 border-0 bg-transparent py-0 shadow-none">
+                            {hasReferences && (
+                                <CardHeader className="px-0 py-0">
+                                    <CardTitle className="text-xs">Riferimenti</CardTitle>
+                                </CardHeader>
+                            )}
+                            <CardContent className="space-y-2 px-0 pb-0 pt-0">
                                 <div className="space-y-1.5">
                                     <Label className="text-xs">Prodotto</Label>
                                     {editMode && isOperator ? (
@@ -1209,11 +1238,13 @@ export default function TicketDetailPage() {
                         </Card>
 
                         {/* Card 2: Metriche */}
-                        {isOperator && <Card className="border-0 bg-transparent shadow-none">
-                            <CardHeader className="px-0 py-2">
-                                <CardTitle className="text-xs">Metriche</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2 px-0 pb-3 pt-0">
+                        {isOperator && <Card className="gap-2 border-0 bg-transparent py-0 shadow-none">
+                            {hasMetrics && (
+                                <CardHeader className="px-0 py-0">
+                                    <CardTitle className="text-xs">Metriche</CardTitle>
+                                </CardHeader>
+                            )}
+                            <CardContent className="space-y-2 px-0 pb-0 pt-0">
                                 {editMode ? (
                                     <div className="space-y-1.5">
                                         <div className="space-y-0.5">
@@ -1222,27 +1253,20 @@ export default function TicketDetailPage() {
                                                 value={editForm.status || ticket.status}
                                                 onValueChange={value => setEditForm(previous => ({ ...previous, status: value as AppTicket['status'] }))}
                                             >
-                                                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                                                <SelectTrigger className={cn('h-8 text-xs font-medium', selectedStatus.bgColor, selectedStatus.color)}><SelectValue /></SelectTrigger>
                                                 <SelectContent>
-                                                    {ticket.type === 'development' ? (
-                                                        <>
-                                                            <SelectItem value="backlog">Backlog</SelectItem>
-                                                            <SelectItem value="ready">Preso in carico</SelectItem>
-                                                            <SelectItem value="in_progress">In sviluppo</SelectItem>
-                                                            <SelectItem value="review">Revisione</SelectItem>
-                                                            <SelectItem value="testing">Test</SelectItem>
-                                                            <SelectItem value="blocked">Bloccato</SelectItem>
-                                                            <SelectItem value="done">Completato</SelectItem>
-                                                            <SelectItem value="cancelled">Annullato</SelectItem>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <SelectItem value="open">Aperto</SelectItem>
-                                                            <SelectItem value="in_progress">In corso</SelectItem>
-                                                            <SelectItem value="waiting">In attesa</SelectItem>
-                                                            <SelectItem value="closed">Chiuso</SelectItem>
-                                                        </>
-                                                    )}
+                                                    {(ticket.type === 'development' ? developmentStatusOptions : supportStatusOptions).map(option => {
+                                                        const optionStatus = statusConfig[option.value];
+                                                        const OptionIcon = optionStatus.icon;
+                                                        return (
+                                                            <SelectItem key={option.value} value={option.value}>
+                                                                <span className={cn('flex items-center gap-1.5', optionStatus.color)}>
+                                                                    <OptionIcon className={cn('h-3 w-3', optionStatus.color)} />
+                                                                    {option.label}
+                                                                </span>
+                                                            </SelectItem>
+                                                        );
+                                                    })}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -1293,9 +1317,9 @@ export default function TicketDetailPage() {
                                         <Separator />
                                         <div className="flex justify-between items-center">
                                             <span className="text-muted-foreground">Stato</span>
-                                            <span className={cn('font-medium flex items-center gap-1', status.color)}>
-                                                <StatusIcon className="h-3 w-3" /> {status.label}
-                                            </span>
+                                            <Badge variant="outline" className={cn('gap-1 px-1.5 py-0 text-[10px]', status.bgColor, status.color)}>
+                                                <StatusIcon className="h-2.5 w-2.5" /> {ticket.type === 'development' && ticket.status === 'in_progress' ? 'In sviluppo' : status.label}
+                                            </Badge>
                                         </div>
                                         <div className="flex justify-between items-center">
                                             <span className="text-muted-foreground">Priorità</span>
