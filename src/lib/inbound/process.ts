@@ -234,12 +234,12 @@ async function appendComment(
 
     // Una risposta su un ticket chiuso lo riapre.
     if (ticket.status === 'closed') {
-        await updateTicketStatus(ticket.id, 'open', authorId);
+        await updateTicketStatus(ticket.id, 'open', authorId, email.fromEmail);
     } else if (
         ticket.type === 'development' &&
         (ticket.status === 'done' || ticket.status === 'cancelled')
     ) {
-        await updateTicketStatus(ticket.id, 'in_progress', authorId);
+        await updateTicketStatus(ticket.id, 'in_progress', authorId, email.fromEmail);
     }
 
     return {

@@ -110,6 +110,40 @@ export async function sendTicketCommentEmail(
     }
 }
 
+/** Avvisa un cliente del cambio di stato di un ticket di assistenza. */
+export async function sendTicketStatusEmail(
+    ticket: Pick<AppTicket, 'id' | 'code' | 'title'>,
+    recipient: string,
+    oldStatus: string,
+    newStatus: string
+): Promise<boolean> {
+    const url = `${APP_URL.replace(/\/$/, '')}/tickets/${encodeURIComponent(ticket.id)}`;
+    const subject = `[NexTicket] [${ticket.code}] Stato aggiornato: ${ticket.title}`;
+    const text = `Lo stato del ticket ${ticket.code} è cambiato da "${oldStatus}" a "${newStatus}".\n\nTitolo: ${ticket.title}\n\nApri il ticket: ${url}`;
+
+    try {
+        const result = await transporter.sendMail({
+            from: 'NexTicket <noreply@nexvia.cloud>',
+            to: recipient,
+            subject,
+            text,
+            html: `<p>Lo stato del ticket <strong>${escapeHtml(ticket.code)}</strong> è cambiato da <strong>${escapeHtml(oldStatus)}</strong> a <strong>${escapeHtml(newStatus)}</strong>.</p>
+<p><strong>Titolo:</strong> ${escapeHtml(ticket.title)}</p>
+<p><a href="${escapeHtml(url)}">Apri il ticket</a></p>`,
+            headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
+        });
+        console.info(`[email] Cambio di stato di ${ticket.code} elaborato dal server SMTP`, {
+            messageId: result.messageId,
+            accepted: result.accepted.length,
+            rejected: result.rejected.length,
+        });
+        return result.accepted.length > 0 && result.rejected.length === 0;
+    } catch (error) {
+        console.error(`[email] Invio cambio di stato di ${ticket.code} fallito:`, error);
+        return false;
+    }
+}
+
 const notificationTypeLabels: Record<NotificationType, string> = {
     ticket_assigned: 'Ticket Assegnato',
     ticket_updated: 'Ticket Aggiornato',

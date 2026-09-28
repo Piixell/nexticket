@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { createNotificationSafe } from '@/lib/dal/notifications';
-import { sendTicketCommentEmail, sendTicketReceivedEmail } from '@/lib/email';
+import { sendTicketCommentEmail, sendTicketReceivedEmail, sendTicketStatusEmail } from '@/lib/email';
 import type {
     TicketStatus,
     TicketPriority,
@@ -342,65 +342,165 @@ export async function createTicketComment(
     return comment.id;
 }
 
+const STATUS_LABELS: Record<AppTicketStatus, string> = {
+    open: 'Aperto',
+    in_progress: 'In sviluppo',
+    waiting: 'In attesa',
+    closed: 'Chiuso',
+    backlog: 'Backlog',
+    ready: 'Preso in carico',
+    review: 'Revisione',
+    testing: 'Test',
+    blocked: 'Bloccato',
+    done: 'Completato',
+    cancelled: 'Annullato',
+};
+
+async function notifyTicketStatusChange(
+    ticket: AppTicket,
+    oldStatus: AppTicketStatus,
+    updaterId?: string,
+    externalUpdaterEmail?: string
+): Promise<void> {
+    try {
+        const updater = updaterId
+            ? await prisma.profile.findUnique({ where: { id: updaterId }, select: { email: true, firstName: true, lastName: true } })
+            : null;
+        const updaterName = updater
+            ? `${updater.firstName || ''} ${updater.lastName || ''}`.trim() || 'Qualcuno'
+            : 'NexTicket';
+        const oldLabel = STATUS_LABELS[oldStatus];
+        const newLabel = STATUS_LABELS[ticket.status];
+        const message = `${updaterName} ha cambiato lo stato del ticket ${ticket.code} da "${oldLabel}" a "${newLabel}"`;
+        const metadata = {
+            ticket_id: ticket.id,
+            ticket_code: ticket.code,
+            ticket_type: ticket.type,
+            old_status: oldStatus,
+            new_status: ticket.status,
+            updated_by: updaterId,
+        };
+        const title = `Stato aggiornato: ${ticket.code}`;
+
+        if (ticket.type === 'support') {
+            const details = await prisma.ticket.findUnique({
+                where: { id: ticket.id },
+                select: {
+                    clientId: true,
+                    senderEmail: true,
+                    client: { select: { email: true } },
+                    commessa: { select: { clientId: true, client: { select: { email: true } } } },
+                },
+            });
+            // L'accesso cliente accetta sia il cliente del ticket sia quello della commessa.
+            const clientIds = [...new Set([details?.clientId, details?.commessa?.clientId]
+                .filter((id): id is string => Boolean(id)))];
+            const clientUsers = await prisma.profile.findMany({
+                where: {
+                    role: { in: ['client', 'client_admin'] },
+                    isActive: true,
+                    deletedAt: null,
+                    clientId: { in: clientIds },
+                },
+                select: {
+                    id: true,
+                    email: true,
+                    notificationPreferences: {
+                        where: { type: 'ticket_updated' },
+                        select: { emailEnabled: true },
+                    },
+                },
+            });
+            const knownClientEmails = new Set(clientUsers.map(user => user.email.trim().toLowerCase()));
+            const excludedEmail = (externalUpdaterEmail || updater?.email || '').trim().toLowerCase();
+            const mailRecipients = new Map<string, string>();
+            const addMailRecipient = (email: string | null | undefined) => {
+                const address = email?.trim();
+                if (address && address.toLowerCase() !== excludedEmail) {
+                    mailRecipients.set(address.toLowerCase(), address);
+                }
+            };
+
+            await Promise.all(clientUsers.filter(user => user.id !== updaterId).map(async user => {
+                await createNotificationSafe({
+                    userId: user.id,
+                    type: 'ticket_updated',
+                    title,
+                    message,
+                    link: ticketLink(ticket),
+                    metadata: { ...metadata, skip_email: true },
+                });
+                if (user.notificationPreferences[0]?.emailEnabled !== false) {
+                    addMailRecipient(user.email);
+                }
+            }));
+
+            const addExternalRecipient = (email: string | null | undefined) => {
+                if (email && !knownClientEmails.has(email.trim().toLowerCase())) {
+                    addMailRecipient(email);
+                }
+            };
+            addExternalRecipient(details?.client?.email);
+            addExternalRecipient(details?.commessa?.client?.email);
+            if (details?.senderEmail) {
+                const senderProfile = await prisma.profile.findFirst({
+                    where: { email: { equals: details.senderEmail, mode: 'insensitive' } },
+                    select: { role: true, clientId: true },
+                });
+                if (!senderProfile || (
+                    (senderProfile.role === 'client' || senderProfile.role === 'client_admin')
+                    && senderProfile.clientId && clientIds.includes(senderProfile.clientId)
+                )) {
+                    addExternalRecipient(details.senderEmail);
+                }
+            }
+            await Promise.all([...mailRecipients.values()].map(recipient =>
+                sendTicketStatusEmail(ticket, recipient, oldLabel, newLabel)
+            ));
+        }
+
+        if (updaterId) {
+            const participantIds = [...new Set([ticket.assigneeId, ticket.creatorId]
+                .filter((id): id is string => Boolean(id) && id !== updaterId))];
+            const internalRecipients = await prisma.profile.findMany({
+                where: {
+                    id: { in: participantIds },
+                    role: { in: ['employee', 'manager', 'admin'] },
+                    isActive: true,
+                    deletedAt: null,
+                },
+                select: { id: true },
+            });
+            await Promise.all(internalRecipients.map(user => createNotificationSafe({
+                userId: user.id,
+                type: 'ticket_updated',
+                title,
+                message,
+                link: ticketLink(ticket),
+                metadata,
+            })));
+        }
+    } catch (error) {
+        console.error(`[notifications] Avvisi per il cambio di stato di ${ticket.code} non riusciti:`, error);
+    }
+}
+
 export async function updateTicketStatus(
     ticketId: string,
     status: AppTicket['status'],
-    updaterId?: string
+    updaterId?: string,
+    externalUpdaterEmail?: string
 ): Promise<void> {
     const old = await prisma.ticket.findUnique({ where: { id: ticketId } });
     if (!old || old.status === status) return;
     assertValidStatus(old.type, status);
 
-    await prisma.ticket.update({
+    const updated = await prisma.ticket.update({
         where: { id: ticketId },
         data: { status: status as TicketStatus },
+        include: ticketInclude,
     });
-
-    // Notifiche (migrato da Trigger Supabase)
-    if (updaterId) {
-        const updater = await prisma.profile.findUnique({ where: { id: updaterId } });
-        const updaterName = updater ? `${updater.firstName || ''} ${updater.lastName || ''}`.trim() || 'Qualcuno' : 'Qualcuno';
-        
-        const lbl: Record<string, string> = {
-            open: 'Aperto',
-            in_progress: 'In sviluppo',
-            waiting: 'In attesa',
-            closed: 'Chiuso',
-            backlog: 'Backlog',
-            ready: 'Preso in carico',
-            review: 'Revisione',
-            testing: 'Test',
-            blocked: 'Bloccato',
-            done: 'Completato',
-            cancelled: 'Annullato',
-        };
-        const oldLbl = lbl[old.status] || old.status;
-        const newLbl = lbl[status] || status;
-        
-        const message = `${updaterName} ha cambiato lo stato del ticket ${old.code} da "${oldLbl}" a "${newLbl}"`;
-        const metadata = { ticket_id: old.id, ticket_code: old.code, old_status: old.status, new_status: status, updated_by: updaterId };
-
-        if (old.assigneeId && old.assigneeId !== updaterId) {
-            await createNotificationSafe({
-                userId: old.assigneeId,
-                type: 'ticket_updated',
-                title: `Stato aggiornato: ${old.code}`,
-                message,
-                link: ticketLink(old),
-                metadata: { ...metadata, ticket_type: old.type },
-            });
-        }
-        if (old.creatorId && old.creatorId !== updaterId && old.creatorId !== old.assigneeId) {
-            await createNotificationSafe({
-                userId: old.creatorId,
-                type: 'ticket_updated',
-                title: `Stato aggiornato: ${old.code}`,
-                message,
-                link: ticketLink(old),
-                metadata: { ...metadata, ticket_type: old.type },
-            });
-        }
-    }
+    await notifyTicketStatusChange(mapTicketRow(updated), old.status as AppTicketStatus, updaterId, externalUpdaterEmail);
 }
 
 // ── CRUD ──
@@ -602,6 +702,10 @@ export async function updateTicket(id: string, input: Partial<TicketInput>, upda
         data,
         include: ticketInclude,
     });
+
+    if (input.status !== undefined && input.status !== old.status) {
+        await notifyTicketStatusChange(mapTicketRow(ticket), old.status as AppTicketStatus, updaterId);
+    }
 
     // Notifica assegnazione (se cambiata)
     if (updaterId && data.assigneeId !== undefined && data.assigneeId !== old.assigneeId && data.assigneeId !== null) {
