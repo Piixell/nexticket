@@ -2,14 +2,9 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import { useSession, signOut as nextAuthSignOut } from 'next-auth/react';
+import type { Session } from 'next-auth';
 import type { AppUser } from '@/lib/dal/auth';
-import {
-    markNotificationAsRead,
-    markAllNotificationsRead,
-    deleteNotification as dalDeleteNotification,
-    deleteAllReadNotifications,
-    type AppNotification
-} from '@/lib/api';
+import type { AppNotification } from '@/lib/api';
 import { useNotifications } from '@/hooks/use-notifications';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -52,7 +47,7 @@ if (typeof document !== 'undefined') {
     document.addEventListener('keydown', initAudio);
 }
 
-function playNotificationSound() {
+async function playNotificationSound() {
     try {
         if (!globalAudioCtx) {
             globalAudioCtx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -60,7 +55,7 @@ function playNotificationSound() {
         const audioCtx = globalAudioCtx;
 
         if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+            await audioCtx.resume();
         }
 
         const osc1 = audioCtx.createOscillator();
@@ -69,7 +64,7 @@ function playNotificationSound() {
         gain1.connect(audioCtx.destination);
         osc1.frequency.value = 830;
         osc1.type = 'sine';
-        gain1.gain.setValueAtTime(0.6, audioCtx.currentTime); // Volume aumentato
+        gain1.gain.setValueAtTime(0.12, audioCtx.currentTime);
         gain1.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
         osc1.start(audioCtx.currentTime);
         osc1.stop(audioCtx.currentTime + 0.15);
@@ -81,7 +76,7 @@ function playNotificationSound() {
         osc2.frequency.value = 1050;
         osc2.type = 'sine';
         gain2.gain.setValueAtTime(0, audioCtx.currentTime + 0.12);
-        gain2.gain.linearRampToValueAtTime(0.6, audioCtx.currentTime + 0.15); // Volume aumentato
+        gain2.gain.linearRampToValueAtTime(0.12, audioCtx.currentTime + 0.15);
         gain2.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
         osc2.start(audioCtx.currentTime + 0.12);
         osc2.stop(audioCtx.currentTime + 0.35);
@@ -91,14 +86,16 @@ function playNotificationSound() {
     }
 }
 
-function sessionUserToAppUser(sessionUser: any): AppUser | null {
+function sessionUserToAppUser(
+    sessionUser: (Session['user'] & Partial<Pick<AppUser, 'phone' | 'mobile' | 'position' | 'department'>>) | undefined
+): AppUser | null {
     if (!sessionUser?.id) return null;
     return {
         id: sessionUser.id,
         email: sessionUser.email ?? '',
         firstName: sessionUser.firstName ?? '',
         lastName: sessionUser.lastName ?? '',
-        role: sessionUser.role ?? 'employee',
+        role: (sessionUser.role ?? 'employee') as AppUser['role'],
         avatarUrl: sessionUser.avatarUrl ?? null,
         phone: sessionUser.phone ?? null,
         mobile: sessionUser.mobile ?? null,
@@ -115,7 +112,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data: session, status } = useSession();
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const router = useRouter();
-    const prevNotifsRef = useRef<string | null>(null);
+    const prevNotifsRef = useRef<{ userId: string; ids: Set<string> } | null>(null);
 
     console.log(`[DEBUG CONTEXT] useSession status=${status}, hasSession=${!!session}, userId=${session?.user?.id ?? 'none'}`);
 
@@ -133,6 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const {
         notifications,
         unreadCount,
+        isLoading: notificationsLoading,
         markAsRead: hookMarkAsRead,
         markAllAsRead: hookMarkAllAsRead,
         deleteNotification: hookDeleteNotification,
@@ -143,32 +141,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
         enabled: !!user
     });
 
-    // Rilevatore di nuove notifiche per suonare e mostrare toast
+    // La prima lettura fissa la base: le notifiche già presenti non fanno suonare il browser.
     useEffect(() => {
-        const nextStr = JSON.stringify(notifications);
-        if (prevNotifsRef.current !== null && prevNotifsRef.current !== nextStr) {
-            const prevParsed = JSON.parse(prevNotifsRef.current) as AppNotification[];
-            
-            // Rilevatore di nuove notifiche per suonare e mostrare toast
-            const currentIds = prevParsed.map(n => n.id);
-            const incoming = notifications.filter(n => !currentIds.includes(n.id) && !n.read);
-            
-            // Evita di spammarlo al primissimo caricamento o al refresh pagina
-            if (currentIds.length > 0 && incoming.length > 0) {
-                for (const n of incoming) {
-                    playNotificationSound();
-                    toast(n.title, {
-                        description: n.message,
-                        action: n.link ? { label: 'Apri', onClick: () => router.push(n.link!) } : undefined,
-                        duration: 5000,
-                    });
-                }
-            }
-        }
-        prevNotifsRef.current = nextStr;
-    }, [notifications, router]);
+        if (!user?.id || notificationsLoading) return;
+        const previous = prevNotifsRef.current;
+        const ids = new Set(previous?.userId === user.id ? previous.ids : []);
+        for (const notification of notifications) ids.add(notification.id);
+        prevNotifsRef.current = { userId: user.id, ids };
+        if (!previous || previous.userId !== user.id) return;
 
-    const setNotifications = useCallback((newNotifications: AppNotification[]) => {
+        for (const notification of notifications) {
+            if (previous.ids.has(notification.id) || notification.read) continue;
+            void playNotificationSound();
+            toast.custom(id => (
+                <button
+                    type="button"
+                    className="w-full max-w-sm rounded-lg border border-border bg-background px-4 py-3 text-left shadow-lg transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => {
+                        void hookMarkAsRead(notification.id);
+                        toast.dismiss(id);
+                        if (notification.link) router.push(notification.link);
+                    }}
+                    aria-label={`Apri notifica: ${notification.title}`}
+                >
+                    <span className="block text-sm font-semibold">{notification.title}</span>
+                    <span className="mt-1 block text-sm text-muted-foreground">{notification.message}</span>
+                    {notification.link && <span className="mt-2 block text-xs font-medium text-primary">Apri →</span>}
+                </button>
+            ), { duration: 6000 });
+        }
+    }, [notifications, notificationsLoading, user?.id, router, hookMarkAsRead]);
+
+    const setNotifications = useCallback(() => {
         // This is now handled by the hook internally
         // We keep this for backward compatibility but it's essentially a no-op
     }, []);

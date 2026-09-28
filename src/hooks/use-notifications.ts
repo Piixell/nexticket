@@ -31,26 +31,40 @@ export function useNotifications({ userId, enabled = true }: UseNotificationsOpt
     const [isLoading, setIsLoading] = useState(true);
 
     // Caricamento iniziale delle notifiche tramite API
-    const loadNotifications = useCallback(async () => {
+    const loadNotifications = useCallback(async (silent = false) => {
         if (!userId || !enabled) return;
         
         try {
-            setIsLoading(true);
-            const response = await fetch(`/api/notifications?userId=${userId}&limit=50`);
+            if (!silent) setIsLoading(true);
+            const response = await fetch(`/api/notifications?userId=${userId}&limit=50`, { cache: 'no-store' });
             if (!response.ok) throw new Error('Failed to fetch notifications');
             const data = await response.json();
             setNotifications(data.notifications);
             setUnreadCount(data.unreadCount);
         } catch (error) {
-            console.error('Error loading notifications:', error);
+            console.error('Errore nel caricamento delle notifiche:', error);
         } finally {
-            setIsLoading(false);
+            if (!silent) setIsLoading(false);
         }
     }, [userId, enabled]);
 
     useEffect(() => {
         loadNotifications();
     }, [loadNotifications]);
+
+    // Recupera gli eventi persi quando Realtime non è disponibile o la scheda era sospesa.
+    useEffect(() => {
+        if (!userId || !enabled) return;
+        const interval = window.setInterval(() => { void loadNotifications(true); }, 30_000);
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') void loadNotifications(true);
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            window.clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
+    }, [userId, enabled, loadNotifications]);
 
     // Sottoscrizione real-time con Supabase
     useRealtime({

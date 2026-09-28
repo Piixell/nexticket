@@ -93,7 +93,7 @@ SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-email@gmail.com
 SMTP_PASS=your-app-password
-SMTP_FROM="NexTicket <noreply@tuodominio.it>"
+SMTP_FROM="NexTicket <noreply@nexvia.cloud>"
 
 # URL pubblica
 NEXT_PUBLIC_APP_URL=https://tuo-dominio.it
@@ -199,6 +199,7 @@ cliente → support@nexvia.cloud (Arsys)
 - **Allegati** → salvati su Supabase Storage e collegati al ticket.
 - **Auto-risposte, bounce e mailing list** → scartate, per evitare cicli con le notifiche in uscita.
 - **Duplicati** → bloccati dall'unicità del `Message-ID` in `inbound_emails`.
+- **Avviso nuovi ticket** → ogni ticket di assistenza creato dal portale o da email invia un messaggio SMTP a `support@nexvia.cloud` da `noreply@nexvia.cloud`, con codice e collegamento al ticket. I messaggi generati sono esclusi dall'ingestione per evitare cicli.
 
 ### Configurazione
 

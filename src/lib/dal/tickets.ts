@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { createNotificationSafe } from '@/lib/dal/notifications';
+import { sendTicketReceivedEmail } from '@/lib/email';
 import type {
     TicketStatus,
     TicketPriority,
@@ -435,7 +436,12 @@ export async function createTicket(input: TicketInput): Promise<AppTicket> {
                 data: { ...data, code: formatTicketCode(seq, type) },
                 include: ticketInclude,
             });
-            return mapTicketRow(ticket);
+            const created = mapTicketRow(ticket);
+            if (created.type === 'support') {
+                // L'invio è atteso qui: una funzione serverless potrebbe terminare subito dopo la risposta.
+                await sendTicketReceivedEmail(created);
+            }
+            return created;
         } catch (error) {
             const errCode = (error as { code?: string })?.code;
             const target = (error as { meta?: { target?: unknown } })?.meta?.target;

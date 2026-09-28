@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { prisma } from '@/lib/prisma';
 import type { NotificationType } from '@prisma/client';
 import { notificationEmailHeaders } from '@/lib/commesse/task-notifications';
+import type { AppTicket } from '@/lib/dal/tickets';
 
 const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -33,6 +34,36 @@ function escapeHtml(value: string): string {
     return value.replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character] ?? character);
+}
+
+/** Avvisa la casella di assistenza per ogni nuovo ticket di supporto. */
+export async function sendTicketReceivedEmail(ticket: AppTicket): Promise<boolean> {
+    const recipient = 'support@nexvia.cloud';
+    const sender = ticket.senderEmail
+        ? `${ticket.senderName || ticket.senderEmail} <${ticket.senderEmail}>`
+        : `${ticket.creatorFirstName || ''} ${ticket.creatorLastName || ''}`.trim() || 'Utente NexTicket';
+    const url = `${APP_URL.replace(/\/$/, '')}/tickets/${encodeURIComponent(ticket.id)}`;
+    const subject = `[NexTicket] [${ticket.code}] Nuovo ticket ricevuto: ${ticket.title}`;
+    const text = `Nuovo ticket di assistenza ${ticket.code}\n\nTitolo: ${ticket.title}\nDa: ${sender}\nCanale: ${ticket.source === 'email' ? 'Email' : 'Portale'}\n\nApri il ticket: ${url}`;
+
+    try {
+        await transporter.sendMail({
+            from: 'NexTicket <noreply@nexvia.cloud>',
+            to: recipient,
+            subject,
+            text,
+            html: `<p>Nuovo ticket di assistenza <strong>${escapeHtml(ticket.code)}</strong></p>
+<p><strong>Titolo:</strong> ${escapeHtml(ticket.title)}<br>
+<strong>Da:</strong> ${escapeHtml(sender)}<br>
+<strong>Canale:</strong> ${ticket.source === 'email' ? 'Email' : 'Portale'}</p>
+<p><a href="${escapeHtml(url)}">Apri il ticket</a></p>`,
+            headers: { 'Auto-Submitted': 'auto-generated', 'X-Auto-Response-Suppress': 'All' },
+        });
+        return true;
+    } catch (error) {
+        console.error(`[email] Invio avviso per ${ticket.code} fallito:`, error);
+        return false;
+    }
 }
 
 const notificationTypeLabels: Record<NotificationType, string> = {

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { useApp } from '@/lib/context';
 import {
@@ -13,7 +13,6 @@ import {
     CalendarDays,
     ClipboardList,
     BarChart3,
-    Bell,
     Users,
     Building2,
     Settings,
@@ -24,7 +23,6 @@ import {
     Code2,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
@@ -44,7 +42,6 @@ const navItems = [
     { title: 'Calendario', href: '/calendario', icon: CalendarDays, roles: ['admin', 'manager', 'employee'] },
     { title: 'Attività', href: '/attivita', icon: ClipboardList, roles: ['admin', 'manager', 'employee'] },
     { title: 'Report', href: '/report', icon: BarChart3, roles: ['admin', 'manager'] },
-    { title: 'Notifiche', href: '/notifiche', icon: Bell, roles: ['admin', 'manager', 'employee', 'client', 'client_admin'] },
 ];
 
 const adminItems = [
@@ -56,8 +53,7 @@ const adminItems = [
 
 export default function AppSidebar() {
     const pathname = usePathname();
-    const router = useRouter();
-    const { user, unreadCount, sidebarOpen, setSidebarOpen, signOut } = useApp();
+    const { user, sidebarOpen, setSidebarOpen, signOut } = useApp();
 
     if (!user) return null;
 
@@ -94,7 +90,6 @@ export default function AppSidebar() {
                     {filteredNav.map((item) => {
                         const isActive = pathname === item.href || pathname?.startsWith(item.href + '/');
                         const Icon = item.icon;
-                        const showBadge = item.href === '/notifiche' && unreadCount > 0;
 
                         const linkContent = (
                             <Link
@@ -114,14 +109,6 @@ export default function AppSidebar() {
                                 {sidebarOpen && (
                                     <span className="truncate">{item.title}</span>
                                 )}
-                                {showBadge && sidebarOpen && (
-                                    <Badge variant="destructive" className="ml-auto h-5 min-w-5 flex items-center justify-center text-[10px] px-1.5">
-                                        {unreadCount}
-                                    </Badge>
-                                )}
-                                {showBadge && !sidebarOpen && (
-                                    <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500" />
-                                )}
                             </Link>
                         );
 
@@ -131,7 +118,6 @@ export default function AppSidebar() {
                                     <TooltipTrigger asChild>{linkContent}</TooltipTrigger>
                                     <TooltipContent side="right" className="font-medium">
                                         {item.title}
-                                        {showBadge && ` (${unreadCount})`}
                                     </TooltipContent>
                                 </Tooltip>
                             );
