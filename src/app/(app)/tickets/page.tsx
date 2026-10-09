@@ -783,6 +783,8 @@ export default function TicketsPage() {
     const currentUser = user;
 
     const loadData = useCallback(async (signal?: AbortSignal) => {
+        if (!currentUser) return;
+
         try {
             setLoading(true);
             const ticketPromise =
@@ -796,8 +798,8 @@ export default function TicketsPage() {
                 await Promise.all([
                     ticketPromise,
                     getCommesse(),
-                    getProfiles(),
-                    getClients(),
+                    currentUser.role === 'client' ? Promise.resolve([]) : getProfiles(),
+                    currentUser.role === 'client' ? Promise.resolve([]) : getClients(),
                 ]);
 
             if (signal?.aborted) return;
@@ -812,7 +814,7 @@ export default function TicketsPage() {
         } finally {
             if (!signal?.aborted) setLoading(false);
         }
-    }, [currentUser?.id, currentUser?.role, currentUser?.clientId]);
+    }, [currentUser]);
 
     useEffect(() => {
         const controller = new AbortController();
