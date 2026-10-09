@@ -84,6 +84,7 @@ import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { assertSmartFieldsValid } from '@/lib/forms/smart-date-time';
+import { attachmentImageUrl } from '@/lib/tickets/inline-images';
 
 const statusConfig: Record<string, { label: string; color: string; bgColor: string; icon: React.ElementType; gradient: string }> = {
     open: { label: 'Aperto', color: 'text-blue-600', bgColor: 'bg-blue-500/10 border-blue-200', icon: AlertCircle, gradient: 'from-blue-500 to-blue-600' },
@@ -167,6 +168,8 @@ export default function TicketDetailPage() {
 
     const [newComment, setNewComment] = useState('');
     const [submittingComment, setSubmittingComment] = useState(false);
+    const [descriptionImagesUploading, setDescriptionImagesUploading] = useState(false);
+    const [commentImagesUploading, setCommentImagesUploading] = useState(false);
 
     const [attachments, setAttachments] = useState<AppTicketAttachment[]>([]);
     const [uploadingFile, setUploadingFile] = useState(false);
@@ -254,6 +257,12 @@ export default function TicketDetailPage() {
         }
     };
 
+    const handleImageUpload = async (file: File) => {
+        const attachment = await uploadTicketAttachment(ticketId, file);
+        setAttachments(current => [attachment, ...current]);
+        return { src: attachmentImageUrl(ticketId, attachment.id) };
+    };
+
     const handleDeleteAttachment = async (attachmentId: string) => {
         try {
             await deleteTicketAttachment(ticketId, attachmentId);
@@ -333,7 +342,7 @@ export default function TicketDetailPage() {
     };
 
     const saveEdit = async () => {
-        if (!ticket) return;
+        if (!ticket || saving || descriptionImagesUploading) return;
         try {
             assertSmartFieldsValid({ Scadenza: dueDateValid });
             setSaving(true);
@@ -396,7 +405,7 @@ export default function TicketDetailPage() {
     };
 
     const handleSubmitComment = async () => {
-        if (!newComment.trim() || !user) return;
+        if (!newComment.trim() || !user || submittingComment || commentImagesUploading) return;
         try {
             setSubmittingComment(true);
             await createTicketComment(ticketId, user.id, newComment.trim());
@@ -536,7 +545,7 @@ export default function TicketDetailPage() {
                                         <Button variant="outline" className="h-8 text-xs px-2.5" onClick={cancelEdit}>
                                             Annulla
                                         </Button>
-                                        <Button className="h-8 text-xs gap-1.5 px-2.5" onClick={saveEdit} disabled={saving}>
+                                        <Button className="h-8 text-xs gap-1.5 px-2.5" onClick={saveEdit} disabled={saving || descriptionImagesUploading}>
                                             {saving && <Loader2 className="h-3 w-3 animate-spin" />}
                                             <Save className="h-3 w-3" />
                                             Salva
@@ -646,6 +655,9 @@ export default function TicketDetailPage() {
                                                 onChange={description => setEditForm(p => ({ ...p, description }))}
                                                 placeholder="Descrivi il problema, il comportamento atteso e i criteri di accettazione…"
                                                 minHeight="min-h-64"
+                                                disabled={saving}
+                                                onImageUpload={handleImageUpload}
+                                                onImageUploadStateChange={setDescriptionImagesUploading}
                                             />
                                         ) : (
                                             ticket.description ? (
@@ -712,13 +724,16 @@ export default function TicketDetailPage() {
                                                             compact
                                                             minHeight="min-h-24"
                                                             onModEnter={handleSubmitComment}
+                                                            disabled={submittingComment}
+                                                            onImageUpload={handleImageUpload}
+                                                            onImageUploadStateChange={setCommentImagesUploading}
                                                         />
                                                         <div className="flex items-center justify-between">
                                                             <p className="text-xs text-muted-foreground">Ctrl+Invio per inviare</p>
                                                             <Button
                                                                 size="sm"
                                                                 className="h-6 text-xs gap-1 px-2"
-                                                                disabled={!newComment.trim() || submittingComment}
+                                                                disabled={!newComment.trim() || submittingComment || commentImagesUploading}
                                                                 onClick={handleSubmitComment}
                                                             >
                                                                 {submittingComment ? (

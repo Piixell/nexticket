@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { getTickets, getTicketsForClient, createTicket } from '@/lib/dal/tickets';
+import { getTickets, getTicketsForClient } from '@/lib/dal/tickets';
 import { isClientRole, isInternalRole } from '@/lib/authz';
 import { presentTicketToClient } from '@/lib/tickets/client-access';
+import { createTicketWithInlineImages } from '@/lib/tickets/create-with-images';
+import { parseDraftTicketImages, type DraftTicketImage } from '@/lib/tickets/inline-images';
 
 export async function GET(request: NextRequest) {
     const session = await auth();
@@ -32,7 +34,20 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
-    const body = await request.json();
+    let body;
+    let images: DraftTicketImage[] = [];
+    try {
+        if (request.headers.get('content-type')?.startsWith('multipart/form-data')) {
+            const form = await request.formData();
+            body = JSON.parse(String(form.get('ticket')));
+            images = parseDraftTicketImages(form);
+        } else {
+            body = await request.json();
+        }
+        if (!body || typeof body !== 'object' || typeof body.title !== 'string') throw new Error('Dati ticket non validi');
+    } catch (error) {
+        return NextResponse.json({ error: error instanceof Error ? error.message : 'Dati ticket non validi' }, { status: 400 });
+    }
     const requestedType = body.type === 'development' ? 'development' : 'support';
 
     if (requestedType === 'development' && !isInternalRole(session.user.role)) {
@@ -56,7 +71,7 @@ export async function POST(request: NextRequest) {
     body.creatorId = session.user.id;
 
     try {
-        const ticket = await createTicket(body);
+        const ticket = await createTicketWithInlineImages(body, images);
         return NextResponse.json(
             isClientRole(session.user.role) ? presentTicketToClient(ticket) : ticket,
             { status: 201 }

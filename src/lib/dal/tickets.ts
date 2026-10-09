@@ -587,7 +587,19 @@ async function notifyInternalUsersOfNewTicket(ticket: AppTicket): Promise<void> 
     }
 }
 
-export async function createTicket(input: TicketInput): Promise<AppTicket> {
+export interface TicketCreationAttachments {
+    id: string;
+    attachments: {
+        id: string;
+        fileName: string;
+        filePath: string;
+        fileSize: number;
+        mimeType: string;
+        uploadedBy: string;
+    }[];
+}
+
+export async function createTicket(input: TicketInput, prepared?: TicketCreationAttachments): Promise<AppTicket> {
     const type = input.type ?? 'support';
     if (!input.title.trim()) throw new Error('Il titolo è obbligatorio');
     if (type === 'development') {
@@ -635,7 +647,10 @@ export async function createTicket(input: TicketInput): Promise<AppTicket> {
         const seq = await getNextTicketSeq(type);
         try {
             const ticket = await prisma.ticket.create({
-                data: { ...data, code: formatTicketCode(seq, type) },
+                data: {
+                    ...data, code: formatTicketCode(seq, type),
+                    ...(prepared ? { id: prepared.id, attachments: { create: prepared.attachments } } : {}),
+                },
                 include: ticketInclude,
             });
             const created = mapTicketRow(ticket);

@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 
 import TopBar from '@/components/layout/topbar';
 import { MarkdownEditor } from '@/components/tickets/markdown-editor';
+import { useDraftTicketImages } from '@/hooks/use-draft-ticket-images';
 import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
 import { useApp } from '@/lib/context';
@@ -268,6 +269,8 @@ function NewDevelopmentDialog({
     const [modules, setModules] = useState<AppProductModule[]>([]);
     const [tagInput, setTagInput] = useState('');
     const [files, setFiles] = useState<File[]>([]);
+    const draftImages = useDraftTicketImages();
+    const [imagesUploading, setImagesUploading] = useState(false);
     const [dueDateValid, setDueDateValid] = useState(true);
     const [productSelection, setProductSelection] = useState({ text: '', selectedId: null as string | null });
     const [categorySelection, setCategorySelection] = useState({ text: '', selectedId: null as string | null });
@@ -313,6 +316,7 @@ function NewDevelopmentDialog({
             clientId: null, assigneeId: null, estimatedHours: null, dueDate: null, tags: [],
         });
         setFiles([]);
+        draftImages.reset();
         setTagInput('');
         setDueDateValid(true);
         setProductSelection({ text: '', selectedId: null });
@@ -331,12 +335,12 @@ function NewDevelopmentDialog({
 
     const submit = async (event: React.FormEvent) => {
         event.preventDefault();
-        if (!form.title.trim() || !form.productId || !form.developmentCategoryId) return;
+        if (!form.title.trim() || !form.productId || !form.developmentCategoryId || saving || imagesUploading) return;
 
         try {
             assertSmartFieldsValid({ Scadenza: dueDateValid });
             setSaving(true);
-            const ticket = await createTicket(form);
+            const ticket = await createTicket(form, draftImages.images);
             if (files.length) {
                 await Promise.all(files.map((file) => uploadTicketAttachment(ticket.id, file)));
             }
@@ -388,6 +392,10 @@ function NewDevelopmentDialog({
                                     onChange={(value) => update('description', value)}
                                     placeholder="Descrivi contesto, comportamento atteso e criteri di accettazione…"
                                     minHeight="min-h-64"
+                                    disabled={saving}
+                                    onImageUpload={draftImages.addImage}
+                                    imagePreviews={draftImages.previews}
+                                    onImageUploadStateChange={setImagesUploading}
                                 />
                             </div>
 
@@ -404,9 +412,10 @@ function NewDevelopmentDialog({
                                     <Label htmlFor="dev-files">Allegati</Label>
                                     <label htmlFor="dev-files" className="flex min-h-20 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-4 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:bg-secondary/30">
                                         <Upload className="h-4 w-4" />
-                                        {files.length ? `${files.length} file selezionati` : 'Seleziona file o schermate'}
+                                        {files.length + draftImages.images.length ? `${files.length + draftImages.images.length} file selezionati` : 'Seleziona file o schermate'}
                                     </label>
                                     <input id="dev-files" type="file" multiple className="hidden" onChange={(e) => setFiles(Array.from(e.target.files ?? []))} />
+                                    {draftImages.images.map(image => <p key={image.src} className="text-xs text-muted-foreground">{image.file.name} — immagine incollata</p>)}
                                 </div>
                             </div>
                         </main>
@@ -432,7 +441,7 @@ function NewDevelopmentDialog({
 
                     <DialogFooter className="border-t bg-background px-6 py-3">
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Annulla</Button>
-                        <Button type="submit" disabled={saving || !form.title.trim() || !form.productId || !form.developmentCategoryId} className="gap-2">
+                        <Button type="submit" disabled={saving || imagesUploading || !form.title.trim() || !form.productId || !form.developmentCategoryId} className="gap-2">
                             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                             Crea issue
                         </Button>

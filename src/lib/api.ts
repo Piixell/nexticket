@@ -197,12 +197,20 @@ export const setPublicReferent = (assignmentId: string, enabled: boolean) =>
 
 // ── Tickets ───────────────────────────────────────────────────────────────────
 import type { AppTicket, AppTicketComment, TicketInput } from './dal/tickets';
+import type { DraftTicketImage } from './tickets/inline-images';
 
 export const getTickets = (type?: AppTicket['type']) =>
     get<AppTicket[]>(`/tickets${type ? `?type=${type}` : ''}`);
 export const getTicketsForClient = (clientId: string) => get<AppTicket[]>(`/tickets?clientId=${clientId}`);
 export const getTicketById = (id: string) => get<AppTicket>(`/tickets/${id}`);
-export const createTicket = (data: TicketInput) => post<AppTicket>('/tickets', data);
+export const createTicket = (data: TicketInput, images: DraftTicketImage[] = []) => {
+    if (!images.length) return post<AppTicket>('/tickets', data);
+    const body = new FormData();
+    body.append('ticket', JSON.stringify(data));
+    body.append('inlineImages', JSON.stringify(images.map(image => image.src)));
+    images.forEach((image, index) => body.append(`image:${index}`, image.file));
+    return apiFetch<AppTicket>('/tickets', { method: 'POST', headers: {}, body });
+};
 export const updateTicket = (id: string, data: Partial<TicketInput>) => patch<AppTicket>(`/tickets/${id}`, data);
 export const deleteTicket = (id: string) => del<void>(`/tickets/${id}`);
 export const getTicketComments = (ticketId: string) => get<AppTicketComment[]>(`/tickets/${ticketId}/comments`);

@@ -11,7 +11,8 @@ import { EntityAutocomplete } from '@/components/ui/entity-autocomplete';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SmartDateInput } from '@/components/ui/smart-date-input';
-import { Textarea } from '@/components/ui/textarea';
+import { MarkdownEditor } from '@/components/tickets/markdown-editor';
+import { useDraftTicketImages } from '@/hooks/use-draft-ticket-images';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -82,6 +83,7 @@ import {
 import { format } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 const statusConfig: Record<
     string,
@@ -256,6 +258,8 @@ function NewTicketDialog({
         creatorId: currentUser?.id || '',
     });
     const [pendingAttachments, setPendingAttachments] = useState<File[]>([]);
+    const draftImages = useDraftTicketImages();
+    const [imagesUploading, setImagesUploading] = useState(false);
     const [dueDateValid, setDueDateValid] = useState(true);
     const [clientSelection, setClientSelection] = useState({ text: '', selectedId: null as string | null });
     const [productSelection, setProductSelection] = useState({ text: '', selectedId: null as string | null });
@@ -296,13 +300,13 @@ function NewTicketDialog({
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!form.title || !form.creatorId) return;
+        if (!form.title || !form.creatorId || loading || imagesUploading) return;
         if (form.clientId && clientProducts.length > 0 && !form.productId) return;
 
         try {
             assertSmartFieldsValid({ Scadenza: dueDateValid });
             setLoading(true);
-            const newTicket = await createTicket(form);
+            const newTicket = await createTicket(form, draftImages.images);
 
             if (pendingAttachments.length > 0) {
                 await Promise.all(
@@ -330,6 +334,7 @@ function NewTicketDialog({
             });
             setTagInput('');
             setPendingAttachments([]);
+            draftImages.reset();
             setDueDateValid(true);
             setProductSelection({ text: '', selectedId: null });
             setAssigneeSelection({ text: '', selectedId: null });
@@ -343,6 +348,7 @@ function NewTicketDialog({
             }
         } catch (err) {
             console.error('Error creating ticket:', err);
+            toast.error(err instanceof Error ? err.message : 'Creazione del ticket non riuscita');
         } finally {
             setLoading(false);
         }
@@ -413,12 +419,15 @@ function NewTicketDialog({
                     {/* Description */}
                     <div className="space-y-2">
                         <Label htmlFor="ticket-description">Descrizione</Label>
-                        <Textarea
-                            id="ticket-description"
+                        <MarkdownEditor
                             placeholder="Descrizione dettagliata del ticket..."
                             value={form.description || ''}
-                            onChange={(e) => updateField('description', e.target.value)}
-                            rows={3}
+                            onChange={description => updateField('description', description)}
+                            minHeight="min-h-32"
+                            disabled={loading}
+                            onImageUpload={draftImages.addImage}
+                            imagePreviews={draftImages.previews}
+                            onImageUploadStateChange={setImagesUploading}
                         />
                     </div>
 
@@ -689,6 +698,11 @@ function NewTicketDialog({
                                 Max 20 MB per file
                             </p>
                         </div>
+                        {draftImages.images.length > 0 && (
+                            <div className="space-y-1 text-xs text-muted-foreground">
+                                {draftImages.images.map(image => <p key={image.src} className="flex items-center gap-1.5"><Paperclip className="h-3 w-3" />{image.file.name} — immagine incollata</p>)}
+                            </div>
+                        )}
                         {pendingAttachments.length > 0 && (
                             <div className="space-y-1.5 mt-2">
                                 {pendingAttachments.map((f, i) => (
@@ -732,7 +746,7 @@ function NewTicketDialog({
                         </Button>
                         <Button
                             type="submit"
-                            disabled={loading || !form.title || (!!form.clientId && clientProducts.length > 0 && !form.productId)}
+                            disabled={loading || imagesUploading || !form.title || (!!form.clientId && clientProducts.length > 0 && !form.productId)}
                             className="gap-2"
                         >
                             {loading && (

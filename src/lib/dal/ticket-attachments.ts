@@ -54,6 +54,15 @@ export async function getTicketAttachments(ticketId: string): Promise<AppTicketA
     return rows.map((r, i) => mapRow(r, urls[i]));
 }
 
+export async function getTicketAttachmentById(ticketId: string, attachmentId: string): Promise<AppTicketAttachment | null> {
+    const row = await prisma.ticketAttachment.findFirst({
+        where: { id: attachmentId, ticketId, deletedAt: null },
+        include: { uploader: { select: { firstName: true, lastName: true } } },
+    });
+    if (!row) return null;
+    return mapRow(row, await getAttachmentUrl(row.filePath).catch(() => null));
+}
+
 export async function createTicketAttachment(data: {
     ticketId: string;
     uploadedBy: string;

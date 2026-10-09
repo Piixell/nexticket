@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
+import { useEffect, useRef, useState } from 'react';
+import { EditorContent, ReactNodeViewRenderer, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -26,6 +26,14 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { TicketImage, TicketImageParagraph } from '@/lib/tickets/image-extension';
+import { clipboardImages, insertPastedImages, type ImageUploadResult } from '@/lib/tickets/image-upload';
+import { imageTitleWithoutWidth, imageWidthFromTitle } from '@/lib/tickets/inline-images';
+import { EditorImage, ImagePreviewContext } from './editor-image';
+
+const EditorTicketImage = TicketImage.extend({
+    addNodeView() { return ReactNodeViewRenderer(EditorImage, { as: 'span' }); },
+});
 
 interface MarkdownEditorProps {
     value: string;
@@ -36,6 +44,9 @@ interface MarkdownEditorProps {
     disabled?: boolean;
     autoFocus?: boolean;
     onModEnter?: () => void;
+    onImageUpload?: (file: File) => Promise<ImageUploadResult>;
+    onImageUploadStateChange?: (uploading: boolean) => void;
+    imagePreviews?: Record<string, string>;
     className?: string;
 }
 
@@ -78,9 +89,30 @@ export function MarkdownEditor({
     disabled = false,
     autoFocus = false,
     onModEnter,
+    onImageUpload,
+    onImageUploadStateChange,
+    imagePreviews = {},
     className,
 }: MarkdownEditorProps) {
     const onChangeRef = useRef(onChange);
+    const onImageUploadRef = useRef(onImageUpload);
+    const onImageUploadStateRef = useRef(onImageUploadStateChange);
+    const pendingUploads = useRef(0);
+    const mounted = useRef(true);
+    const [uploading, setUploading] = useState(false);
+    const [imageError, setImageError] = useState<string | null>(null);
+
+    useEffect(() => {
+        onImageUploadRef.current = onImageUpload;
+        onImageUploadStateRef.current = onImageUploadStateChange;
+    }, [onImageUpload, onImageUploadStateChange]);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            onImageUploadStateRef.current?.(false);
+        };
+    }, []);
 
     useEffect(() => {
         onChangeRef.current = onChange;
@@ -94,6 +126,7 @@ export function MarkdownEditor({
         contentType: 'markdown',
         extensions: [
             StarterKit.configure({
+                paragraph: false,
                 link: {
                     openOnClick: false,
                     autolink: true,
@@ -101,7 +134,9 @@ export function MarkdownEditor({
                 },
             }),
             TaskList,
+            TicketImageParagraph,
             TaskItem.configure({ nested: true }),
+            EditorTicketImage,
             Placeholder.configure({ placeholder }),
             Markdown.configure({
                 markedOptions: {
@@ -111,6 +146,30 @@ export function MarkdownEditor({
             }),
         ],
         editorProps: {
+            handlePaste(view, event) {
+                if (!view.editable || !event.clipboardData) return false;
+                const files = clipboardImages(event.clipboardData);
+                if (!files.length) return false;
+                event.preventDefault();
+                const reportError = (error: unknown) => {
+                    if (mounted.current) setImageError(error instanceof Error ? error.message : 'Caricamento immagine non riuscito.');
+                };
+                if (!onImageUploadRef.current) {
+                    reportError(new Error('Il caricamento immagini non è disponibile in questo editor.'));
+                    return true;
+                }
+                setImageError(null);
+                try {
+                    insertPastedImages(view, files, file => onImageUploadRef.current!(file), delta => {
+                        pendingUploads.current += delta;
+                        if (!mounted.current) return;
+                        const busy = pendingUploads.current > 0;
+                        setUploading(busy);
+                        onImageUploadStateRef.current?.(busy);
+                    }, reportError);
+                } catch (error) { reportError(error); }
+                return true;
+            },
             attributes: {
                 class: cn(
                     minHeight,
@@ -186,6 +245,7 @@ export function MarkdownEditor({
     ];
 
     return (
+        <ImagePreviewContext.Provider value={imagePreviews}>
         <div
             className={cn(
                 'overflow-hidden rounded-xl border bg-background transition-shadow focus-within:border-primary/45 focus-within:shadow-[0_0_0_3px_hsl(var(--primary)/0.08)]',
@@ -195,7 +255,7 @@ export function MarkdownEditor({
             onKeyDown={(event) => {
                 if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && onModEnter) {
                     event.preventDefault();
-                    onModEnter();
+                    if (!pendingUploads.current && !disabled) onModEnter();
                 }
             }}
         >
@@ -227,7 +287,15 @@ export function MarkdownEditor({
                 </div>
             )}
             <EditorContent editor={editor} />
+            {onImageUpload && !disabled && (
+                <p className="border-t px-3 py-1.5 text-[11px] text-muted-foreground">
+                    Incolla uno screenshot con <kbd className="font-mono">Ctrl+V</kbd>.
+                </p>
+            )}
+            {uploading && <p role="status" className="border-t px-3 py-2 text-xs text-muted-foreground">Caricamento immagini in corso…</p>}
+            {imageError && <p role="alert" className="border-t px-3 py-2 text-xs text-destructive">{imageError}</p>}
         </div>
+        </ImagePreviewContext.Provider>
     );
 }
 
@@ -257,6 +325,13 @@ export function MarkdownContent({ content, className }: { content: string; class
                 remarkPlugins={[remarkGfm]}
                 components={{
                     a: ({ ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
+                    img: ({ src, alt, title }) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={typeof src === 'string' ? src : undefined} alt={alt ?? 'Immagine'}
+                            title={imageTitleWithoutWidth(title) ?? undefined}
+                            width={imageWidthFromTitle(title) ?? undefined}
+                            className="my-2 inline-block max-w-full rounded-md align-middle" style={{ height: 'auto' }} loading="lazy" />
+                    ),
                 }}
             >
                 {content}
