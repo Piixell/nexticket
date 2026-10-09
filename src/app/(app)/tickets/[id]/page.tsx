@@ -409,8 +409,12 @@ export default function TicketDetailPage() {
         try {
             setSubmittingComment(true);
             await createTicketComment(ticketId, user.id, newComment.trim());
-            const data = await getTicketComments(ticketId);
+            const [data, updatedTicket] = await Promise.all([
+                getTicketComments(ticketId),
+                getTicketById(ticketId),
+            ]);
             setComments(data);
+            setTicket(updatedTicket);
             setNewComment('');
         } catch (err) {
             console.error('Error creating comment:', err);

@@ -231,11 +231,6 @@ export async function createTicketComment(
     content: string,
     options?: { externalSenderEmail?: string; externalSenderName?: string }
 ): Promise<string> {
-    const comment = await prisma.ticketComment.create({
-        data: { ticketId, authorId, content },
-    });
-
-    // Notifiche (migrato da Trigger Supabase)
     const ticket = await prisma.ticket.findUnique({
         where: { id: ticketId },
         include: {
@@ -244,7 +239,34 @@ export async function createTicketComment(
         },
     });
     const author = await prisma.profile.findUnique({ where: { id: authorId } });
+    const reactivateFromStatus = ticket && !ticket.deletedAt && ticket.type === 'support'
+        && (author?.role === 'client' || author?.role === 'client_admin')
+        && (ticket.status === 'closed' || ticket.status === 'waiting')
+        ? ticket.status : null;
 
+    const { comment, reactivated } = reactivateFromStatus
+        ? await prisma.$transaction(async tx => {
+            const comment = await tx.ticketComment.create({ data: { ticketId, authorId, content } });
+            // Il filtro evita di sovrascrivere uno stato modificato nel frattempo.
+            const changed = await tx.ticket.updateMany({
+                where: { id: ticketId, type: 'support', deletedAt: null, status: reactivateFromStatus },
+                data: { status: 'in_progress' },
+            });
+            const reactivated = changed.count > 0
+                ? await tx.ticket.findUnique({ where: { id: ticketId }, include: ticketInclude })
+                : null;
+            return { comment, reactivated };
+        })
+        : {
+            comment: await prisma.ticketComment.create({ data: { ticketId, authorId, content } }),
+            reactivated: null,
+        };
+
+    if (reactivated && reactivateFromStatus) {
+        await notifyTicketStatusChange(mapTicketRow(reactivated), reactivateFromStatus, authorId, options?.externalSenderEmail);
+    }
+
+    // Notifiche (migrato da Trigger Supabase)
     if (ticket && author) {
         let authName = options?.externalSenderName || `${author.firstName || ''} ${author.lastName || ''}`.trim() || 'Un utente';
         if (!options?.externalSenderEmail && (author.role === 'client' || author.role === 'client_admin')) {
@@ -369,8 +391,8 @@ async function notifyTicketStatusChange(
         const updaterName = updater
             ? `${updater.firstName || ''} ${updater.lastName || ''}`.trim() || 'Qualcuno'
             : 'NexTicket';
-        const oldLabel = STATUS_LABELS[oldStatus];
-        const newLabel = STATUS_LABELS[ticket.status];
+        const oldLabel = ticket.type === 'support' && oldStatus === 'in_progress' ? 'In corso' : STATUS_LABELS[oldStatus];
+        const newLabel = ticket.type === 'support' && ticket.status === 'in_progress' ? 'In corso' : STATUS_LABELS[ticket.status];
         const message = `${updaterName} ha cambiato lo stato del ticket ${ticket.code} da "${oldLabel}" a "${newLabel}"`;
         const metadata = {
             ticket_id: ticket.id,
@@ -493,6 +515,11 @@ export async function updateTicketStatus(
 ): Promise<void> {
     const old = await prisma.ticket.findUnique({ where: { id: ticketId } });
     if (!old || old.status === status) return;
+    // Il processore email può ancora chiedere "open" usando lo stato precedente al commento.
+    if (externalUpdaterEmail && updaterId && old.type === 'support' && old.status === 'in_progress' && status === 'open') {
+        const updater = await prisma.profile.findUnique({ where: { id: updaterId }, select: { role: true } });
+        if (updater?.role === 'client' || updater?.role === 'client_admin') return;
+    }
     assertValidStatus(old.type, status);
 
     const updated = await prisma.ticket.update({
