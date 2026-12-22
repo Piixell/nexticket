@@ -53,11 +53,12 @@ export async function getUnreadCount(userId: string): Promise<number> {
     });
 }
 
-export async function markNotificationAsRead(notificationId: string): Promise<void> {
-    await prisma.notification.update({
-        where: { id: notificationId },
+export async function markNotificationAsRead(notificationId: string, userId: string): Promise<boolean> {
+    const result = await prisma.notification.updateMany({
+        where: { id: notificationId, userId },
         data: { read: true },
     });
+    return result.count > 0;
 }
 
 export async function markAllNotificationsRead(userId: string): Promise<void> {
@@ -67,8 +68,9 @@ export async function markAllNotificationsRead(userId: string): Promise<void> {
     });
 }
 
-export async function deleteNotification(notificationId: string): Promise<void> {
-    await prisma.notification.delete({ where: { id: notificationId } });
+export async function deleteNotification(notificationId: string, userId: string): Promise<boolean> {
+    const result = await prisma.notification.deleteMany({ where: { id: notificationId, userId } });
+    return result.count > 0;
 }
 
 export async function deleteAllReadNotifications(userId: string): Promise<void> {

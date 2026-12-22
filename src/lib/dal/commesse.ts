@@ -383,9 +383,9 @@ export async function getTicketsByCommessa(commessaId: string) {
     }));
 }
 
-export async function getTimesheetByCommessa(commessaId: string) {
+export async function getTimesheetByCommessa(commessaId: string, ownerId?: string) {
     const entries = await prisma.activity.findMany({
-        where: { commessaId },
+        where: { commessaId, ...(ownerId ? { creatorId: ownerId } : {}) },
         orderBy: { startAt: 'desc' },
         include: {
             creator: { select: { id: true, firstName: true, lastName: true } },

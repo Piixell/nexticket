@@ -1,3 +1,4 @@
+import { isInternalActor } from '@/lib/access-policy';
 import { Prisma } from '@prisma/client';
 
 import {
@@ -272,6 +273,7 @@ export async function listActivities(
     actor: ActivityActor,
     filters: ActivityFilters = {}
 ): Promise<AppActivity[]> {
+    if (!isInternalActor(actor)) throw new ActivityForbiddenError();
     const rows = await prisma.activity.findMany({
         where: buildActivityWhere(actor, filters) as Prisma.ActivityWhereInput,
         include: activityInclude,
@@ -284,6 +286,7 @@ export async function createActivity(
     actor: ActivityActor,
     rawInput: ActivityInput
 ): Promise<ActivityMutationResult> {
+    if (!isInternalActor(actor)) throw new ActivityForbiddenError();
     const input = normalizeActivityInput(rawInput);
     const timing = buildActivityTiming(input);
 
@@ -322,6 +325,7 @@ export async function updateActivity(
     id: string,
     rawInput: ActivityInput
 ): Promise<ActivityMutationResult> {
+    if (!isInternalActor(actor)) throw new ActivityForbiddenError();
     const input = normalizeActivityInput(rawInput);
     const timing = buildActivityTiming(input);
 
@@ -369,6 +373,7 @@ export async function updateActivity(
 }
 
 export async function deleteActivity(actor: ActivityActor, id: string): Promise<void> {
+    if (!isInternalActor(actor)) throw new ActivityForbiddenError();
     await prisma.$transaction(async tx => {
         const current = await tx.activity.findUnique({
             where: { id },
@@ -386,6 +391,7 @@ export async function requestActivityReport(
     actor: ActivityActor,
     activityId: string
 ): Promise<AppActivityReportRequest> {
+    if (!isInternalActor(actor)) throw new ActivityForbiddenError();
     try {
         return await prisma.$transaction(async tx => {
             const activity = await tx.activity.findUnique({

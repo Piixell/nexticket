@@ -1,3 +1,4 @@
+import { canReadClientAccount } from '@/lib/access-policy';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { getClientProducts, addClientProduct, removeClientProduct } from '@/lib/dal/client-products';
@@ -6,6 +7,7 @@ export async function GET(_: NextRequest, { params }: { params: Promise<{ id: st
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
     const { id: clientId } = await params;
+    if (!canReadClientAccount(session.user, clientId)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
     return NextResponse.json(await getClientProducts(clientId));
 }
 

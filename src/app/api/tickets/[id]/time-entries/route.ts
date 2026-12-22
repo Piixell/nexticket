@@ -1,3 +1,4 @@
+import { isInternalActor } from '@/lib/access-policy';
 import { NextRequest, NextResponse } from 'next/server';
 
 import { auth } from '@/lib/auth';
@@ -11,6 +12,7 @@ export async function GET(
 ) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+    if (!isInternalActor(session.user)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
 
     try {
         const { id } = await params;
@@ -61,6 +63,7 @@ export async function POST(
 ) {
     const session = await auth();
     if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
+    if (!isInternalActor(session.user)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
 
     try {
         const { id } = await params;
