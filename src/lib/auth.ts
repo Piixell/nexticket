@@ -5,7 +5,23 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 
 export async function auth() {
-    return getServerSession(authOptions);
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return null;
+    const profile = await prisma.profile.findUnique({
+        where: { id: session.user.id },
+        select: { role: true, clientId: true, teamId: true, isActive: true, deletedAt: true },
+    });
+    if (!profile?.isActive || profile.deletedAt) return null;
+    return {
+        ...session,
+        user: {
+            ...session.user,
+            role: profile.role,
+            clientId: profile.clientId,
+            teamId: profile.teamId,
+            isActive: profile.isActive,
+        },
+    };
 }
 
 export const authOptions: AuthOptions = {
@@ -26,7 +42,7 @@ export const authOptions: AuthOptions = {
                         where: { email: credentials.email },
                     });
 
-                    if (!profile || !profile.isActive) {
+                    if (!profile || !profile.isActive || profile.deletedAt) {
                         return null;
                     }
 

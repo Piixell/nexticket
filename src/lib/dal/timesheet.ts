@@ -75,9 +75,9 @@ export async function getTimesheetEntries(filters?: {
     }));
 }
 
-export async function getTimesheetEntryById(id: string): Promise<AppTimesheetEntry | null> {
+export async function getTimesheetEntryById(id: string, ownerId?: string): Promise<AppTimesheetEntry | null> {
     const r = await prisma.timesheetEntry.findUnique({
-        where: { id },
+        where: { id, ...(ownerId ? { userId: ownerId } : {}) },
         include: {
             commessa: { select: { code: true, name: true } },
             ticket: { select: { code: true, title: true } },
@@ -168,10 +168,11 @@ export async function updateTimesheetEntry(
         hours?: number;
         description?: string | null;
         billable?: boolean;
-    }
+    },
+    ownerId?: string
 ): Promise<AppTimesheetEntry> {
     const r = await prisma.timesheetEntry.update({
-        where: { id },
+        where: { id, ...(ownerId ? { userId: ownerId } : {}) },
         data: {
             ...(data.commessaId !== undefined ? { commessaId: data.commessaId } : {}),
             ...(data.commessaId === null
@@ -268,6 +269,6 @@ export async function bulkApproveTimesheetEntries(
     return result.count;
 }
 
-export async function deleteTimesheetEntry(id: string): Promise<void> {
-    await prisma.timesheetEntry.delete({ where: { id } });
+export async function deleteTimesheetEntry(id: string, ownerId?: string): Promise<void> {
+    await prisma.timesheetEntry.delete({ where: { id, ...(ownerId ? { userId: ownerId } : {}) } });
 }

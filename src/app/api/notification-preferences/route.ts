@@ -1,15 +1,17 @@
+import { auth } from '@/lib/auth';
+import { isOwnAccount } from '@/lib/access-policy';
 import { NextResponse } from 'next/server';
 import { getOrCreateNotificationPreferences, updateNotificationPreference, updateAllNotificationPreferences } from '@/lib/dal/notification-preferences';
 import type { NotificationType } from '@prisma/client';
 
 export async function GET(request: Request) {
     try {
+        const session = await auth();
+        if (!session?.user?.id) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         const { searchParams } = new URL(request.url);
-        const userId = searchParams.get('userId');
-
-        if (!userId) {
-            return NextResponse.json({ error: 'userId mancante' }, { status: 400 });
-        }
+        const requestedId = searchParams.get('userId');
+        if (!isOwnAccount(session.user, requestedId)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        const userId = session.user.id;
 
         const preferences = await getOrCreateNotificationPreferences(userId);
         return NextResponse.json({ preferences });
@@ -21,20 +23,21 @@ export async function GET(request: Request) {
 
 export async function PUT(request: Request) {
     try {
+        const session = await auth();
+        if (!session?.user?.id) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         const body = await request.json();
-        const { userId, type, emailEnabled, all } = body;
-
-        if (!userId) {
-            return NextResponse.json({ error: 'userId mancante' }, { status: 400 });
-        }
+        const { userId: requestedId, type, emailEnabled, all } = body;
+        if (!isOwnAccount(session.user, requestedId)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        const userId = session.user.id;
 
         if (all !== undefined) {
+            if (typeof all !== 'boolean') return NextResponse.json({ error: 'Valore non valido' }, { status: 400 });
             await updateAllNotificationPreferences(userId, all);
             const preferences = await getOrCreateNotificationPreferences(userId);
             return NextResponse.json({ preferences });
         }
 
-        if (!type || emailEnabled === undefined) {
+        if (!type || typeof emailEnabled !== 'boolean') {
             return NextResponse.json({ error: 'type e emailEnabled sono obbligatori' }, { status: 400 });
         }
 

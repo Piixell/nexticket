@@ -1,3 +1,4 @@
+import { canManageWork } from '@/lib/access-policy';
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
@@ -18,6 +19,8 @@ export async function GET() {
         if (!session?.user) {
             return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         }
+
+        if (!canManageWork(session.user)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
 
         const now = new Date();
         const sevenDaysAgo = subDays(now, 7);

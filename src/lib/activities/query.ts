@@ -1,3 +1,4 @@
+import { workOwnerScope } from '../access-policy';
 import { fromZonedTime } from 'date-fns-tz';
 
 import { ACTIVITY_TIME_ZONE, type ActivityStatus } from './domain';
@@ -37,9 +38,8 @@ export function buildActivityWhere(
     filters: ActivityQueryFilters
 ): Record<string, unknown> {
     const where: Record<string, unknown> = {};
-    const canReadAll = actor.role === 'admin' || actor.role === 'manager';
-    if (!canReadAll) where.creatorId = actor.id;
-    if (canReadAll && filters.operatorId) where.creatorId = filters.operatorId;
+    const ownerId = workOwnerScope(actor, filters.operatorId);
+    if (ownerId) where.creatorId = ownerId;
 
     if (filters.startDate || filters.endDate) {
         where.startAt = {

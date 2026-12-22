@@ -1,17 +1,16 @@
+import { auth } from '@/lib/auth';
+import { isOwnAccount } from '@/lib/access-policy';
 import { NextRequest, NextResponse } from 'next/server';
 import { deleteAllReadNotifications } from '@/lib/dal/notifications';
 
 export async function DELETE(request: NextRequest) {
     try {
+        const session = await auth();
+        if (!session?.user?.id) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         const { searchParams } = new URL(request.url);
-        const userId = searchParams.get('userId');
-
-        if (!userId) {
-            return NextResponse.json(
-                { error: 'userId is required' },
-                { status: 400 }
-            );
-        }
+        const requestedId = searchParams.get('userId');
+        if (!isOwnAccount(session.user, requestedId)) return NextResponse.json({ error: 'Non autorizzato' }, { status: 403 });
+        const userId = session.user.id;
 
         await deleteAllReadNotifications(userId);
 

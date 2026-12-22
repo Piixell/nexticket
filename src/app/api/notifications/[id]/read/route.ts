@@ -1,3 +1,4 @@
+import { auth } from '@/lib/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { markNotificationAsRead } from '@/lib/dal/notifications';
 
@@ -6,6 +7,8 @@ export async function PATCH(
     { params }: { params: Promise<{ id: string }> }
 ) {
     try {
+        const session = await auth();
+        if (!session?.user?.id) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 });
         const { id: notificationId } = await params;
 
         if (!notificationId) {
@@ -15,7 +18,9 @@ export async function PATCH(
             );
         }
 
-        await markNotificationAsRead(notificationId);
+        if (!(await markNotificationAsRead(notificationId, session.user.id))) {
+            return NextResponse.json({ error: 'Notifica non trovata' }, { status: 404 });
+        }
 
         return NextResponse.json({ success: true });
     } catch (error) {
